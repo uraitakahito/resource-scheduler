@@ -51,6 +51,8 @@ jobs:
       # 本の API のページの確かめのうち、Chrome の要らない所（Redoc の固めた版・描いた DOM を読む所の試験）。
       - run: ci/docs-redoc.sh --check
       - run: ci/test-docs-api-check.sh
+      # 本の作りの検査（ci/docs-build.sh。docs.yml が使う）の試験。偽の mdbook で、ERROR・WARN の行と exit を見る。
+      - run: ci/test-docs-build.sh
       # 定義の例（@httpRequestTests・@httpResponseTests）から作った、生成した骨の中の試験（protocol の試験）。
       - run: cargo test --locked -p resource_scheduler_sdk
   model:

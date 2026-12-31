@@ -41,7 +41,10 @@ jobs:
       - name: API のページの Redoc が固めたバージョンの物かを見る
         run: ci/docs-redoc.sh --check
       - name: 本を作る
-        run: mdbook build docs
+        run: ci/docs-build.sh
+      # 上の検査が、本物の mdbook の出力で欠けを当てるか（mdbook の版を上げて出力の形が変わった時に、黙って通らないように）。
+      - name: 欠けた本で落ちるかを見る
+        run: ci/test-docs-build.sh --with-mdbook
       - name: API のページに操作がみな出るかを見る（headless の Chrome で開く）
         run: ci/docs-api-check.sh docs/book
       - if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')

@@ -12,7 +12,7 @@
 | 書き方 | `cargo fmt --all --check` | push の前（roster push）と CI |
 | lint | `cargo clippy --locked --all-targets -- -D warnings` | push の前と CI |
 | 試験 | `cargo test --locked` | push の前と CI |
-| 本 | `mdbook build docs` | push の前と CI |
+| 本（ERROR・WARN の行が出たら落とす） | `ci/docs-build.sh` | push の前と CI |
 | 出した移行の SQL を替えていないか | `ci/check-migrations.sh` | push の前と CI |
 | 本の「動かす」の版が `Cargo.toml` と同じか | `ci/check-docs-version.sh` | push の前と CI |
 | 本の API のページの Redoc が固めた版の物か | `ci/docs-redoc.sh --check` | push の前と CI |
