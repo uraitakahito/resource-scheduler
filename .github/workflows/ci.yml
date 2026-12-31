@@ -23,6 +23,44 @@ jobs:
       # 塞ぐ呼び出し（clippy.toml の disallowed-methods）と、鍵を握ったままの await も、ここで落ちる。
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      # 定義の例（@httpRequestTests・@httpResponseTests）から作った、生成した骨の中の試験（protocol の試験）。
+      - run: cargo test --locked -p resource_scheduler_sdk
+  model:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 定義を release の tag と比べるため、tag も取る。
+          fetch-depth: 0
+      # 生成器が作った crate に流す rustfmt を、rust-toolchain.toml の版にする。
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      # Smithy の CLI の zip（版と digest を ci/gen.sh が固め、毎回 digest を見る）・公開から 2 日たったと見た依存の印・
+      # 生成器とその依存の jar（model/smithy-lock.json の一覧。ci/gen.sh が毎回 sha1 を見る）を cache に置き、毎回は取りに行かない
+      # （Maven Central は混むと 429 で断る）。
+      - name: Smithy の版を読む
+        id: smithy
+        run: |
+          version=$(sed -n 's/^SMITHY_VERSION=//p' ci/gen.sh)
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::ci/gen.sh の SMITHY_VERSION= の行を読めない（${version}）"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/resource-scheduler-smithy
+            !~/.cache/resource-scheduler-smithy/*/smithy-cli-*
+          key: smithy-${{ runner.os }}-${{ runner.arch }}-${{ steps.smithy.outputs.version }}-${{ hashFiles('ci/gen.sh', 'model/smithy-build.json', 'model/smithy-lock.json') }}
+          # key が当たらない時は、同じ Smithy の版の前の cache から戻す（置き場は依存の座標ごとに分かれ、gen.sh が毎回 digest と sha1 を見る）。
+          restore-keys: |
+            smithy-${{ runner.os }}-${{ runner.arch }}-${{ steps.smithy.outputs.version }}-
+      # 定義（model/）から作った骨の crate と OpenAPI（docs/src/api-reference/resource-scheduler.openapi.json）が、入れてある物と同じか。
+      # Smithy の CLI の zip は、認証を付けて releases API から取らせる（認証の無い取りは混むと 429 で断られる）。token はこの段にだけ渡す。
+      - run: ci/gen.sh --check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      # 定義が、定義の入った最新の release から壊す形に変わっていないか（smithy diff。DANGER 以上で落ちる）。
+      - run: ci/gen.sh --diff
   advisories:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -31,7 +69,7 @@ jobs:
       # cargo-deny は cargo metadata で依存を読む。
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
       # cargo-deny-action は使わない。流すたびに Docker Hub の image から自分を作るので、Docker Hub が断ると
-      # （429）、code と関わりなく落ちる。release の binary を、版と checksum を固定して置く（four-keys と同じ）。
+      # （429）、code と関わりなく落ちる。release の binary を、版と checksum を固定して置く。
       # 取りだけを 3 度まで取り直し、checksum の違いはすぐ落とす。
       - name: cargo-deny を入れる（版と checksum を固定）
         env:
@@ -46,5 +84,5 @@ jobs:
           tar -xzf "$RUNNER_TEMP/cargo-deny.tar.gz" -C "$HOME/deny-tools/bin" --strip-components=1 "$name/cargo-deny"
           echo "$HOME/deny-tools/bin" >> "$GITHUB_PATH"
       # 弱点と、crate の license（MIT の resource-scheduler と一緒に配れる物か）。
-      # workspace の member をみな見る（後で default-members を絞っても、全部の member を見るため）。
+      # workspace の member をみな見る（生成した骨の crate も。default-members に依らない）。
       - run: cargo deny --workspace check advisories licenses
