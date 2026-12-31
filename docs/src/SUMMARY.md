@@ -8,6 +8,7 @@
 - [割り当て](permits.md)
 - [回](runs.md)
 - [知らせ](notices.md)
+- [頼みの列](queue.md)
 
 # 作る
 

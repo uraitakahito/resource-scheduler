@@ -17,9 +17,10 @@ pub fn reply(status: StatusCode, kind: &'static str, message: &str) -> Response 
 }
 
 use resource_scheduler_sdk::error::{
-    BeatRunError, BeginRunError, EndRunError, GetLinesError, InternalError, LinesMismatch,
-    ListNoticesError, ListPermitsError, ListRunsError, PlacePermitError, PutLinesError,
-    RemovePermitError, TakeNoticeError, Unavailable, ValidationException,
+    AskPermitError, BeatRunError, BeginRunError, EndRunError, GetLinesError, GetScopeError,
+    InternalError, LinesMismatch, ListAsksError, ListNoticesError, ListPermitsError, ListRunsError,
+    PlacePermitError, PutLinesError, PutScopeError, RemovePermitError, SetAutoError,
+    TakeNoticeError, Unavailable, ValidationException, WithdrawAskError,
 };
 
 /// 混んでいる時の字。
@@ -138,13 +139,18 @@ from_failure_plain!(
     GetLinesError,
     ListPermitsError,
     ListRunsError,
-    ListNoticesError
+    ListNoticesError,
+    ListAsksError,
+    GetScopeError
 );
 from_failure_invalid!(
     PutLinesError,
     RemovePermitError,
     BeatRunError,
     EndRunError,
-    TakeNoticeError
+    TakeNoticeError,
+    WithdrawAskError,
+    PutScopeError,
+    SetAutoError
 );
-from_failure_judged!(PlacePermitError, BeginRunError);
+from_failure_judged!(PlacePermitError, BeginRunError, AskPermitError);

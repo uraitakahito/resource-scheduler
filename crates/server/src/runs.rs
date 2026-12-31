@@ -212,7 +212,7 @@ fn read_all(rows: &[sqlx::sqlite::SqliteRow], operation: &str) -> Result<Vec<Sto
 }
 
 /// 回の id（英数字と `-` の [`ID_MIN`] 字から [`ID_MAX`] 字）。
-fn run_id(text: &str) -> Result<String, Failure> {
+pub(crate) fn run_id(text: &str) -> Result<String, Failure> {
     let ok = (ID_MIN..=ID_MAX).contains(&text.len())
         && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
     if !ok {

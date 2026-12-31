@@ -182,19 +182,25 @@
 //! pub async fn main() {
 //!    let config = ResourceSchedulerConfig::builder().build();
 //!    let app = ResourceScheduler::builder(config)
+//!        .ask_permit(ask_permit)
 //!        .beat_run(beat_run)
 //!        .begin_run(begin_run)
 //!        .end_run(end_run)
 //!        .get_health(get_health)
 //!        .get_lines(get_lines)
+//!        .get_scope(get_scope)
 //!        .get_state(get_state)
+//!        .list_asks(list_asks)
 //!        .list_notices(list_notices)
 //!        .list_permits(list_permits)
 //!        .list_runs(list_runs)
 //!        .place_permit(place_permit)
 //!        .put_lines(put_lines)
+//!        .put_scope(put_scope)
 //!        .remove_permit(remove_permit)
+//!        .set_auto(set_auto)
 //!        .take_notice(take_notice)
+//!        .withdraw_ask(withdraw_ask)
 //!        .build()
 //!        .expect("failed to build an instance of ResourceScheduler");
 //!
@@ -211,6 +217,10 @@
 //! }
 //!
 //! use resource_scheduler_sdk::{input, output, error};
+//!
+//! async fn ask_permit(input: input::AskPermitInput) -> Result<output::AskPermitOutput, error::AskPermitError> {
+//!     todo!()
+//! }
 //!
 //! async fn beat_run(input: input::BeatRunInput) -> Result<output::BeatRunOutput, error::BeatRunError> {
 //!     todo!()
@@ -232,7 +242,15 @@
 //!     todo!()
 //! }
 //!
+//! async fn get_scope(input: input::GetScopeInput) -> Result<output::GetScopeOutput, error::GetScopeError> {
+//!     todo!()
+//! }
+//!
 //! async fn get_state(input: input::GetStateInput) -> Result<output::GetStateOutput, error::GetStateError> {
+//!     todo!()
+//! }
+//!
+//! async fn list_asks(input: input::ListAsksInput) -> Result<output::ListAsksOutput, error::ListAsksError> {
 //!     todo!()
 //! }
 //!
@@ -256,11 +274,23 @@
 //!     todo!()
 //! }
 //!
+//! async fn put_scope(input: input::PutScopeInput) -> Result<output::PutScopeOutput, error::PutScopeError> {
+//!     todo!()
+//! }
+//!
 //! async fn remove_permit(input: input::RemovePermitInput) -> Result<output::RemovePermitOutput, error::RemovePermitError> {
 //!     todo!()
 //! }
 //!
+//! async fn set_auto(input: input::SetAutoInput) -> Result<output::SetAutoOutput, error::SetAutoError> {
+//!     todo!()
+//! }
+//!
 //! async fn take_notice(input: input::TakeNoticeInput) -> Result<output::TakeNoticeOutput, error::TakeNoticeError> {
+//!     todo!()
+//! }
+//!
+//! async fn withdraw_ask(input: input::WithdrawAskInput) -> Result<output::WithdrawAskOutput, error::WithdrawAskError> {
 //!     todo!()
 //! }
 //!

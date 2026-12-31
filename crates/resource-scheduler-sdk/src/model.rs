@@ -954,6 +954,299 @@ impl Refusal {
     }
 }
 
+/// 頼んだ結果。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum AskOutcome {
+    /// この id の頼みは、もう閉じている（取り下げた・聞きに来ないので外した）。続けるなら、新しい id で頼み直す。
+    Closed,
+    /// 環境の受け持ちの判じが要る。今の道（受け持ちへの頼み）で送る。列には順が残る。
+    Keeper,
+    /// 割り当てを置いた（`permit`）。
+    Placed,
+    /// 列で待つ。聞き直しに来る（`pollSeconds` の内に）。
+    Waiting,
+}
+pub(crate) mod ask_outcome_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#AskOutcome' failed to satisfy constraint: Member must satisfy enum value set: [placed, waiting, keeper, closed]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for AskOutcome {
+    type Error = crate::model::ask_outcome_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "closed" => Ok(AskOutcome::Closed),
+            "keeper" => Ok(AskOutcome::Keeper),
+            "placed" => Ok(AskOutcome::Placed),
+            "waiting" => Ok(AskOutcome::Waiting),
+            _ => Err(crate::model::ask_outcome_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for AskOutcome {
+    type Error = crate::model::ask_outcome_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for AskOutcome {
+    type Err = crate::model::ask_outcome_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl AskOutcome {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            AskOutcome::Closed => "closed",
+            AskOutcome::Keeper => "keeper",
+            AskOutcome::Placed => "placed",
+            AskOutcome::Waiting => "waiting",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["closed", "keeper", "placed", "waiting"]
+    }
+}
+impl ::std::convert::AsRef<str> for AskOutcome {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for AskOutcome {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::AskOutcome>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 頼み 1 つ。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct Ask {
+    /// 頼んだ側が作った id。
+    pub id: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub project: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub what: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub minutes: i32,
+    /// 軽い割り当てで流せる形だと、頼んだ側が確かめた。
+    pub light: bool,
+    #[allow(missing_docs)] // documentation missing in model
+    pub kinds: ::std::vec::Vec<crate::model::Kind>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub runs: ::std::option::Option<i32>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub per30: ::std::option::Option<i32>,
+    /// 頼みの状態。
+    pub state: crate::model::AskState,
+    /// 環境の受け持ちの判じを待っているか（最後の判じ）。
+    pub keeper: bool,
+    /// 自動で割り当てなかった訳（最後の判じ）。
+    pub hold: ::std::option::Option<crate::model::HoldReason>,
+    /// 範囲の外の訳（`hold` が `outside` の時）。
+    pub outside: ::std::vec::Vec<crate::model::OutsideReason>,
+    /// 最後の判じに使った 1 分の load（計測から読めた時）。
+    pub load1: ::std::option::Option<f64>,
+    /// 最後に判じた時刻。
+    pub judged_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 頼んだ時刻。
+    pub asked_at: ::aws_smithy_types::DateTime,
+    /// 最後に聞きに来た時刻。
+    pub seen_at: ::aws_smithy_types::DateTime,
+    /// 置いた割り当ての番号（`placed` の時）。
+    pub permit_id: ::std::option::Option<i64>,
+    /// 自動で置いたか（偽なら、環境の受け持ちが置いた）。
+    pub auto: bool,
+}
+impl Ask {
+    /// 頼んだ側が作った id。
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn project(&self) -> &str {
+        use std::ops::Deref;
+        self.project.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn what(&self) -> &str {
+        use std::ops::Deref;
+        self.what.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn minutes(&self) -> i32 {
+        self.minutes
+    }
+    /// 軽い割り当てで流せる形だと、頼んだ側が確かめた。
+    pub fn light(&self) -> bool {
+        self.light
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn kinds(&self) -> &[crate::model::Kind] {
+        use std::ops::Deref;
+        self.kinds.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn runs(&self) -> ::std::option::Option<i32> {
+        self.runs
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn per30(&self) -> ::std::option::Option<i32> {
+        self.per30
+    }
+    /// 頼みの状態。
+    pub fn state(&self) -> &crate::model::AskState {
+        &self.state
+    }
+    /// 環境の受け持ちの判じを待っているか（最後の判じ）。
+    pub fn keeper(&self) -> bool {
+        self.keeper
+    }
+    /// 自動で割り当てなかった訳（最後の判じ）。
+    pub fn hold(&self) -> ::std::option::Option<&crate::model::HoldReason> {
+        self.hold.as_ref()
+    }
+    /// 範囲の外の訳（`hold` が `outside` の時）。
+    pub fn outside(&self) -> &[crate::model::OutsideReason] {
+        use std::ops::Deref;
+        self.outside.deref()
+    }
+    /// 最後の判じに使った 1 分の load（計測から読めた時）。
+    pub fn load1(&self) -> ::std::option::Option<f64> {
+        self.load1
+    }
+    /// 最後に判じた時刻。
+    pub fn judged_at(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.judged_at.as_ref()
+    }
+    /// 頼んだ時刻。
+    pub fn asked_at(&self) -> &::aws_smithy_types::DateTime {
+        &self.asked_at
+    }
+    /// 最後に聞きに来た時刻。
+    pub fn seen_at(&self) -> &::aws_smithy_types::DateTime {
+        &self.seen_at
+    }
+    /// 置いた割り当ての番号（`placed` の時）。
+    pub fn permit_id(&self) -> ::std::option::Option<i64> {
+        self.permit_id
+    }
+    /// 自動で置いたか（偽なら、環境の受け持ちが置いた）。
+    pub fn auto(&self) -> bool {
+        self.auto
+    }
+}
+impl Ask {
+    /// Creates a new builder-style object to manufacture [`Ask`](crate::model::Ask).
+    pub fn builder() -> crate::model::ask::Builder {
+        crate::model::ask::Builder::default()
+    }
+}
+
+/// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct Scope {
+    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+    pub kinds: ::std::vec::Vec<crate::model::Kind>,
+    /// 1 つの割り当ての長さの上限（分）。
+    pub max_minutes: i32,
+    /// 割り当ての内の回数の上限。
+    pub max_runs: i32,
+    /// 30 分の内の回数の上限。
+    pub max_per30: i32,
+    /// 割り当てる時の 1 分の load の線（これ以上なら割り当てない）。
+    pub load_below: i32,
+    /// 頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。
+    pub poll_seconds: i32,
+    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+    pub keeper_wait_minutes: i32,
+}
+impl Scope {
+    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+    pub fn kinds(&self) -> &[crate::model::Kind] {
+        use std::ops::Deref;
+        self.kinds.deref()
+    }
+    /// 1 つの割り当ての長さの上限（分）。
+    pub fn max_minutes(&self) -> i32 {
+        self.max_minutes
+    }
+    /// 割り当ての内の回数の上限。
+    pub fn max_runs(&self) -> i32 {
+        self.max_runs
+    }
+    /// 30 分の内の回数の上限。
+    pub fn max_per30(&self) -> i32 {
+        self.max_per30
+    }
+    /// 割り当てる時の 1 分の load の線（これ以上なら割り当てない）。
+    pub fn load_below(&self) -> i32 {
+        self.load_below
+    }
+    /// 頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。
+    pub fn poll_seconds(&self) -> i32 {
+        self.poll_seconds
+    }
+    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+    pub fn keeper_wait_minutes(&self) -> i32 {
+        self.keeper_wait_minutes
+    }
+}
+impl crate::constrained::Constrained for crate::model::Scope {
+    type Unconstrained = crate::model::scope_internal::Builder;
+}
+impl Scope {
+    /// Creates a new builder-style object to manufacture [`Scope`](crate::model::Scope).
+    pub fn builder() -> crate::model::scope::Builder {
+        crate::model::scope::Builder::default()
+    }
+}
+
 /// 値の出どころ 1 つの新しさ。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
@@ -1579,6 +1872,218 @@ impl Notice {
     }
 }
 
+/// 頼みの状態。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum AskState {
+    /// 聞きに来ないので、列から外した。
+    Expired,
+    /// 割り当てを置いた。
+    Placed,
+    /// 列で待っている。
+    Waiting,
+    /// 取り下げた。
+    Withdrawn,
+}
+pub(crate) mod ask_state_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#AskState' failed to satisfy constraint: Member must satisfy enum value set: [waiting, placed, withdrawn, expired]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for AskState {
+    type Error = crate::model::ask_state_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "expired" => Ok(AskState::Expired),
+            "placed" => Ok(AskState::Placed),
+            "waiting" => Ok(AskState::Waiting),
+            "withdrawn" => Ok(AskState::Withdrawn),
+            _ => Err(crate::model::ask_state_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for AskState {
+    type Error = crate::model::ask_state_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for AskState {
+    type Err = crate::model::ask_state_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl AskState {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            AskState::Expired => "expired",
+            AskState::Placed => "placed",
+            AskState::Waiting => "waiting",
+            AskState::Withdrawn => "withdrawn",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["expired", "placed", "waiting", "withdrawn"]
+    }
+}
+impl ::std::convert::AsRef<str> for AskState {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for AskState {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::AskState>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 自動では今割り当てない訳。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum HoldReason {
+    /// 自動を止めている。環境の受け持ちの判じが要る。
+    AutoOff,
+    /// 時刻の重なる割り当てが在る。
+    Busy,
+    /// load が範囲の線（`loadBelow`）以上。
+    Load,
+    /// 計測の値が古いか、欠けている。
+    Metrics,
+    /// 列の前に、待っている頼みが在る。
+    NotHead,
+    /// 範囲の外。環境の受け持ちの判じが要る。
+    Outside,
+    /// 軽い割り当ての 2 つ目で、load が線（`lightLoad`）以上。
+    PairLoad,
+}
+pub(crate) mod hold_reason_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#HoldReason' failed to satisfy constraint: Member must satisfy enum value set: [outside, autoOff, notHead, metrics, load, busy, pairLoad]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for HoldReason {
+    type Error = crate::model::hold_reason_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "autoOff" => Ok(HoldReason::AutoOff),
+            "busy" => Ok(HoldReason::Busy),
+            "load" => Ok(HoldReason::Load),
+            "metrics" => Ok(HoldReason::Metrics),
+            "notHead" => Ok(HoldReason::NotHead),
+            "outside" => Ok(HoldReason::Outside),
+            "pairLoad" => Ok(HoldReason::PairLoad),
+            _ => Err(crate::model::hold_reason_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for HoldReason {
+    type Error = crate::model::hold_reason_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for HoldReason {
+    type Err = crate::model::hold_reason_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl HoldReason {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            HoldReason::AutoOff => "autoOff",
+            HoldReason::Busy => "busy",
+            HoldReason::Load => "load",
+            HoldReason::Metrics => "metrics",
+            HoldReason::NotHead => "notHead",
+            HoldReason::Outside => "outside",
+            HoldReason::PairLoad => "pairLoad",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &[
+            "autoOff", "busy", "load", "metrics", "notHead", "outside", "pairLoad",
+        ]
+    }
+}
+impl ::std::convert::AsRef<str> for HoldReason {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for HoldReason {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::HoldReason>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
 /// 値の出どころが、判じに使えるほど新しいか。
 #[derive(
     ::std::clone::Clone,
@@ -1862,6 +2367,109 @@ impl crate::constrained::Constrained for NoticeKind {
 
 impl ::std::convert::From<::std::string::String>
     for crate::constrained::MaybeConstrained<crate::model::NoticeKind>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 範囲の外になる訳。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum OutsideReason {
+    /// 種が無いか、範囲の種でない物が在る。
+    Kind,
+    /// 長さが範囲の上限を越える。
+    Minutes,
+    /// 軽い割り当てで流せる形でない。
+    NotLight,
+    /// 30 分の回数が範囲の上限を越える。
+    Per30,
+    /// 回数が範囲の上限を越える。
+    Runs,
+}
+pub(crate) mod outside_reason_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#OutsideReason' failed to satisfy constraint: Member must satisfy enum value set: [notLight, kind, minutes, runs, per30]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for OutsideReason {
+    type Error = crate::model::outside_reason_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "kind" => Ok(OutsideReason::Kind),
+            "minutes" => Ok(OutsideReason::Minutes),
+            "notLight" => Ok(OutsideReason::NotLight),
+            "per30" => Ok(OutsideReason::Per30),
+            "runs" => Ok(OutsideReason::Runs),
+            _ => Err(crate::model::outside_reason_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for OutsideReason {
+    type Error = crate::model::outside_reason_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for OutsideReason {
+    type Err = crate::model::outside_reason_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl OutsideReason {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            OutsideReason::Kind => "kind",
+            OutsideReason::Minutes => "minutes",
+            OutsideReason::NotLight => "notLight",
+            OutsideReason::Per30 => "per30",
+            OutsideReason::Runs => "runs",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["kind", "minutes", "notLight", "per30", "runs"]
+    }
+}
+impl ::std::convert::AsRef<str> for OutsideReason {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for OutsideReason {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::OutsideReason>
 {
     fn from(value: ::std::string::String) -> Self {
         Self::Unconstrained(value)
@@ -3272,6 +3880,573 @@ pub mod refusal {
                 until: self.until,
                 short: self.short,
                 short_count: self.short_count,
+            })
+        }
+    }
+}
+/// See [`Ask`](crate::model::Ask).
+pub mod ask {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `Ask`.
+        MissingId,
+        /// `key` was not provided but it is required when building `Ask`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `Ask`.
+        MissingProject,
+        /// `what` was not provided but it is required when building `Ask`.
+        MissingWhat,
+        /// `minutes` was not provided but it is required when building `Ask`.
+        MissingMinutes,
+        /// `light` was not provided but it is required when building `Ask`.
+        MissingLight,
+        /// `kinds` was not provided but it is required when building `Ask`.
+        MissingKinds,
+        /// `state` was not provided but it is required when building `Ask`.
+        MissingState,
+        /// `keeper` was not provided but it is required when building `Ask`.
+        MissingKeeper,
+        /// `outside` was not provided but it is required when building `Ask`.
+        MissingOutside,
+        /// `asked_at` was not provided but it is required when building `Ask`.
+        MissingAskedAt,
+        /// `seen_at` was not provided but it is required when building `Ask`.
+        MissingSeenAt,
+        /// `auto` was not provided but it is required when building `Ask`.
+        MissingAuto,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingProject => write!(
+                    f,
+                    "`project` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingWhat => write!(
+                    f,
+                    "`what` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingMinutes => write!(
+                    f,
+                    "`minutes` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingLight => write!(
+                    f,
+                    "`light` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingKinds => write!(
+                    f,
+                    "`kinds` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingState => write!(
+                    f,
+                    "`state` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingKeeper => write!(
+                    f,
+                    "`keeper` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingOutside => write!(
+                    f,
+                    "`outside` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingAskedAt => write!(
+                    f,
+                    "`asked_at` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingSeenAt => write!(
+                    f,
+                    "`seen_at` was not provided but it is required when building `Ask`"
+                ),
+                ConstraintViolation::MissingAuto => write!(
+                    f,
+                    "`auto` was not provided but it is required when building `Ask`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::Ask {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`Ask`](crate::model::Ask).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+        pub(crate) runs: ::std::option::Option<i32>,
+        pub(crate) per30: ::std::option::Option<i32>,
+        pub(crate) state: ::std::option::Option<crate::model::AskState>,
+        pub(crate) keeper: ::std::option::Option<bool>,
+        pub(crate) hold: ::std::option::Option<crate::model::HoldReason>,
+        pub(crate) outside: ::std::option::Option<::std::vec::Vec<crate::model::OutsideReason>>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) judged_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) asked_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) seen_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) permit_id: ::std::option::Option<i64>,
+        pub(crate) auto: ::std::option::Option<bool>,
+    }
+    impl Builder {
+        /// 頼んだ側が作った id。
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn project(mut self, input: ::std::string::String) -> Self {
+            self.project = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn what(mut self, input: ::std::string::String) -> Self {
+            self.what = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn minutes(mut self, input: i32) -> Self {
+            self.minutes = Some(input);
+            self
+        }
+        /// 軽い割り当てで流せる形だと、頼んだ側が確かめた。
+        pub fn light(mut self, input: bool) -> Self {
+            self.light = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn kinds(mut self, input: ::std::vec::Vec<crate::model::Kind>) -> Self {
+            self.kinds = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn runs(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.runs = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn per30(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.per30 = input;
+            self
+        }
+        /// 頼みの状態。
+        pub fn state(mut self, input: crate::model::AskState) -> Self {
+            self.state = Some(input);
+            self
+        }
+        /// 環境の受け持ちの判じを待っているか（最後の判じ）。
+        pub fn keeper(mut self, input: bool) -> Self {
+            self.keeper = Some(input);
+            self
+        }
+        /// 自動で割り当てなかった訳（最後の判じ）。
+        pub fn hold(mut self, input: ::std::option::Option<crate::model::HoldReason>) -> Self {
+            self.hold = input;
+            self
+        }
+        /// 範囲の外の訳（`hold` が `outside` の時）。
+        pub fn outside(mut self, input: ::std::vec::Vec<crate::model::OutsideReason>) -> Self {
+            self.outside = Some(input);
+            self
+        }
+        /// 最後の判じに使った 1 分の load（計測から読めた時）。
+        pub fn load1(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load1 = input;
+            self
+        }
+        /// 最後に判じた時刻。
+        pub fn judged_at(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.judged_at = input;
+            self
+        }
+        /// 頼んだ時刻。
+        pub fn asked_at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.asked_at = Some(input);
+            self
+        }
+        /// 最後に聞きに来た時刻。
+        pub fn seen_at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.seen_at = Some(input);
+            self
+        }
+        /// 置いた割り当ての番号（`placed` の時）。
+        pub fn permit_id(mut self, input: ::std::option::Option<i64>) -> Self {
+            self.permit_id = input;
+            self
+        }
+        /// 自動で置いたか（偽なら、環境の受け持ちが置いた）。
+        pub fn auto(mut self, input: bool) -> Self {
+            self.auto = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`Ask`](crate::model::Ask).
+        ///
+        /// The builder fails to construct a [`Ask`](crate::model::Ask) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::Ask, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::Ask, ConstraintViolation> {
+            Ok(crate::model::Ask {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
+                light: self.light.ok_or(ConstraintViolation::MissingLight)?,
+                kinds: self.kinds.ok_or(ConstraintViolation::MissingKinds)?,
+                runs: self.runs,
+                per30: self.per30,
+                state: self.state.ok_or(ConstraintViolation::MissingState)?,
+                keeper: self.keeper.ok_or(ConstraintViolation::MissingKeeper)?,
+                hold: self.hold,
+                outside: self.outside.ok_or(ConstraintViolation::MissingOutside)?,
+                load1: self.load1,
+                judged_at: self.judged_at,
+                asked_at: self.asked_at.ok_or(ConstraintViolation::MissingAskedAt)?,
+                seen_at: self.seen_at.ok_or(ConstraintViolation::MissingSeenAt)?,
+                permit_id: self.permit_id,
+                auto: self.auto.ok_or(ConstraintViolation::MissingAuto)?,
+            })
+        }
+    }
+}
+/// See [`Scope`](crate::model::Scope).
+pub(crate) mod scope_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `kinds` was not provided but it is required when building `Scope`.
+        MissingKinds,
+        /// Constraint violation occurred building member `kinds` when building `Scope`.
+        #[doc(hidden)]
+        Kinds(crate::model::kinds_internal::ConstraintViolation),
+        /// `max_minutes` was not provided but it is required when building `Scope`.
+        MissingMaxMinutes,
+        /// `max_runs` was not provided but it is required when building `Scope`.
+        MissingMaxRuns,
+        /// `max_per30` was not provided but it is required when building `Scope`.
+        MissingMaxPer30,
+        /// `load_below` was not provided but it is required when building `Scope`.
+        MissingLoadBelow,
+        /// `poll_seconds` was not provided but it is required when building `Scope`.
+        MissingPollSeconds,
+        /// `keeper_wait_minutes` was not provided but it is required when building `Scope`.
+        MissingKeeperWaitMinutes,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKinds => write!(f, "`kinds` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::Kinds(_) => write!(f, "constraint violation occurred building member `kinds` when building `Scope`"),
+                ConstraintViolation::MissingMaxMinutes => write!(f, "`max_minutes` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingMaxRuns => write!(f, "`max_runs` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingMaxPer30 => write!(f, "`max_per30` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingLoadBelow => write!(f, "`load_below` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingPollSeconds => write!(f, "`poll_seconds` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingKeeperWaitMinutes => write!(f, "`keeper_wait_minutes` was not provided but it is required when building `Scope`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+            ConstraintViolation::MissingKinds => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/kinds' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/kinds",
+                                            },
+            ConstraintViolation::Kinds(inner) => inner.as_validation_exception_field(path + "/kinds"),
+            ConstraintViolation::MissingMaxMinutes => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/maxMinutes' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/maxMinutes",
+                                            },
+            ConstraintViolation::MissingMaxRuns => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/maxRuns' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/maxRuns",
+                                            },
+            ConstraintViolation::MissingMaxPer30 => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/maxPer30' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/maxPer30",
+                                            },
+            ConstraintViolation::MissingLoadBelow => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/loadBelow' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/loadBelow",
+                                            },
+            ConstraintViolation::MissingPollSeconds => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/pollSeconds' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/pollSeconds",
+                                            },
+            ConstraintViolation::MissingKeeperWaitMinutes => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/keeperWaitMinutes' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/keeperWaitMinutes",
+                                            },
+        }
+        }
+    }
+    impl ::std::convert::From<Builder> for crate::constrained::MaybeConstrained<crate::model::Scope> {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::model::Scope {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`Scope`](crate::model::Scope).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) kinds: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::kinds_constrained::KindsConstrained,
+            >,
+        >,
+        pub(crate) max_minutes: ::std::option::Option<i32>,
+        pub(crate) max_runs: ::std::option::Option<i32>,
+        pub(crate) max_per30: ::std::option::Option<i32>,
+        pub(crate) load_below: ::std::option::Option<i32>,
+        pub(crate) poll_seconds: ::std::option::Option<i32>,
+        pub(crate) keeper_wait_minutes: ::std::option::Option<i32>,
+    }
+    impl Builder {
+        /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+        pub(crate) fn set_kinds(
+            mut self,
+            input: impl ::std::convert::Into<
+                crate::constrained::MaybeConstrained<
+                    crate::constrained::kinds_constrained::KindsConstrained,
+                >,
+            >,
+        ) -> Self {
+            self.kinds = Some(input.into());
+            self
+        }
+        /// 1 つの割り当ての長さの上限（分）。
+        pub(crate) fn set_max_minutes(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.max_minutes = Some(input.into());
+            self
+        }
+        /// 割り当ての内の回数の上限。
+        pub(crate) fn set_max_runs(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.max_runs = Some(input.into());
+            self
+        }
+        /// 30 分の内の回数の上限。
+        pub(crate) fn set_max_per30(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.max_per30 = Some(input.into());
+            self
+        }
+        /// 割り当てる時の 1 分の load の線（これ以上なら割り当てない）。
+        pub(crate) fn set_load_below(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.load_below = Some(input.into());
+            self
+        }
+        /// 頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。
+        pub(crate) fn set_poll_seconds(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.poll_seconds = Some(input.into());
+            self
+        }
+        /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+        pub(crate) fn set_keeper_wait_minutes(
+            mut self,
+            input: impl ::std::convert::Into<i32>,
+        ) -> Self {
+            self.keeper_wait_minutes = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`Scope`](crate::model::Scope).
+        ///
+        /// The builder fails to construct a [`Scope`](crate::model::Scope) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::model::Scope, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::model::Scope, ConstraintViolation> {
+            Ok(crate::model::Scope {
+                kinds: self
+                    .kinds
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Kinds))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingKinds)?,
+                max_minutes: self
+                    .max_minutes
+                    .ok_or(ConstraintViolation::MissingMaxMinutes)?,
+                max_runs: self.max_runs.ok_or(ConstraintViolation::MissingMaxRuns)?,
+                max_per30: self.max_per30.ok_or(ConstraintViolation::MissingMaxPer30)?,
+                load_below: self
+                    .load_below
+                    .ok_or(ConstraintViolation::MissingLoadBelow)?,
+                poll_seconds: self
+                    .poll_seconds
+                    .ok_or(ConstraintViolation::MissingPollSeconds)?,
+                keeper_wait_minutes: self
+                    .keeper_wait_minutes
+                    .ok_or(ConstraintViolation::MissingKeeperWaitMinutes)?,
+            })
+        }
+    }
+}
+/// See [`Scope`](crate::model::Scope).
+pub mod scope {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `kinds` was not provided but it is required when building `Scope`.
+        MissingKinds,
+        /// `max_minutes` was not provided but it is required when building `Scope`.
+        MissingMaxMinutes,
+        /// `max_runs` was not provided but it is required when building `Scope`.
+        MissingMaxRuns,
+        /// `max_per30` was not provided but it is required when building `Scope`.
+        MissingMaxPer30,
+        /// `load_below` was not provided but it is required when building `Scope`.
+        MissingLoadBelow,
+        /// `poll_seconds` was not provided but it is required when building `Scope`.
+        MissingPollSeconds,
+        /// `keeper_wait_minutes` was not provided but it is required when building `Scope`.
+        MissingKeeperWaitMinutes,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKinds => write!(f, "`kinds` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingMaxMinutes => write!(f, "`max_minutes` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingMaxRuns => write!(f, "`max_runs` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingMaxPer30 => write!(f, "`max_per30` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingLoadBelow => write!(f, "`load_below` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingPollSeconds => write!(f, "`poll_seconds` was not provided but it is required when building `Scope`"),
+                ConstraintViolation::MissingKeeperWaitMinutes => write!(f, "`keeper_wait_minutes` was not provided but it is required when building `Scope`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::Scope {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`Scope`](crate::model::Scope).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+        pub(crate) max_minutes: ::std::option::Option<i32>,
+        pub(crate) max_runs: ::std::option::Option<i32>,
+        pub(crate) max_per30: ::std::option::Option<i32>,
+        pub(crate) load_below: ::std::option::Option<i32>,
+        pub(crate) poll_seconds: ::std::option::Option<i32>,
+        pub(crate) keeper_wait_minutes: ::std::option::Option<i32>,
+    }
+    impl Builder {
+        /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+        pub fn kinds(mut self, input: ::std::vec::Vec<crate::model::Kind>) -> Self {
+            self.kinds = Some(input);
+            self
+        }
+        /// 1 つの割り当ての長さの上限（分）。
+        pub fn max_minutes(mut self, input: i32) -> Self {
+            self.max_minutes = Some(input);
+            self
+        }
+        /// 割り当ての内の回数の上限。
+        pub fn max_runs(mut self, input: i32) -> Self {
+            self.max_runs = Some(input);
+            self
+        }
+        /// 30 分の内の回数の上限。
+        pub fn max_per30(mut self, input: i32) -> Self {
+            self.max_per30 = Some(input);
+            self
+        }
+        /// 割り当てる時の 1 分の load の線（これ以上なら割り当てない）。
+        pub fn load_below(mut self, input: i32) -> Self {
+            self.load_below = Some(input);
+            self
+        }
+        /// 頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。
+        pub fn poll_seconds(mut self, input: i32) -> Self {
+            self.poll_seconds = Some(input);
+            self
+        }
+        /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+        pub fn keeper_wait_minutes(mut self, input: i32) -> Self {
+            self.keeper_wait_minutes = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`Scope`](crate::model::Scope).
+        ///
+        /// The builder fails to construct a [`Scope`](crate::model::Scope) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::Scope, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::Scope, ConstraintViolation> {
+            Ok(crate::model::Scope {
+                kinds: self.kinds.ok_or(ConstraintViolation::MissingKinds)?,
+                max_minutes: self
+                    .max_minutes
+                    .ok_or(ConstraintViolation::MissingMaxMinutes)?,
+                max_runs: self.max_runs.ok_or(ConstraintViolation::MissingMaxRuns)?,
+                max_per30: self.max_per30.ok_or(ConstraintViolation::MissingMaxPer30)?,
+                load_below: self
+                    .load_below
+                    .ok_or(ConstraintViolation::MissingLoadBelow)?,
+                poll_seconds: self
+                    .poll_seconds
+                    .ok_or(ConstraintViolation::MissingPollSeconds)?,
+                keeper_wait_minutes: self
+                    .keeper_wait_minutes
+                    .ok_or(ConstraintViolation::MissingKeeperWaitMinutes)?,
             })
         }
     }

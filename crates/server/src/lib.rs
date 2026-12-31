@@ -3,7 +3,7 @@
 //! 定義（model/）から作った骨（crates/resource-scheduler-sdk/）に処理（handler）を入れ、守りの層（[`guard`]）を前に掛ける。
 //! 画面は持たない。
 //! 今ある操作は、動いているか（healthz）・今の状態（[`state`]。計測 [`metrics`] を読む）・線の値（[`lines`]）・
-//! 割り当て（[`permits`]）。回・頼みの操作は、後の PR で足す。
+//! 割り当て（[`permits`]）・回（[`runs`]）・知らせ（[`notices`]）・頼みの列（[`queue`]）。
 pub mod db;
 mod errors;
 mod generated;
@@ -12,6 +12,7 @@ mod lines;
 pub mod metrics;
 mod notices;
 mod permits;
+mod queue;
 mod runs;
 mod state;
 
@@ -57,6 +58,11 @@ pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router
             move |input| detached($handler(db.clone(), input))
         }};
     }
+    // 頼みは、判じの前に計測も読む。
+    let ask_permit = {
+        let (db, metrics) = (db.clone(), metrics.clone());
+        move |input| detached(queue::ask_permit(db.clone(), metrics.clone(), input))
+    };
     let generated = ResourceScheduler::builder(ResourceSchedulerConfig::builder().build())
         .get_health(get_health)
         .get_state(move |input| state::get_state(metrics.clone(), input))
@@ -71,6 +77,12 @@ pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router
         .list_runs(with_db!(runs::list_runs))
         .list_notices(with_db!(notices::list_notices))
         .take_notice(with_db_write!(notices::take_notice))
+        .ask_permit(ask_permit)
+        .withdraw_ask(with_db_write!(queue::withdraw_ask))
+        .list_asks(with_db!(queue::list_asks))
+        .get_scope(with_db!(queue::get_scope))
+        .put_scope(with_db_write!(queue::put_scope))
+        .set_auto(with_db_write!(queue::set_auto))
         .build()
         .expect("どの操作にも handler がある");
     Router::new()
