@@ -2,6 +2,8 @@
 
 ## 未公開
 
+## 0.2.0
+
 - 手の道の頼みと答えの記録を、判じないで入れる操作を足した（`ImportHandAsks`。`POST /records/asks`。割り当ての判じには使わない）。
 - 消した割り当て・終わった回も含めて、時刻の間で読む操作を足した（`ListHistory`。`GET /records/history`）。
 - 入れてある手の道の頼みに、自動の判じを流し直す操作を足した（`ReplayHandAsks`。`POST /records/asks/replay`。何も書かない）。
