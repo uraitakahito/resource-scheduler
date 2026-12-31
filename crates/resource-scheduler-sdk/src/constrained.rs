@@ -77,6 +77,35 @@ pub(crate) mod run_records_constrained {
         }
     }
 }
+pub(crate) mod hand_asks_constrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct HandAsksConstrained(pub(crate) std::vec::Vec<crate::model::HandAsk>);
+
+    impl crate::constrained::Constrained for HandAsksConstrained {
+        type Unconstrained = crate::unconstrained::hand_asks_unconstrained::HandAsksUnconstrained;
+    }
+    impl ::std::convert::From<HandAsksConstrained> for ::std::vec::Vec<crate::model::HandAsk> {
+        fn from(v: HandAsksConstrained) -> Self {
+            v.0
+        }
+    }
+}
+pub(crate) mod hand_answers_constrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct HandAnswersConstrained(pub(crate) std::vec::Vec<crate::model::HandAnswer>);
+
+    impl crate::constrained::Constrained for HandAnswersConstrained {
+        type Unconstrained =
+            crate::unconstrained::hand_answers_unconstrained::HandAnswersUnconstrained;
+    }
+    impl ::std::convert::From<HandAnswersConstrained> for ::std::vec::Vec<crate::model::HandAnswer> {
+        fn from(v: HandAnswersConstrained) -> Self {
+            v.0
+        }
+    }
+}
 
 /*
  * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.

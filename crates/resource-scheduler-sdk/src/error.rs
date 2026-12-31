@@ -2254,6 +2254,291 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::ImportRec
     }
 }
 
+/// Error type for the `ImportHandAsks` operation.
+/// Each variant represents an error that can occur for the `ImportHandAsks` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ImportHandAsksError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ImportHandAsksError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ImportHandAsksError::ValidationException(_inner) => _inner.fmt(f),
+            ImportHandAsksError::Forbidden(_inner) => _inner.fmt(f),
+            ImportHandAsksError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ImportHandAsksError::InternalError(_inner) => _inner.fmt(f),
+            ImportHandAsksError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ImportHandAsksError {
+    /// Returns `true` if the error kind is `ImportHandAsksError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, ImportHandAsksError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `ImportHandAsksError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ImportHandAsksError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ImportHandAsksError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ImportHandAsksError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ImportHandAsksError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ImportHandAsksError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ImportHandAsksError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ImportHandAsksError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ImportHandAsksError::ValidationException(_inner) => _inner.name(),
+            ImportHandAsksError::Forbidden(_inner) => _inner.name(),
+            ImportHandAsksError::PayloadTooLarge(_inner) => _inner.name(),
+            ImportHandAsksError::InternalError(_inner) => _inner.name(),
+            ImportHandAsksError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ImportHandAsksError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ImportHandAsksError::ValidationException(_inner) => Some(_inner),
+            ImportHandAsksError::Forbidden(_inner) => Some(_inner),
+            ImportHandAsksError::PayloadTooLarge(_inner) => Some(_inner),
+            ImportHandAsksError::InternalError(_inner) => Some(_inner),
+            ImportHandAsksError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::ImportHandAsksError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::ImportHandAsksError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ImportHandAsksError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ImportHandAsksError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ImportHandAsksError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ImportHandAsksError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ImportHandAsksError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ImportHandAsksError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ImportHandAsksError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ImportHandAsksError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `ListHistory` operation.
+/// Each variant represents an error that can occur for the `ListHistory` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ListHistoryError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ListHistoryError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ListHistoryError::ValidationException(_inner) => _inner.fmt(f),
+            ListHistoryError::Forbidden(_inner) => _inner.fmt(f),
+            ListHistoryError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ListHistoryError::InternalError(_inner) => _inner.fmt(f),
+            ListHistoryError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ListHistoryError {
+    /// Returns `true` if the error kind is `ListHistoryError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, ListHistoryError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `ListHistoryError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ListHistoryError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ListHistoryError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ListHistoryError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ListHistoryError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ListHistoryError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ListHistoryError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ListHistoryError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ListHistoryError::ValidationException(_inner) => _inner.name(),
+            ListHistoryError::Forbidden(_inner) => _inner.name(),
+            ListHistoryError::PayloadTooLarge(_inner) => _inner.name(),
+            ListHistoryError::InternalError(_inner) => _inner.name(),
+            ListHistoryError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ListHistoryError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ListHistoryError::ValidationException(_inner) => Some(_inner),
+            ListHistoryError::Forbidden(_inner) => Some(_inner),
+            ListHistoryError::PayloadTooLarge(_inner) => Some(_inner),
+            ListHistoryError::InternalError(_inner) => Some(_inner),
+            ListHistoryError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::ListHistoryError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::ListHistoryError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ListHistoryError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ListHistoryError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ListHistoryError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ListHistoryError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ListHistoryError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ListHistoryError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListHistoryError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ListHistoryError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `ReplayHandAsks` operation.
+/// Each variant represents an error that can occur for the `ReplayHandAsks` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ReplayHandAsksError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ReplayHandAsksError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ReplayHandAsksError::ValidationException(_inner) => _inner.fmt(f),
+            ReplayHandAsksError::Forbidden(_inner) => _inner.fmt(f),
+            ReplayHandAsksError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ReplayHandAsksError::InternalError(_inner) => _inner.fmt(f),
+            ReplayHandAsksError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ReplayHandAsksError {
+    /// Returns `true` if the error kind is `ReplayHandAsksError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, ReplayHandAsksError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `ReplayHandAsksError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ReplayHandAsksError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ReplayHandAsksError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ReplayHandAsksError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ReplayHandAsksError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ReplayHandAsksError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ReplayHandAsksError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ReplayHandAsksError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ReplayHandAsksError::ValidationException(_inner) => _inner.name(),
+            ReplayHandAsksError::Forbidden(_inner) => _inner.name(),
+            ReplayHandAsksError::PayloadTooLarge(_inner) => _inner.name(),
+            ReplayHandAsksError::InternalError(_inner) => _inner.name(),
+            ReplayHandAsksError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ReplayHandAsksError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ReplayHandAsksError::ValidationException(_inner) => Some(_inner),
+            ReplayHandAsksError::Forbidden(_inner) => Some(_inner),
+            ReplayHandAsksError::PayloadTooLarge(_inner) => Some(_inner),
+            ReplayHandAsksError::InternalError(_inner) => Some(_inner),
+            ReplayHandAsksError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::ReplayHandAsksError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::ReplayHandAsksError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ReplayHandAsksError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ReplayHandAsksError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ReplayHandAsksError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ReplayHandAsksError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ReplayHandAsksError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ReplayHandAsksError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ReplayHandAsksError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ReplayHandAsksError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,

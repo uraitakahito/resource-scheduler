@@ -18,9 +18,10 @@ pub fn reply(status: StatusCode, kind: &'static str, message: &str) -> Response 
 
 use resource_scheduler_sdk::error::{
     AskPermitError, BeatRunError, BeginRunError, EndRunError, ExportRecordsError, GetLinesError,
-    GetManualError, GetScopeError, ImportRecordsError, InternalError, LinesMismatch, ListAsksError,
-    ListNoticesError, ListPermitsError, ListRunsError, ManualMode, NotManualMode, PlacePermitError,
-    PutLinesError, PutScopeError, RemovePermitError, SetAutoError, SetManualError, TakeNoticeError,
+    GetManualError, GetScopeError, ImportHandAsksError, ImportRecordsError, InternalError,
+    LinesMismatch, ListAsksError, ListHistoryError, ListNoticesError, ListPermitsError,
+    ListRunsError, ManualMode, NotManualMode, PlacePermitError, PutLinesError, PutScopeError,
+    RemovePermitError, ReplayHandAsksError, SetAutoError, SetManualError, TakeNoticeError,
     Unavailable, ValidationException, WithdrawAskError,
 };
 
@@ -196,7 +197,12 @@ from_failure_invalid!(
     SetAutoError
 );
 from_failure_judged!(PlacePermitError, BeginRunError, AskPermitError);
-from_failure_always!(SetManualError);
+from_failure_always!(
+    SetManualError,
+    ImportHandAsksError,
+    ListHistoryError,
+    ReplayHandAsksError
+);
 
 /// 判じないで入れる操作（「手の道の間」でなければ断る）。
 impl From<Failure> for ImportRecordsError {

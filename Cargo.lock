@@ -1740,6 +1740,7 @@ dependencies = [
  "aws-smithy-runtime-api",
  "aws-smithy-schema",
  "aws-smithy-types",
+ "form_urlencoded",
  "futures-util",
  "http 1.6.0",
  "http-body",

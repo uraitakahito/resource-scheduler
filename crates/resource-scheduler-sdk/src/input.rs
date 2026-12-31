@@ -889,6 +889,107 @@ impl ImportRecordsInput {
         crate::input::import_records_input::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ImportHandAsksInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub asks: ::std::option::Option<::std::vec::Vec<crate::model::HandAsk>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub answers: ::std::option::Option<::std::vec::Vec<crate::model::HandAnswer>>,
+    /// 入れる者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl ImportHandAsksInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn asks(&self) -> ::std::option::Option<&[crate::model::HandAsk]> {
+        self.asks.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn answers(&self) -> ::std::option::Option<&[crate::model::HandAnswer]> {
+        self.answers.as_deref()
+    }
+    /// 入れる者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::ImportHandAsksInput {
+    type Unconstrained = crate::input::import_hand_asks_input_internal::Builder;
+}
+impl ImportHandAsksInput {
+    /// Creates a new builder-style object to manufacture [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+    pub fn builder() -> crate::input::import_hand_asks_input::Builder {
+        crate::input::import_hand_asks_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ListHistoryInput {
+    /// 時刻（RFC 3339）。
+    pub from: ::aws_smithy_types::DateTime,
+    /// 時刻（RFC 3339）。
+    pub until: ::aws_smithy_types::DateTime,
+}
+impl ListHistoryInput {
+    /// 時刻（RFC 3339）。
+    pub fn from(&self) -> &::aws_smithy_types::DateTime {
+        &self.from
+    }
+    /// 時刻（RFC 3339）。
+    pub fn until(&self) -> &::aws_smithy_types::DateTime {
+        &self.until
+    }
+}
+impl crate::constrained::Constrained for crate::input::ListHistoryInput {
+    type Unconstrained = crate::input::list_history_input_internal::Builder;
+}
+impl ListHistoryInput {
+    /// Creates a new builder-style object to manufacture [`ListHistoryInput`](crate::input::ListHistoryInput).
+    pub fn builder() -> crate::input::list_history_input::Builder {
+        crate::input::list_history_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ReplayHandAsksInput {
+    /// 時刻（RFC 3339）。
+    pub from: ::aws_smithy_types::DateTime,
+    /// 時刻（RFC 3339）。
+    pub until: ::aws_smithy_types::DateTime,
+    /// 判じに使う線の値の組（呼ぶ側が持つ物。覚えている組とは照らさず、覚えもしない）。
+    pub lines: crate::model::Lines,
+}
+impl ReplayHandAsksInput {
+    /// 時刻（RFC 3339）。
+    pub fn from(&self) -> &::aws_smithy_types::DateTime {
+        &self.from
+    }
+    /// 時刻（RFC 3339）。
+    pub fn until(&self) -> &::aws_smithy_types::DateTime {
+        &self.until
+    }
+    /// 判じに使う線の値の組（呼ぶ側が持つ物。覚えている組とは照らさず、覚えもしない）。
+    pub fn lines(&self) -> &crate::model::Lines {
+        &self.lines
+    }
+}
+impl crate::constrained::Constrained for crate::input::ReplayHandAsksInput {
+    type Unconstrained = crate::input::replay_hand_asks_input_internal::Builder;
+}
+impl ReplayHandAsksInput {
+    /// Creates a new builder-style object to manufacture [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+    pub fn builder() -> crate::input::replay_hand_asks_input::Builder {
+        crate::input::replay_hand_asks_input::Builder::default()
+    }
+}
 /// See [`GetHealthInput`](crate::input::GetHealthInput).
 pub(crate) mod get_health_input_internal {
 
@@ -5121,6 +5222,668 @@ pub mod import_records_input {
                 replace_permits: self.replace_permits,
                 runs: self.runs,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+pub(crate) mod import_hand_asks_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// Constraint violation occurred building member `asks` when building `ImportHandAsksInput`.
+        #[doc(hidden)]
+        Asks(crate::model::hand_asks_internal::ConstraintViolation),
+        /// Constraint violation occurred building member `answers` when building `ImportHandAsksInput`.
+        #[doc(hidden)]
+        Answers(crate::model::hand_answers_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `ImportHandAsksInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::Asks(_) => write!(f, "constraint violation occurred building member `asks` when building `ImportHandAsksInput`"),
+                ConstraintViolation::Answers(_) => write!(f, "constraint violation occurred building member `answers` when building `ImportHandAsksInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `ImportHandAsksInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::Asks(inner) => {
+                    inner.as_validation_exception_field(path + "/asks")
+                }
+                ConstraintViolation::Answers(inner) => {
+                    inner.as_validation_exception_field(path + "/answers")
+                }
+                ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/by' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/by",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::ImportHandAsksInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::ImportHandAsksInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) asks: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::hand_asks_constrained::HandAsksConstrained,
+            >,
+        >,
+        pub(crate) answers: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::hand_answers_constrained::HandAnswersConstrained,
+            >,
+        >,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_asks(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::hand_asks_constrained::HandAsksConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.asks = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_answers(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::hand_answers_constrained::HandAnswersConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.answers = input.map(|v| v.into());
+            self
+        }
+        /// 入れる者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+        ///
+        /// The builder fails to construct a [`ImportHandAsksInput`](crate::input::ImportHandAsksInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::ImportHandAsksInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::ImportHandAsksInput, ConstraintViolation> {
+            Ok(crate::input::ImportHandAsksInput {
+                asks: self
+                    .asks
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Asks))
+                    .transpose()?,
+                answers: self
+                    .answers
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Answers))
+                    .transpose()?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+pub mod import_hand_asks_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `by` was not provided but it is required when building `ImportHandAsksInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `ImportHandAsksInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::ImportHandAsksInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) asks: ::std::option::Option<::std::vec::Vec<crate::model::HandAsk>>,
+        pub(crate) answers: ::std::option::Option<::std::vec::Vec<crate::model::HandAnswer>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn asks(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::HandAsk>>,
+        ) -> Self {
+            self.asks = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn answers(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::HandAnswer>>,
+        ) -> Self {
+            self.answers = input;
+            self
+        }
+        /// 入れる者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ImportHandAsksInput`](crate::input::ImportHandAsksInput).
+        ///
+        /// The builder fails to construct a [`ImportHandAsksInput`](crate::input::ImportHandAsksInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::ImportHandAsksInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::ImportHandAsksInput, ConstraintViolation> {
+            Ok(crate::input::ImportHandAsksInput {
+                asks: self.asks,
+                answers: self.answers,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ListHistoryInput`](crate::input::ListHistoryInput).
+pub(crate) mod list_history_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `from` was not provided but it is required when building `ListHistoryInput`.
+        MissingFrom,
+        /// `until` was not provided but it is required when building `ListHistoryInput`.
+        MissingUntil,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingFrom => write!(
+                    f,
+                    "`from` was not provided but it is required when building `ListHistoryInput`"
+                ),
+                ConstraintViolation::MissingUntil => write!(
+                    f,
+                    "`until` was not provided but it is required when building `ListHistoryInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingFrom => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/from' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/from",
+                },
+                ConstraintViolation::MissingUntil => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/until' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/until",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::ListHistoryInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::ListHistoryInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListHistoryInput`](crate::input::ListHistoryInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 時刻（RFC 3339）。
+        pub(crate) fn set_from(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.from = Some(input.into());
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub(crate) fn set_until(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.until = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`ListHistoryInput`](crate::input::ListHistoryInput).
+        ///
+        /// The builder fails to construct a [`ListHistoryInput`](crate::input::ListHistoryInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::ListHistoryInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::ListHistoryInput, ConstraintViolation> {
+            Ok(crate::input::ListHistoryInput {
+                from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
+                until: self.until.ok_or(ConstraintViolation::MissingUntil)?,
+            })
+        }
+    }
+}
+/// See [`ListHistoryInput`](crate::input::ListHistoryInput).
+pub mod list_history_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `from` was not provided but it is required when building `ListHistoryInput`.
+        MissingFrom,
+        /// `until` was not provided but it is required when building `ListHistoryInput`.
+        MissingUntil,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingFrom => write!(
+                    f,
+                    "`from` was not provided but it is required when building `ListHistoryInput`"
+                ),
+                ConstraintViolation::MissingUntil => write!(
+                    f,
+                    "`until` was not provided but it is required when building `ListHistoryInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::ListHistoryInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListHistoryInput`](crate::input::ListHistoryInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 時刻（RFC 3339）。
+        pub fn from(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.from = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn until(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.until = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ListHistoryInput`](crate::input::ListHistoryInput).
+        ///
+        /// The builder fails to construct a [`ListHistoryInput`](crate::input::ListHistoryInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::ListHistoryInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::ListHistoryInput, ConstraintViolation> {
+            Ok(crate::input::ListHistoryInput {
+                from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
+                until: self.until.ok_or(ConstraintViolation::MissingUntil)?,
+            })
+        }
+    }
+}
+/// See [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+pub(crate) mod replay_hand_asks_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `from` was not provided but it is required when building `ReplayHandAsksInput`.
+        MissingFrom,
+        /// `until` was not provided but it is required when building `ReplayHandAsksInput`.
+        MissingUntil,
+        /// `lines` was not provided but it is required when building `ReplayHandAsksInput`.
+        MissingLines,
+        /// Constraint violation occurred building member `lines` when building `ReplayHandAsksInput`.
+        #[doc(hidden)]
+        Lines(crate::model::lines_internal::ConstraintViolation),
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingFrom => write!(f, "`from` was not provided but it is required when building `ReplayHandAsksInput`"),
+                ConstraintViolation::MissingUntil => write!(f, "`until` was not provided but it is required when building `ReplayHandAsksInput`"),
+                ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `ReplayHandAsksInput`"),
+                ConstraintViolation::Lines(_) => write!(f, "constraint violation occurred building member `lines` when building `ReplayHandAsksInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingFrom => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/from' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/from",
+                },
+                ConstraintViolation::MissingUntil => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/until' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/until",
+                },
+                ConstraintViolation::MissingLines => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/lines' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/lines",
+                },
+                ConstraintViolation::Lines(inner) => {
+                    inner.as_validation_exception_field(path + "/lines")
+                }
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::ReplayHandAsksInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::ReplayHandAsksInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) lines:
+            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+    }
+    impl Builder {
+        /// 時刻（RFC 3339）。
+        pub(crate) fn set_from(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.from = Some(input.into());
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub(crate) fn set_until(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.until = Some(input.into());
+            self
+        }
+        /// 判じに使う線の値の組（呼ぶ側が持つ物。覚えている組とは照らさず、覚えもしない）。
+        pub(crate) fn set_lines(
+            mut self,
+            input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        ) -> Self {
+            self.lines = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+        ///
+        /// The builder fails to construct a [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::ReplayHandAsksInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::ReplayHandAsksInput, ConstraintViolation> {
+            Ok(crate::input::ReplayHandAsksInput {
+                from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
+                until: self.until.ok_or(ConstraintViolation::MissingUntil)?,
+                lines: self
+                    .lines
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::Lines))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingLines)?,
+            })
+        }
+    }
+}
+/// See [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+pub mod replay_hand_asks_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `from` was not provided but it is required when building `ReplayHandAsksInput`.
+        MissingFrom,
+        /// `until` was not provided but it is required when building `ReplayHandAsksInput`.
+        MissingUntil,
+        /// `lines` was not provided but it is required when building `ReplayHandAsksInput`.
+        MissingLines,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingFrom => write!(f, "`from` was not provided but it is required when building `ReplayHandAsksInput`"),
+                ConstraintViolation::MissingUntil => write!(f, "`until` was not provided but it is required when building `ReplayHandAsksInput`"),
+                ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `ReplayHandAsksInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::ReplayHandAsksInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) lines: ::std::option::Option<crate::model::Lines>,
+    }
+    impl Builder {
+        /// 時刻（RFC 3339）。
+        pub fn from(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.from = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn until(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.until = Some(input);
+            self
+        }
+        /// 判じに使う線の値の組（呼ぶ側が持つ物。覚えている組とは照らさず、覚えもしない）。
+        pub fn lines(mut self, input: crate::model::Lines) -> Self {
+            self.lines = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput).
+        ///
+        /// The builder fails to construct a [`ReplayHandAsksInput`](crate::input::ReplayHandAsksInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::ReplayHandAsksInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::ReplayHandAsksInput, ConstraintViolation> {
+            Ok(crate::input::ReplayHandAsksInput {
+                from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
+                until: self.until.ok_or(ConstraintViolation::MissingUntil)?,
+                lines: self.lines.ok_or(ConstraintViolation::MissingLines)?,
             })
         }
     }

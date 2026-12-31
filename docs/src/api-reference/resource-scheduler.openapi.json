@@ -1252,6 +1252,263 @@
         ]
       }
     },
+    "/records/asks": {
+      "post": {
+        "description": "手の道の頼みと答えの記録を、判じないで入れる（host の file の仕組みが残した物）。\n\n- 割り当ての判じには使わない（割り当てと回の表には触れない）ので、「手の道の間」でなくても受ける。\n- 同じ記録を 2 度入れても、行は増えない（頼みは `id`、答えは Key・時刻・形）。同じ `id` で Key の違う頼みは 400。\n- `asks` を先に、`answers` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。\n- 答えの `ask` は、入っていない頼みの id でもよい（頼みの行が刈られた後の答え）。",
+        "operationId": "ImportHandAsks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportHandAsksRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ImportHandAsks 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportHandAsksResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "記録"
+        ]
+      }
+    },
+    "/records/asks/replay": {
+      "post": {
+        "description": "入れてある手の道の頼みに、自動の判じ（範囲の門と、割り当ての重なり）を流し直して、自動なら何と答えたかを出す。何も書かない。\n\n- 頼んだ時刻が `from` 以上・`until` より前の頼みを、頼んだ順に出す（24 時間まで。越えれば 400）。\n- 頼みの形（軽い割り当てか・種・回数）は、結んだ答えが置いた割り当ての形を使う。割り当てを置いた答えが無い頼みは、\n  軽い割り当てで流せる形と確かめられないので、範囲の外（`notLight`）にする。\n- 判じに使う物: 頼んだ時の load（記録の `load1`。無ければ `metrics` で待たせる）・今の範囲・渡された線の値・\n  頼んだ時に空けていなかった割り当て（DB に書いた時刻が頼んだ時刻より前で、その時に消していない・いつまでが過ぎていない物）。\n- 記録から決まらない物は、次のように置く（結果を読む時に差し引く）: 自動は効いている・見回りは新しい・列の前には誰も居ない・\n  いつまでの後に空けない時刻は見ない。",
+        "operationId": "ReplayHandAsks",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayHandAsksRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ReplayHandAsks 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayHandAsksResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "記録"
+        ]
+      }
+    },
+    "/records/history": {
+      "get": {
+        "description": "過ぎた記録も含めて、割り当てと回を読む（消した割り当て・終わった回も出す）。\n\n- 割り当ては、始まりからいつまでの間が、`from` から `until` の間と重なる物（消した物は、`removed`・`removedHow` が付く）。\n- 回は、始まりが `from` 以上・`until` より前の物。\n- `from` から `until` は 24 時間まで（越えれば 400）。長い間を読む時は、分けて呼ぶ。\n- 形は `ImportRecords` に入れる記録と同じ（host の file の記録と、行ごとに突き合わせるため）。",
+        "operationId": "ListHistory",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "時刻（RFC 3339）。",
+            "schema": {
+              "type": "string",
+              "description": "時刻（RFC 3339）。",
+              "format": "date-time"
+            },
+            "required": true
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "時刻（RFC 3339）。",
+            "schema": {
+              "type": "string",
+              "description": "時刻（RFC 3339）。",
+              "format": "date-time"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ListHistory 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListHistoryResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "記録"
+        ]
+      }
+    },
     "/runs": {
       "get": {
         "description": "流れている回（終わりの無い回と、止めきれなかった process が残る回）。始めた順。\n\n終わりの知らせの無い回は、始まりから `runningMaxMinutes`（覚えた線の値）を過ぎたら、流れていると読まない。",
@@ -2476,6 +2733,189 @@
           "id"
         ]
       },
+      "HandAnswer": {
+        "type": "object",
+        "description": "手の道の答えの記録（host の命令が残した 1 行）。同じ Key・同じ時刻（ミリ秒まで）・同じ形の答えを、同じ答えと見る。",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "答えた時刻。",
+            "format": "date-time"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "how": {
+            "$ref": "#/components/schemas/HandAnswerHow"
+          },
+          "ask": {
+            "type": "string",
+            "description": "結んだ頼みの id（頼まれずに置いた割り当ての答えには無い）。"
+          },
+          "what": {
+            "type": "string",
+            "description": "何を流すか（答えた者の字。1 行）。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "答えた時の 1 分の load。",
+            "format": "double"
+          },
+          "minutes": {
+            "type": "number",
+            "description": "置いた・置こうとした長さ（分）。"
+          },
+          "permitFrom": {
+            "type": "string",
+            "description": "置いた割り当ての始まり（`permit`・`ahead`）。`permitUntil` と一緒に書く。",
+            "format": "date-time"
+          },
+          "permitUntil": {
+            "type": "string",
+            "description": "置いた割り当てのいつまで。",
+            "format": "date-time"
+          },
+          "light": {
+            "type": "boolean",
+            "description": "置いた割り当てが、軽い割り当てか。"
+          },
+          "raw": {
+            "type": "boolean"
+          },
+          "holdsPushes": {
+            "type": "boolean"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            },
+            "description": "置いた割り当ての種。"
+          },
+          "runs": {
+            "type": "number"
+          },
+          "per30": {
+            "type": "number"
+          },
+          "retry": {
+            "type": "string",
+            "description": "頼み直す時刻（`hold`・`busy`・`load`）。",
+            "format": "date-time"
+          },
+          "holding": {
+            "type": "number",
+            "description": "重なった割り当ての数（`busy`）。"
+          }
+        },
+        "required": [
+          "at",
+          "how",
+          "key",
+          "project",
+          "what"
+        ]
+      },
+      "HandAnswerHow": {
+        "type": "string",
+        "description": "手の道の答えの形（環境の受け持ちが、host の命令で出した答え）。",
+        "enum": [
+          "permit",
+          "ahead",
+          "hold",
+          "busy",
+          "load"
+        ]
+      },
+      "HandAsk": {
+        "type": "object",
+        "description": "手の道の頼みの記録（host の頼む命令が残した 1 行）。同じ `id` の頼みを、同じ頼みと見る。",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "頼みの id（英数字と `-` の 8 字から 64 字）。"
+          },
+          "at": {
+            "type": "string",
+            "description": "頼んだ時刻。",
+            "format": "date-time"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string",
+            "description": "何を流すか（頼んだ者の字。1 行）。"
+          },
+          "minutes": {
+            "type": "number",
+            "description": "頼んだ長さ（分）。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "頼んだ時の 1 分の load。",
+            "format": "double"
+          }
+        },
+        "required": [
+          "at",
+          "id",
+          "key",
+          "minutes",
+          "project",
+          "what"
+        ]
+      },
+      "HandReplay": {
+        "type": "object",
+        "description": "手の道の頼み 1 つに、自動の判じを流し直した結果。",
+        "properties": {
+          "ask": {
+            "$ref": "#/components/schemas/HandAsk"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/HandAnswer"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/AskOutcome"
+          },
+          "hold": {
+            "$ref": "#/components/schemas/HoldReason"
+          },
+          "outside": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutsideReason"
+            },
+            "description": "範囲の外になる訳。"
+          },
+          "from": {
+            "type": "string",
+            "description": "自動が置いた割り当ての始まり（`placed`）。",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "description": "自動が置いた割り当てのいつまで。",
+            "format": "date-time"
+          },
+          "holding": {
+            "type": "number",
+            "description": "判じに使った、頼んだ時に空けていなかった割り当ての数。"
+          }
+        },
+        "required": [
+          "ask",
+          "holding",
+          "outcome"
+        ]
+      },
       "HoldReason": {
         "type": "string",
         "description": "自動では今割り当てない訳。",
@@ -2504,6 +2944,63 @@
         },
         "required": [
           "pid"
+        ]
+      },
+      "ImportHandAsksRequestContent": {
+        "type": "object",
+        "properties": {
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandAsk"
+            }
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandAnswer"
+            }
+          },
+          "by": {
+            "type": "string",
+            "description": "入れる者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by"
+        ]
+      },
+      "ImportHandAsksResponseContent": {
+        "type": "object",
+        "properties": {
+          "asksAdded": {
+            "type": "number",
+            "description": "新しく足した頼みの数。"
+          },
+          "asksKnown": {
+            "type": "number",
+            "description": "前から在った頼みの数。"
+          },
+          "answersAdded": {
+            "type": "number",
+            "description": "新しく足した答えの数。"
+          },
+          "answersKnown": {
+            "type": "number",
+            "description": "前から在った答えの数。"
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "answersAdded",
+          "answersKnown",
+          "asksAdded",
+          "asksKnown",
+          "now"
         ]
       },
       "ImportRecordsRequestContent": {
@@ -2706,6 +3203,33 @@
         "required": [
           "asks",
           "now"
+        ]
+      },
+      "ListHistoryResponseContent": {
+        "type": "object",
+        "properties": {
+          "permits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitRecord"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunRecord"
+            }
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now",
+          "permits",
+          "runs"
         ]
       },
       "ListNoticesResponseContent": {
@@ -3342,6 +3866,53 @@
         "required": [
           "others",
           "removed"
+        ]
+      },
+      "ReplayHandAsksRequestContent": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          },
+          "lines": {
+            "$ref": "#/components/schemas/Lines"
+          }
+        },
+        "required": [
+          "from",
+          "lines",
+          "until"
+        ]
+      },
+      "ReplayHandAsksResponseContent": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HandReplay"
+            }
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "items",
+          "now",
+          "scope"
         ]
       },
       "Run": {

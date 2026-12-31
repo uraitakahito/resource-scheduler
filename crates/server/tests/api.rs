@@ -2722,3 +2722,264 @@ async fn a_stale_patrol_shows_in_healthz_and_stops_auto_permits() {
     assert_eq!(health["status"], "ok");
     assert!(health["patrolled"].as_str().is_some());
 }
+
+/// 入れる手の道の頼み。
+fn hand_ask(id: &str, key: &str, at: i64, load1: Option<f64>) -> Value {
+    let mut ask = json!({
+        "id": id, "key": key, "project": "project-a", "what": "cargo test を 3 回",
+        "at": rfc3339(at), "minutes": 10
+    });
+    if let Some(load1) = load1 {
+        ask["load1"] = json!(load1);
+    }
+    ask
+}
+
+/// 入れる手の道の答え（軽い割り当てを置いた答え）。
+fn hand_answer(ask: &str, key: &str, at: i64) -> Value {
+    json!({
+        "at": rfc3339(at), "key": key, "project": "project-a", "how": "permit", "ask": ask,
+        "what": "cargo test を 3 回", "load1": 5.0, "minutes": 10,
+        "permitFrom": rfc3339(at), "permitUntil": rfc3339(at + 600),
+        "light": true, "kinds": ["cargo"], "runs": 3
+    })
+}
+
+#[tokio::test]
+async fn hand_asks_go_in_once_in_either_mode() {
+    let app = App::new().await;
+    let now = unix_now() as i64;
+    let body = json!({
+        "asks": [hand_ask("ask-0001", "member-a", now - 120, Some(5.0))],
+        "answers": [
+            hand_answer("ask-0001", "member-a", now - 60),
+            // 頼まれずに置いた割り当ての答え（ask が無い）と、入っていない頼みの答え。
+            { "at": rfc3339(now - 50), "key": "member-b", "project": "project-a", "how": "hold",
+              "what": "image の build", "retry": rfc3339(now + 600) },
+            { "at": rfc3339(now - 40), "key": "member-c", "project": "project-a", "how": "busy",
+              "ask": "ask-gone-1", "what": "e2e 一式", "holding": 1 }
+        ],
+        "by": "host-mirror"
+    });
+    // サービスの道の間でも受ける（割り当てと回には触れない）。
+    let (status, _, first) = app.json(Method::POST, "/records/asks", body.clone()).await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    assert_eq!(first["asksAdded"], 1);
+    assert_eq!(first["answersAdded"], 3);
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    assert_eq!(app.get("/asks").await["asks"], json!([]));
+    // 「手の道の間」も受け、同じ記録は増えない。
+    app.manual(true).await;
+    let (status, _, again) = app.json(Method::POST, "/records/asks", body).await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["asksAdded"], 0);
+    assert_eq!(again["asksKnown"], 1);
+    assert_eq!(again["answersAdded"], 0);
+    assert_eq!(again["answersKnown"], 3);
+}
+
+#[tokio::test]
+async fn invalid_hand_asks_put_nothing_in() {
+    let app = App::new().await;
+    let now = unix_now() as i64;
+    let good = hand_ask("ask-0001", "member-a", now - 120, None);
+    let (status, _, _) = app
+        .json(
+            Method::POST,
+            "/records/asks",
+            json!({ "asks": [good], "by": "host-mirror" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut placed_hold = hand_answer("ask-0002", "member-b", now - 60);
+    placed_hold["how"] = json!("hold");
+    let mut half = hand_answer("ask-0002", "member-b", now - 60);
+    half.as_object_mut().expect("答え").remove("permitUntil");
+    let mut no_minutes = hand_ask("ask-0003", "member-b", now - 90, None);
+    no_minutes["minutes"] = json!(0);
+    let bad = [
+        // 同じ id で Key の違う頼み。
+        json!({ "asks": [hand_ask("ask-0001", "member-b", now - 120, None)] }),
+        json!({ "asks": [no_minutes] }),
+        json!({ "asks": [hand_ask("x", "member-b", now - 120, None)] }),
+        // 割り当てを置かない答えに、置いた割り当て。片方だけの時刻。
+        json!({ "answers": [placed_hold] }),
+        json!({ "answers": [half] }),
+    ];
+    for mut body in bad {
+        // 一緒に送った良い頼みも、入らない。
+        body["by"] = json!("host-mirror");
+        if body.get("asks").is_none() {
+            body["asks"] = json!([hand_ask("ask-0009", "member-z", now - 100, None)]);
+        }
+        let (status, kind, answer) = app.json(Method::POST, "/records/asks", body.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body} → {answer}");
+        assert_eq!(kind.as_deref(), Some("ValidationException"));
+    }
+    let (status, _, replayed) = app
+        .json(
+            Method::POST,
+            "/records/asks/replay",
+            json!({ "from": rfc3339(now - 3600), "until": rfc3339(now + 60), "lines": lines() }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{replayed}");
+    let ids: Vec<&str> = replayed["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .filter_map(|item| item["ask"]["id"].as_str())
+        .collect();
+    assert_eq!(ids, ["ask-0001"]);
+}
+
+#[tokio::test]
+async fn history_lists_removed_permits_and_ended_runs() {
+    let app = App::new().await;
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    let mut removed = permit_record("member-a", now - 3000, 30);
+    removed["removed"] = json!(rfc3339(now - 2400));
+    removed["removedHow"] = json!("end");
+    let mut ended = run_record("run-0001", "member-a", now - 2900, now - 3000);
+    ended["ended"] = json!(rfc3339(now - 2500));
+    ended["seconds"] = json!(400.0);
+    ended["status"] = json!(0);
+    app.import(json!({
+        "permits": [removed, permit_record("member-b", now - 60, 30)],
+        "runs": [ended, run_record("run-0002", "member-b", now - 30, now - 60)],
+        "by": "devops-a"
+    }))
+    .await;
+    // 今を読む口は、消した割り当てと終わった回を出さない。
+    let live = app.get("/records").await;
+    assert_eq!(live["permits"].as_array().map(Vec::len), Some(1));
+    assert_eq!(live["runs"].as_array().map(Vec::len), Some(1));
+    // 過ぎた記録を読む口は、どちらも出す。
+    let all = app
+        .get(&format!(
+            "/records/history?from={}&until={}",
+            rfc3339(now - 3600),
+            rfc3339(now + 60)
+        ))
+        .await;
+    let permits = all["permits"].as_array().expect("permits");
+    assert_eq!(permits.len(), 2, "{all}");
+    assert_eq!(permits[0]["key"], "member-a");
+    assert_eq!(permits[0]["removedHow"], "end");
+    assert_eq!(secs_of(&permits[0]["removed"]), now - 2400);
+    assert!(permits[1]["removed"].is_null());
+    let runs = all["runs"].as_array().expect("runs");
+    assert_eq!(runs.len(), 2, "{all}");
+    assert_eq!(runs[0]["id"], "run-0001");
+    assert_eq!(runs[0]["endedHow"], "end");
+    assert_eq!(runs[0]["seconds"], 400.0);
+    assert_eq!(secs_of(&runs[0]["permitFrom"]), now - 3000);
+    assert!(runs[1]["ended"].is_null());
+    // 間の外の物は出さない（割り当ては重なり、回は始まりで見る）。
+    let late = app
+        .get(&format!(
+            "/records/history?from={}&until={}",
+            rfc3339(now - 600),
+            rfc3339(now + 60)
+        ))
+        .await;
+    assert_eq!(late["permits"].as_array().map(Vec::len), Some(1), "{late}");
+    assert_eq!(late["runs"][0]["id"], "run-0002");
+    assert_eq!(late["runs"].as_array().map(Vec::len), Some(1));
+    // 24 時間を越える間・逆の間は断る。
+    for (from, until) in [(now - 90_000, now), (now, now - 60)] {
+        let uri = format!(
+            "/records/history?from={}&until={}",
+            rfc3339(from),
+            rfc3339(until)
+        );
+        let (status, kind, _) = app
+            .send(
+                Method::GET,
+                &uri,
+                Some("127.0.0.1:8812"),
+                None,
+                Body::empty(),
+            )
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(kind.as_deref(), Some("ValidationException"));
+    }
+}
+
+#[tokio::test]
+async fn replay_judges_hand_asks_with_the_auto_gate_and_writes_nothing() {
+    let app = App::new().await;
+    // 頼んだ時刻は少し先に置く（DB に書いた時刻が、頼んだ時刻より前の割り当てを見るため）。
+    let at = unix_now() as i64 + 5;
+    let mut busy_load = hand_answer("ask-0003", "member-d", at + 30);
+    busy_load["load1"] = json!(30.0);
+    let (status, _, put) = app
+        .json(
+            Method::POST,
+            "/records/asks",
+            json!({
+                "asks": [
+                    hand_ask("ask-0001", "member-a", at, Some(5.0)),
+                    // 答えの無い頼み・load の高い頼み・load の無い頼み。
+                    hand_ask("ask-0002", "member-c", at + 1, Some(5.0)),
+                    hand_ask("ask-0003", "member-d", at + 2, Some(30.0)),
+                    hand_ask("ask-0004", "member-e", at + 3, None)
+                ],
+                "answers": [
+                    // 待たせた後に置いた（置いた答えの形を使う）。
+                    { "at": rfc3339(at + 10), "key": "member-a", "project": "project-a",
+                      "how": "busy", "ask": "ask-0001", "what": "cargo test を 3 回", "holding": 1 },
+                    hand_answer("ask-0001", "member-a", at + 20),
+                    busy_load,
+                    hand_answer("ask-0004", "member-e", at + 40)
+                ],
+                "by": "host-mirror"
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{put}");
+    let window = json!({ "from": rfc3339(at - 60), "until": rfc3339(at + 60), "lines": lines() });
+    let (status, _, first) = app
+        .json(Method::POST, "/records/asks/replay", window.clone())
+        .await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    let items = first["items"].as_array().expect("items");
+    assert_eq!(items.len(), 4, "{first}");
+    // 範囲の内・load が低い・重なる割り当てが無い: 自動なら、頼んだ時刻から置けた。
+    assert_eq!(items[0]["ask"]["id"], "ask-0001");
+    assert_eq!(items[0]["outcome"], "placed", "{first}");
+    assert_eq!(secs_of(&items[0]["from"]), at);
+    assert_eq!(secs_of(&items[0]["until"]), at + 600);
+    assert_eq!(items[0]["answer"]["how"], "permit");
+    assert_eq!(items[0]["holding"], 0);
+    // 置いた答えが無い: 軽い割り当てで流せる形と確かめられないので、受け持ちの判じへ。
+    assert_eq!(items[1]["outcome"], "keeper");
+    assert_eq!(items[1]["hold"], "outside");
+    assert_eq!(items[1]["outside"], json!(["notLight", "kind"]));
+    assert!(items[1]["answer"].is_null());
+    // load が範囲の線以上・load の記録が無い: 列で待たせた。
+    assert_eq!(items[2]["outcome"], "waiting");
+    assert_eq!(items[2]["hold"], "load");
+    assert_eq!(items[3]["outcome"], "waiting");
+    assert_eq!(items[3]["hold"], "metrics");
+    assert_eq!(first["scope"]["loadBelow"], 20);
+    // 何も書かない（割り当ても、頼みの列も、線の値の覚えも）。
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    assert_eq!(app.get("/asks").await["asks"], json!([]));
+    assert!(app.get("/lines").await.get("lines").is_none());
+
+    // 頼んだ時に空けていなかった、別の Key の重い割り当てが在れば、自動でも置けない。
+    app.manual(true).await;
+    app.import(json!({
+        "permits": [permit_record("member-b", at - 60, 30)],
+        "by": "devops-a"
+    }))
+    .await;
+    let (status, _, second) = app.json(Method::POST, "/records/asks/replay", window).await;
+    assert_eq!(status, StatusCode::OK, "{second}");
+    assert_eq!(second["items"][0]["outcome"], "waiting", "{second}");
+    assert_eq!(second["items"][0]["hold"], "busy");
+    assert_eq!(second["items"][0]["holding"], 1);
+}
