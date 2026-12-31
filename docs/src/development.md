@@ -28,7 +28,7 @@ push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書�
 
 | crate | 中身 |
 |---|---|
-| `crates/core`（`resource_scheduler_core`） | 計測に送る問いの表と、測った値が判じに使えるほど新しいかの読み。DB も網も持たない |
+| `crates/core`（`resource_scheduler_core`） | 計測に送る問いの表・測った値が判じに使えるほど新しいかの読み・線の値の組・割り当てを置いてよいかの判じ。DB も網も持たない |
 | `crates/server`（`resource-scheduler`。binary `resource-scheduler-server`） | server。生成した骨に処理を入れ、守りの層（`Host`・`Origin`・本文の上限・時間切れ）を前に掛ける。DB は SQLite（`crates/server/migrations/`）で、file は 600 |
 | `crates/resource-scheduler-sdk`（`resource_scheduler_sdk`） | Smithy の定義 `model/` から smithy-rs が作った server の骨。手で直さない |
 

@@ -68,19 +68,31 @@ pub async fn guard(mut request: Request, next: Next) -> Response {
 }
 
 /// `limit` の内に答えの頭を返せなければ、503 で返す（待っている物は捨てる）。
+///
+/// 書く操作は、待つのをやめた後も commit まで走る（`detached`）。その 503 は「書けたか分からない」なので、
+/// 答えの字で、送り直す前に読んで確かめるように言う（そのまま送り直すと、先の呼びが置いた自分の割り当てに当たる）。
 pub async fn timeout(State(limit): State<Duration>, request: Request, next: Next) -> Response {
+    let reads = request.method() == Method::GET || request.method() == Method::HEAD;
     match tokio::time::timeout(limit, next.run(request)).await {
         Ok(response) => response,
         Err(_) => reply(
             StatusCode::SERVICE_UNAVAILABLE,
             "Unavailable",
             &format!(
-                "時間がかかりすぎた（{} ms）。少し待ってから送り直す",
-                limit.as_millis()
+                "時間がかかりすぎた（{} ms）。{}",
+                limit.as_millis(),
+                if reads { RETRY_READ } else { RETRY_WRITE }
             ),
         ),
     }
 }
+
+/// 読む操作が時間切れの時の案内。
+const RETRY_READ: &str = "少し待ってから送り直す";
+
+/// 書く操作が時間切れの時の案内。
+const RETRY_WRITE: &str =
+    "書けたか分からない。送り直す前に、読む操作（GET /permits・GET /lines）で確かめる";
 
 /// 本文を [`BODY_LIMIT`] まで読んでから通す。超えれば 413 で断る。
 pub async fn limit(request: Request, next: Next) -> Response {
@@ -122,4 +134,54 @@ pub async fn stamp(request: Request, next: Next) -> Response {
         HeaderValue::from_static("no-referrer"),
     );
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::Router;
+    use axum::middleware;
+    use axum::routing::get;
+    use tower::ServiceExt;
+
+    use super::*;
+
+    async fn slow() -> &'static str {
+        tokio::time::sleep(Duration::from_secs(30)).await;
+        ""
+    }
+
+    /// 時間切れの答えの `message`。
+    async fn timed_out(method: Method) -> String {
+        let router = Router::new().route("/slow", get(slow).post(slow)).layer(
+            middleware::from_fn_with_state(Duration::from_millis(10), timeout),
+        );
+        let request = Request::builder()
+            .method(method)
+            .uri("/slow")
+            .body(Body::empty())
+            .expect("要求を作る");
+        let response = router.oneshot(request).await.expect("答え");
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .expect("本文")
+            .to_bytes();
+        String::from_utf8(body.to_vec()).expect("字")
+    }
+
+    #[tokio::test]
+    async fn a_timed_out_read_says_to_send_again() {
+        let message = timed_out(Method::GET).await;
+        assert!(message.contains(RETRY_READ), "{message}");
+        assert!(!message.contains("書けたか分からない"), "{message}");
+    }
+
+    #[tokio::test]
+    async fn a_timed_out_write_says_to_read_before_sending_again() {
+        let message = timed_out(Method::POST).await;
+        assert!(message.contains("書けたか分からない"), "{message}");
+        assert!(message.contains("GET /permits"), "{message}");
+    }
 }

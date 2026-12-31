@@ -23,8 +23,6 @@ static MIGRATOR: Migrator = sqlx::migrate!("./migrations");
 
 /// 開いた DB。
 pub struct Db {
-    // 読む接続は、後の PR で足す操作が使う。
-    #[allow(dead_code)]
     read: SqlitePool,
     write: SqlitePool,
 }
@@ -61,6 +59,13 @@ pub fn stamp(millis: u64) -> String {
         rest % 60,
         millis % 1000
     )
+}
+
+/// 今の時刻（Unix の秒）。
+pub fn now_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
 /// 今の時刻の字。
@@ -111,6 +116,16 @@ impl Db {
             .await
             .map_err(OpenError::Db)?;
         Ok(Self { read, write })
+    }
+
+    /// 読む接続の pool。
+    pub fn read(&self) -> &SqlitePool {
+        &self.read
+    }
+
+    /// 書く接続の pool（1 本。書く transaction は 1 つずつ進む）。
+    pub fn write(&self) -> &SqlitePool {
+        &self.write
     }
 
     pub async fn close(&self) {

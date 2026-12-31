@@ -109,6 +109,156 @@ impl GetStateOutput {
         crate::output::get_state_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GetLinesOutput {
+    /// 覚えている組。まだ 1 度も受けていなければ無い。
+    pub lines: ::std::option::Option<crate::model::Lines>,
+}
+impl GetLinesOutput {
+    /// 覚えている組。まだ 1 度も受けていなければ無い。
+    pub fn lines(&self) -> ::std::option::Option<&crate::model::Lines> {
+        self.lines.as_ref()
+    }
+}
+impl GetLinesOutput {
+    /// Creates a new builder-style object to manufacture [`GetLinesOutput`](crate::output::GetLinesOutput).
+    pub fn builder() -> crate::output::get_lines_output::Builder {
+        crate::output::get_lines_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct PutLinesOutput {
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub lines: crate::model::Lines,
+}
+impl PutLinesOutput {
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub fn lines(&self) -> &crate::model::Lines {
+        &self.lines
+    }
+}
+impl PutLinesOutput {
+    /// Creates a new builder-style object to manufacture [`PutLinesOutput`](crate::output::PutLinesOutput).
+    pub fn builder() -> crate::output::put_lines_output::Builder {
+        crate::output::put_lines_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct PlacePermitOutput {
+    /// 割り当てを置いた結果。
+    pub outcome: crate::model::PlaceOutcome,
+    /// 置いた割り当て（`placed` の時）。
+    pub permit: ::std::option::Option<crate::model::Permit>,
+    /// 重なる割り当て（`busy`・`load` の時）。
+    pub holding: ::std::vec::Vec<crate::model::Permit>,
+    /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。
+    pub free: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 判じた時の今。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl PlacePermitOutput {
+    /// 割り当てを置いた結果。
+    pub fn outcome(&self) -> &crate::model::PlaceOutcome {
+        &self.outcome
+    }
+    /// 置いた割り当て（`placed` の時）。
+    pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.permit.as_ref()
+    }
+    /// 重なる割り当て（`busy`・`load` の時）。
+    pub fn holding(&self) -> &[crate::model::Permit] {
+        use std::ops::Deref;
+        self.holding.deref()
+    }
+    /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。
+    pub fn free(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.free.as_ref()
+    }
+    /// 判じた時の今。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl PlacePermitOutput {
+    /// Creates a new builder-style object to manufacture [`PlacePermitOutput`](crate::output::PlacePermitOutput).
+    pub fn builder() -> crate::output::place_permit_output::Builder {
+        crate::output::place_permit_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ListPermitsOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub permits: ::std::vec::Vec<crate::model::Permit>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ListPermitsOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn permits(&self) -> &[crate::model::Permit] {
+        use std::ops::Deref;
+        self.permits.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ListPermitsOutput {
+    /// Creates a new builder-style object to manufacture [`ListPermitsOutput`](crate::output::ListPermitsOutput).
+    pub fn builder() -> crate::output::list_permits_output::Builder {
+        crate::output::list_permits_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct RemovePermitOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub removed: bool,
+    /// 消した割り当て。
+    pub permit: ::std::option::Option<crate::model::Permit>,
+    /// 消さなかった時の、その Key の残っている割り当て。
+    pub others: ::std::vec::Vec<crate::model::Permit>,
+}
+impl RemovePermitOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn removed(&self) -> bool {
+        self.removed
+    }
+    /// 消した割り当て。
+    pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.permit.as_ref()
+    }
+    /// 消さなかった時の、その Key の残っている割り当て。
+    pub fn others(&self) -> &[crate::model::Permit] {
+        use std::ops::Deref;
+        self.others.deref()
+    }
+}
+impl RemovePermitOutput {
+    /// Creates a new builder-style object to manufacture [`RemovePermitOutput`](crate::output::RemovePermitOutput).
+    pub fn builder() -> crate::output::remove_permit_output::Builder {
+        crate::output::remove_permit_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -320,6 +470,306 @@ pub mod get_state_output {
                     .processes
                     .ok_or(ConstraintViolation::MissingProcesses)?,
                 metrics_error: self.metrics_error,
+            })
+        }
+    }
+}
+/// See [`GetLinesOutput`](crate::output::GetLinesOutput).
+pub mod get_lines_output {
+
+    impl ::std::convert::From<Builder> for crate::output::GetLinesOutput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetLinesOutput`](crate::output::GetLinesOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) lines: ::std::option::Option<crate::model::Lines>,
+    }
+    impl Builder {
+        /// 覚えている組。まだ 1 度も受けていなければ無い。
+        pub fn lines(mut self, input: ::std::option::Option<crate::model::Lines>) -> Self {
+            self.lines = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`GetLinesOutput`](crate::output::GetLinesOutput).
+        pub fn build(self) -> crate::output::GetLinesOutput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::output::GetLinesOutput {
+            crate::output::GetLinesOutput { lines: self.lines }
+        }
+    }
+}
+/// See [`PutLinesOutput`](crate::output::PutLinesOutput).
+pub mod put_lines_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `lines` was not provided but it is required when building `PutLinesOutput`.
+        MissingLines,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingLines => write!(
+                    f,
+                    "`lines` was not provided but it is required when building `PutLinesOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::PutLinesOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PutLinesOutput`](crate::output::PutLinesOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) lines: ::std::option::Option<crate::model::Lines>,
+    }
+    impl Builder {
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub fn lines(mut self, input: crate::model::Lines) -> Self {
+            self.lines = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`PutLinesOutput`](crate::output::PutLinesOutput).
+        ///
+        /// The builder fails to construct a [`PutLinesOutput`](crate::output::PutLinesOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::PutLinesOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::PutLinesOutput, ConstraintViolation> {
+            Ok(crate::output::PutLinesOutput {
+                lines: self.lines.ok_or(ConstraintViolation::MissingLines)?,
+            })
+        }
+    }
+}
+/// See [`PlacePermitOutput`](crate::output::PlacePermitOutput).
+pub mod place_permit_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `outcome` was not provided but it is required when building `PlacePermitOutput`.
+        MissingOutcome,
+        /// `holding` was not provided but it is required when building `PlacePermitOutput`.
+        MissingHolding,
+        /// `now` was not provided but it is required when building `PlacePermitOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingOutcome => write!(f, "`outcome` was not provided but it is required when building `PlacePermitOutput`"),
+                ConstraintViolation::MissingHolding => write!(f, "`holding` was not provided but it is required when building `PlacePermitOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `PlacePermitOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::PlacePermitOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PlacePermitOutput`](crate::output::PlacePermitOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) outcome: ::std::option::Option<crate::model::PlaceOutcome>,
+        pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+        pub(crate) holding: ::std::option::Option<::std::vec::Vec<crate::model::Permit>>,
+        pub(crate) free: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 割り当てを置いた結果。
+        pub fn outcome(mut self, input: crate::model::PlaceOutcome) -> Self {
+            self.outcome = Some(input);
+            self
+        }
+        /// 置いた割り当て（`placed` の時）。
+        pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// 重なる割り当て（`busy`・`load` の時）。
+        pub fn holding(mut self, input: ::std::vec::Vec<crate::model::Permit>) -> Self {
+            self.holding = Some(input);
+            self
+        }
+        /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。
+        pub fn free(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.free = input;
+            self
+        }
+        /// 判じた時の今。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`PlacePermitOutput`](crate::output::PlacePermitOutput).
+        ///
+        /// The builder fails to construct a [`PlacePermitOutput`](crate::output::PlacePermitOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::PlacePermitOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::PlacePermitOutput, ConstraintViolation> {
+            Ok(crate::output::PlacePermitOutput {
+                outcome: self.outcome.ok_or(ConstraintViolation::MissingOutcome)?,
+                permit: self.permit,
+                holding: self.holding.ok_or(ConstraintViolation::MissingHolding)?,
+                free: self.free,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ListPermitsOutput`](crate::output::ListPermitsOutput).
+pub mod list_permits_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `permits` was not provided but it is required when building `ListPermitsOutput`.
+        MissingPermits,
+        /// `now` was not provided but it is required when building `ListPermitsOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingPermits => write!(f, "`permits` was not provided but it is required when building `ListPermitsOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ListPermitsOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ListPermitsOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListPermitsOutput`](crate::output::ListPermitsOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) permits: ::std::option::Option<::std::vec::Vec<crate::model::Permit>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn permits(mut self, input: ::std::vec::Vec<crate::model::Permit>) -> Self {
+            self.permits = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ListPermitsOutput`](crate::output::ListPermitsOutput).
+        ///
+        /// The builder fails to construct a [`ListPermitsOutput`](crate::output::ListPermitsOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ListPermitsOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ListPermitsOutput, ConstraintViolation> {
+            Ok(crate::output::ListPermitsOutput {
+                permits: self.permits.ok_or(ConstraintViolation::MissingPermits)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`RemovePermitOutput`](crate::output::RemovePermitOutput).
+pub mod remove_permit_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `removed` was not provided but it is required when building `RemovePermitOutput`.
+        MissingRemoved,
+        /// `others` was not provided but it is required when building `RemovePermitOutput`.
+        MissingOthers,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingRemoved => write!(f, "`removed` was not provided but it is required when building `RemovePermitOutput`"),
+                ConstraintViolation::MissingOthers => write!(f, "`others` was not provided but it is required when building `RemovePermitOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::RemovePermitOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`RemovePermitOutput`](crate::output::RemovePermitOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) removed: ::std::option::Option<bool>,
+        pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+        pub(crate) others: ::std::option::Option<::std::vec::Vec<crate::model::Permit>>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn removed(mut self, input: bool) -> Self {
+            self.removed = Some(input);
+            self
+        }
+        /// 消した割り当て。
+        pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// 消さなかった時の、その Key の残っている割り当て。
+        pub fn others(mut self, input: ::std::vec::Vec<crate::model::Permit>) -> Self {
+            self.others = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`RemovePermitOutput`](crate::output::RemovePermitOutput).
+        ///
+        /// The builder fails to construct a [`RemovePermitOutput`](crate::output::RemovePermitOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::RemovePermitOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::RemovePermitOutput, ConstraintViolation> {
+            Ok(crate::output::RemovePermitOutput {
+                removed: self.removed.ok_or(ConstraintViolation::MissingRemoved)?,
+                permit: self.permit,
+                others: self.others.ok_or(ConstraintViolation::MissingOthers)?,
             })
         }
     }
