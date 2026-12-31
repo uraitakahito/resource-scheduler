@@ -33,6 +33,82 @@ impl GetHealthOutput {
         crate::output::get_health_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct GetStateOutput {
+    /// resource-scheduler の今の時刻（新しさを見た時刻）。
+    pub now: ::aws_smithy_types::DateTime,
+    /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、 `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
+    pub usable: bool,
+    /// 出どころごとの新しさ（`host`・`container`・`pressure`・`process` の順）。
+    pub sources: ::std::vec::Vec<crate::model::Source>,
+    /// 1 分の load average。
+    pub load1: ::std::option::Option<f64>,
+    /// コアの数。
+    pub cores: ::std::option::Option<i32>,
+    /// 使っているコアの数（1 分の平均）。
+    pub used_cores: ::std::option::Option<f64>,
+    /// memory pressure の段（1 分の内の最大。machine-metrics の値のまま）。
+    pub memory_pressure: ::std::option::Option<i32>,
+    /// container の名ごとの、使っているコアの数（多い順に 10 まで）。
+    pub containers: ::std::vec::Vec<crate::model::NamedCores>,
+    /// process の名ごとの、使っているコアの数（多い順に 10 まで）。
+    pub processes: ::std::vec::Vec<crate::model::NamedCores>,
+    /// 計測に聞けなかった訳の鍵（`unreachable`・`timeout`・`returned`・`unreadable`）。聞けた時は無い。
+    pub metrics_error: ::std::option::Option<::std::string::String>,
+}
+impl GetStateOutput {
+    /// resource-scheduler の今の時刻（新しさを見た時刻）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+    /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、 `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
+    pub fn usable(&self) -> bool {
+        self.usable
+    }
+    /// 出どころごとの新しさ（`host`・`container`・`pressure`・`process` の順）。
+    pub fn sources(&self) -> &[crate::model::Source] {
+        use std::ops::Deref;
+        self.sources.deref()
+    }
+    /// 1 分の load average。
+    pub fn load1(&self) -> ::std::option::Option<f64> {
+        self.load1
+    }
+    /// コアの数。
+    pub fn cores(&self) -> ::std::option::Option<i32> {
+        self.cores
+    }
+    /// 使っているコアの数（1 分の平均）。
+    pub fn used_cores(&self) -> ::std::option::Option<f64> {
+        self.used_cores
+    }
+    /// memory pressure の段（1 分の内の最大。machine-metrics の値のまま）。
+    pub fn memory_pressure(&self) -> ::std::option::Option<i32> {
+        self.memory_pressure
+    }
+    /// container の名ごとの、使っているコアの数（多い順に 10 まで）。
+    pub fn containers(&self) -> &[crate::model::NamedCores] {
+        use std::ops::Deref;
+        self.containers.deref()
+    }
+    /// process の名ごとの、使っているコアの数（多い順に 10 まで）。
+    pub fn processes(&self) -> &[crate::model::NamedCores] {
+        use std::ops::Deref;
+        self.processes.deref()
+    }
+    /// 計測に聞けなかった訳の鍵（`unreachable`・`timeout`・`returned`・`unreadable`）。聞けた時は無い。
+    pub fn metrics_error(&self) -> ::std::option::Option<&str> {
+        self.metrics_error.as_deref()
+    }
+}
+impl GetStateOutput {
+    /// Creates a new builder-style object to manufacture [`GetStateOutput`](crate::output::GetStateOutput).
+    pub fn builder() -> crate::output::get_state_output::Builder {
+        crate::output::get_state_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -110,6 +186,140 @@ pub mod get_health_output {
                 status: self.status.ok_or(ConstraintViolation::MissingStatus)?,
                 version: self.version.ok_or(ConstraintViolation::MissingVersion)?,
                 now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`GetStateOutput`](crate::output::GetStateOutput).
+pub mod get_state_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `now` was not provided but it is required when building `GetStateOutput`.
+        MissingNow,
+        /// `usable` was not provided but it is required when building `GetStateOutput`.
+        MissingUsable,
+        /// `sources` was not provided but it is required when building `GetStateOutput`.
+        MissingSources,
+        /// `containers` was not provided but it is required when building `GetStateOutput`.
+        MissingContainers,
+        /// `processes` was not provided but it is required when building `GetStateOutput`.
+        MissingProcesses,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `GetStateOutput`"),
+                ConstraintViolation::MissingUsable => write!(f, "`usable` was not provided but it is required when building `GetStateOutput`"),
+                ConstraintViolation::MissingSources => write!(f, "`sources` was not provided but it is required when building `GetStateOutput`"),
+                ConstraintViolation::MissingContainers => write!(f, "`containers` was not provided but it is required when building `GetStateOutput`"),
+                ConstraintViolation::MissingProcesses => write!(f, "`processes` was not provided but it is required when building `GetStateOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::GetStateOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetStateOutput`](crate::output::GetStateOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) usable: ::std::option::Option<bool>,
+        pub(crate) sources: ::std::option::Option<::std::vec::Vec<crate::model::Source>>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) cores: ::std::option::Option<i32>,
+        pub(crate) used_cores: ::std::option::Option<f64>,
+        pub(crate) memory_pressure: ::std::option::Option<i32>,
+        pub(crate) containers: ::std::option::Option<::std::vec::Vec<crate::model::NamedCores>>,
+        pub(crate) processes: ::std::option::Option<::std::vec::Vec<crate::model::NamedCores>>,
+        pub(crate) metrics_error: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// resource-scheduler の今の時刻（新しさを見た時刻）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、 `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
+        pub fn usable(mut self, input: bool) -> Self {
+            self.usable = Some(input);
+            self
+        }
+        /// 出どころごとの新しさ（`host`・`container`・`pressure`・`process` の順）。
+        pub fn sources(mut self, input: ::std::vec::Vec<crate::model::Source>) -> Self {
+            self.sources = Some(input);
+            self
+        }
+        /// 1 分の load average。
+        pub fn load1(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load1 = input;
+            self
+        }
+        /// コアの数。
+        pub fn cores(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.cores = input;
+            self
+        }
+        /// 使っているコアの数（1 分の平均）。
+        pub fn used_cores(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.used_cores = input;
+            self
+        }
+        /// memory pressure の段（1 分の内の最大。machine-metrics の値のまま）。
+        pub fn memory_pressure(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.memory_pressure = input;
+            self
+        }
+        /// container の名ごとの、使っているコアの数（多い順に 10 まで）。
+        pub fn containers(mut self, input: ::std::vec::Vec<crate::model::NamedCores>) -> Self {
+            self.containers = Some(input);
+            self
+        }
+        /// process の名ごとの、使っているコアの数（多い順に 10 まで）。
+        pub fn processes(mut self, input: ::std::vec::Vec<crate::model::NamedCores>) -> Self {
+            self.processes = Some(input);
+            self
+        }
+        /// 計測に聞けなかった訳の鍵（`unreachable`・`timeout`・`returned`・`unreadable`）。聞けた時は無い。
+        pub fn metrics_error(
+            mut self,
+            input: ::std::option::Option<::std::string::String>,
+        ) -> Self {
+            self.metrics_error = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`GetStateOutput`](crate::output::GetStateOutput).
+        ///
+        /// The builder fails to construct a [`GetStateOutput`](crate::output::GetStateOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::GetStateOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::GetStateOutput, ConstraintViolation> {
+            Ok(crate::output::GetStateOutput {
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+                usable: self.usable.ok_or(ConstraintViolation::MissingUsable)?,
+                sources: self.sources.ok_or(ConstraintViolation::MissingSources)?,
+                load1: self.load1,
+                cores: self.cores,
+                used_cores: self.used_cores,
+                memory_pressure: self.memory_pressure,
+                containers: self
+                    .containers
+                    .ok_or(ConstraintViolation::MissingContainers)?,
+                processes: self
+                    .processes
+                    .ok_or(ConstraintViolation::MissingProcesses)?,
+                metrics_error: self.metrics_error,
             })
         }
     }

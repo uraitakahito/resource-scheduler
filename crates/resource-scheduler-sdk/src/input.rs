@@ -13,6 +13,21 @@ impl GetHealthInput {
         crate::input::get_health_input::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GetStateInput {}
+impl crate::constrained::Constrained for crate::input::GetStateInput {
+    type Unconstrained = crate::input::get_state_input_internal::Builder;
+}
+impl GetStateInput {
+    /// Creates a new builder-style object to manufacture [`GetStateInput`](crate::input::GetStateInput).
+    pub fn builder() -> crate::input::get_state_input::Builder {
+        crate::input::get_state_input::Builder::default()
+    }
+}
 /// See [`GetHealthInput`](crate::input::GetHealthInput).
 pub(crate) mod get_health_input_internal {
 
@@ -52,6 +67,48 @@ pub mod get_health_input {
         }
         fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetHealthInput {
             crate::input::GetHealthInput {}
+        }
+    }
+}
+/// See [`GetStateInput`](crate::input::GetStateInput).
+pub(crate) mod get_state_input_internal {
+
+    impl ::std::convert::From<Builder> for crate::input::GetStateInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetStateInput`](crate::input::GetStateInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`GetStateInput`](crate::input::GetStateInput).
+        pub fn build(self) -> crate::input::GetStateInput {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(self) -> crate::input::GetStateInput {
+            crate::input::GetStateInput {}
+        }
+    }
+}
+/// See [`GetStateInput`](crate::input::GetStateInput).
+pub mod get_state_input {
+
+    impl ::std::convert::From<Builder> for crate::input::GetStateInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetStateInput`](crate::input::GetStateInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`GetStateInput`](crate::input::GetStateInput).
+        pub fn build(self) -> crate::input::GetStateInput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetStateInput {
+            crate::input::GetStateInput {}
         }
     }
 }

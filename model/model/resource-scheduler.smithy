@@ -22,6 +22,7 @@ service ResourceScheduler {
     version: "2026-12-31"
     operations: [
         GetHealth
+        GetState
     ]
     errors: [
         Forbidden
@@ -116,5 +117,132 @@ operation GetHealth {
         /// resource-scheduler の今の時刻。
         @required
         now: DateTime
+    }
+}
+
+// ---- 今の状態 ----
+
+/// 値の出どころが、判じに使えるほど新しいか。
+enum SourceStatus {
+    /// 使える（取れてから 90 秒以内）。
+    FRESH = "fresh"
+
+    /// 古い（取れてから 90 秒を越えた）。
+    STALE = "stale"
+
+    /// 取れた時刻が今より先（時計のずれ）。
+    FUTURE = "future"
+
+    /// 取れていない。
+    MISSING = "missing"
+}
+
+/// 値の出どころ 1 つの新しさ。
+structure Source {
+    /// 出どころの名。`host`（load・コア）・`container`・`pressure`（memory pressure）・`process`。
+    @required
+    name: String
+
+    @required
+    status: SourceStatus
+
+    /// 取れてからの秒（`fresh`・`stale` の時）。先の時刻（`future`）なら、先に進んでいる秒。`missing` なら無い。
+    seconds: Long
+}
+
+list Sources {
+    member: Source
+}
+
+/// 名ごとの、使っているコアの数。
+structure NamedCores {
+    @required
+    name: String
+
+    @required
+    cores: Double
+}
+
+list NamedCoresList {
+    member: NamedCores
+}
+
+/// host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。
+///
+/// - 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。
+/// - `usable` が false の間、resource-scheduler は割り当てを自動で出さない。
+@readonly
+@http(method: "GET", uri: "/state")
+@httpRequestTests([
+    {
+        id: "ResourceSchedulerGetStateRequest"
+        documentation: "本文も引数も無い"
+        protocol: restJson1
+        method: "GET"
+        uri: "/state"
+    }
+])
+@httpResponseTests([
+    {
+        id: "ResourceSchedulerGetStateResponse"
+        documentation: "計測に聞けない時: 使えない・出どころは全て missing・訳の鍵"
+        protocol: restJson1
+        code: 200
+        headers: { "Content-Type": "application/json" }
+        body: """
+            {"now":"2026-12-31T00:00:00Z","usable":false,"sources":[{"name":"host","status":"missing"}],"containers":[],"processes":[],"metricsError":"unreachable"}"""
+        bodyMediaType: "application/json"
+        params: {
+            now: 1798675200
+            usable: false
+            sources: [
+                { name: "host", status: "missing" }
+            ]
+            containers: []
+            processes: []
+            metricsError: "unreachable"
+        }
+    }
+])
+@tags(["今の状態"])
+operation GetState {
+    input := {}
+
+    output := {
+        /// resource-scheduler の今の時刻（新しさを見た時刻）。
+        @required
+        now: DateTime
+
+        /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、
+        /// `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
+        @required
+        usable: Boolean
+
+        /// 出どころごとの新しさ（`host`・`container`・`pressure`・`process` の順）。
+        @required
+        sources: Sources
+
+        /// 1 分の load average。
+        load1: Double
+
+        /// コアの数。
+        cores: Integer
+
+        /// 使っているコアの数（1 分の平均）。
+        usedCores: Double
+
+        /// memory pressure の段（1 分の内の最大。machine-metrics の値のまま）。
+        memoryPressure: Integer
+
+        /// container の名ごとの、使っているコアの数（多い順に 10 まで）。
+        @required
+        containers: NamedCoresList
+
+        /// process の名ごとの、使っているコアの数（多い順に 10 まで）。
+        @required
+        processes: NamedCoresList
+
+        /// 計測に聞けなかった訳の鍵（`unreachable`・`timeout`・`returned`・`unreadable`）。聞けた時は無い。
+        metricsError: String
     }
 }

@@ -2,11 +2,14 @@
 //!
 //! 定義（model/）から作った骨（crates/resource-scheduler-sdk/）に処理（handler）を入れ、守りの層（[`guard`]）を前に掛ける。
 //! 画面は持たない。
+//! 今ある操作は、動いているか（healthz）と、今の状態（[`state`]。計測 [`metrics`] を読む）。
 //! 割り当て・回・頼みの操作は、後の PR で足す。
 pub mod db;
 mod errors;
 mod generated;
 mod guard;
+pub mod metrics;
+mod state;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +24,7 @@ use tracing::Level;
 
 use crate::db::Db;
 use crate::generated::Generated;
+use crate::metrics::Metrics;
 
 /// 1 つの問い合わせにかけてよい長さ。過ぎれば 503 `Unavailable` で返す。
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -29,14 +33,15 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 pub const BODY_LIMIT: usize = 4 * 1024 * 1024;
 
 /// 動かす Router（時間切れは既定）。
-pub fn app(db: Arc<Db>) -> Router {
-    app_with(db, REQUEST_TIMEOUT)
+pub fn app(db: Arc<Db>, metrics: Arc<Metrics>) -> Router {
+    app_with(db, metrics, REQUEST_TIMEOUT)
 }
 
-/// 動かす Router。DB は、どの handler も同じ物を使う。
-pub fn app_with(_db: Arc<Db>, timeout: Duration) -> Router {
+/// 動かす Router。DB と計測の読み手は、どの handler も同じ物を使う。
+pub fn app_with(_db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router {
     let generated = ResourceScheduler::builder(ResourceSchedulerConfig::builder().build())
         .get_health(get_health)
+        .get_state(move |input| state::get_state(metrics.clone(), input))
         .build()
         .expect("どの操作にも handler がある");
     Router::new()

@@ -80,6 +80,87 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetHealth
     }
 }
 
+/// Error type for the `GetState` operation.
+/// Each variant represents an error that can occur for the `GetState` operation.
+#[derive(::std::fmt::Debug)]
+pub enum GetStateError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for GetStateError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            GetStateError::Forbidden(_inner) => _inner.fmt(f),
+            GetStateError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            GetStateError::InternalError(_inner) => _inner.fmt(f),
+            GetStateError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl GetStateError {
+    /// Returns `true` if the error kind is `GetStateError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, GetStateError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `GetStateError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, GetStateError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `GetStateError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, GetStateError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `GetStateError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, GetStateError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            GetStateError::Forbidden(_inner) => _inner.name(),
+            GetStateError::PayloadTooLarge(_inner) => _inner.name(),
+            GetStateError::InternalError(_inner) => _inner.name(),
+            GetStateError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for GetStateError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            GetStateError::Forbidden(_inner) => Some(_inner),
+            GetStateError::PayloadTooLarge(_inner) => Some(_inner),
+            GetStateError::InternalError(_inner) => Some(_inner),
+            GetStateError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::GetStateError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::GetStateError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::GetStateError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::GetStateError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::GetStateError {
+    fn from(variant: crate::error::InternalError) -> crate::error::GetStateError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetStateError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::GetStateError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
