@@ -2,6 +2,8 @@
 
 ## 未公開
 
+## 0.3.0
+
 - 撮り（共有の口を開く Chrome）を始めてよいかを判じて記す操作を足した（`BeginShot`。`POST /shots`。種の字は `shot`。心拍と終わりは `BeatRun`・`EndRun`）。
 - `BeginRun`・`BeginShot` は、始めない時も、判じに使った自分の割り当てを `permit` に返す。
 - `EndRun` に、回が終わった時刻（`ended`）を足した（終わりを遅れて送る時に添える）。
