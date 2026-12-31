@@ -3,7 +3,7 @@
 //! - 環境の受け持ちが承認した範囲（[`Scope`]）の内の頼みだけを、自動で割り当てる。範囲の外は、受け持ちの判じに回す。
 //! - 列は頼んだ順。自動で割り当てるのは列の頭だけ。受け持ちの判じを待つ頼み（範囲の外）は、列の頭の数えに
 //!   入れない（待っているのは CPU でなく判じ。受け持ちが先の割り当てを置けば、その時刻は後の頼みに渡らない）。
-//! - 自動を止めている間・計測の値が古い間・load が範囲の線以上の間は、自動では割り当てない。
+//! - 自動を止めている間・見回りが固まっている間・計測の値が古い間・load が範囲の線以上の間は、自動では割り当てない。
 //! - 割り当てを置いてよいか（重なり）は、[`crate::permit::place`] が判じる。ここは、その前の門。
 //! - 聞きに来なくなった頼みは、列から外す（[`Scope::waits_until_ms`]）。
 use crate::permit::Kind;
@@ -140,6 +140,8 @@ pub fn granted_counts(scope: &Scope, wanted: &Wanted) -> (i64, i64) {
 pub struct Env {
     /// 自動を効かせているか（既定は止めたまま）。
     pub auto: bool,
+    /// サービスの見回りが新しいか（固まっていないか）。
+    pub patrol: bool,
     /// 計測の値が判じに使えるか（新しく、欠けが無い）。
     pub usable: bool,
     /// 計測の 1 分の load（使える時）。
@@ -153,6 +155,8 @@ pub enum Hold {
     Outside(Vec<Outside>),
     /// 自動を止めている。環境の受け持ちの判じが要る。
     AutoOff,
+    /// サービスの見回りが固まっている。環境の受け持ちの判じが要る。
+    PatrolStale,
     /// 列の前に、待っている頼みが在る（`ahead` 個）。
     NotHead { ahead: usize },
     /// 計測の値が古いか欠けている。
@@ -164,7 +168,7 @@ pub enum Hold {
 impl Hold {
     /// 環境の受け持ちの判じに回す訳か（待っても、自動では割り当たらない）。
     pub fn needs_keeper(&self) -> bool {
-        matches!(self, Hold::Outside(_) | Hold::AutoOff)
+        matches!(self, Hold::Outside(_) | Hold::AutoOff | Hold::PatrolStale)
     }
 }
 
@@ -178,6 +182,9 @@ pub fn gate(scope: &Scope, wanted: &Wanted, ahead: usize, env: &Env) -> Option<H
     }
     if !env.auto {
         return Some(Hold::AutoOff);
+    }
+    if !env.patrol {
+        return Some(Hold::PatrolStale);
     }
     if ahead > 0 {
         return Some(Hold::NotHead { ahead });
@@ -208,6 +215,7 @@ mod tests {
     fn env() -> Env {
         Env {
             auto: true,
+            patrol: true,
             usable: true,
             load1: Some(3.0),
         }
@@ -253,6 +261,21 @@ mod tests {
         let hold = gate(&Scope::initial(), &wanted(), 0, &e).expect("止める");
         assert_eq!(hold, Hold::AutoOff);
         assert!(hold.needs_keeper());
+    }
+
+    #[test]
+    fn 見回りが固まっている間は_範囲の内でも受け持ちの判じに回す() {
+        let mut e = env();
+        e.patrol = false;
+        let hold = gate(&Scope::initial(), &wanted(), 0, &e).expect("止める");
+        assert_eq!(hold, Hold::PatrolStale);
+        assert!(hold.needs_keeper());
+        // 自動を止めていれば、そちらを訳にする。
+        e.auto = false;
+        assert_eq!(
+            gate(&Scope::initial(), &wanted(), 0, &e),
+            Some(Hold::AutoOff)
+        );
     }
 
     #[test]

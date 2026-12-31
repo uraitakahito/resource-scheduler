@@ -10,5 +10,6 @@
 - 割り当てのいつまでを「新しく回を始めるのを止める時刻」にした: 流れている回が在る間は、いつまでを過ぎても空けない（`heldUntil`）。回が長さの上限（軽い回 5 分・Blender 10 分・ほか 60 分）を越えたら空けて、知らせ（`ListNotices`・`TakeNotice`）を控える。線の値に `blenderRunSeconds` を足した。
 - 頼みの列を足した: 割り当てを頼む・聞き直す（`AskPermit`）・取り下げる（`WithdrawAsk`）・列を読む（`ListAsks`）と、自動で割り当ててよい範囲（`GetScope`・`PutScope`）・自動を止める／戻す（`SetAuto`）。範囲の内の頼みには、列の頭で、計測の値が新しく load が低く、重なる割り当てが無い時に、同じ transaction で軽い割り当てを置く。自動は、初めは止めてある。`PlacePermit` に `askId` を足した。
 - 頼みの列: 環境の受け持ちの判じを待つ頼みは、列を止めない（列の頭の数えに入れない）。`keeperWaitMinutes` の初めの値を 30 分にし、長さで外した時は知らせ `askExpired` を控える（`Notice.ask`）。`PlacePermit` の `askId` で名指した頼みは長さで外さず、待っていない頼みを名指したら 400。
+- 見回りを足した: 15 秒ごとに、回の長さの上限・頼みの列の片付けを進め、心拍が 180 秒届かない回に「分からない」の印（`Run.unknown`）を付けて知らせ `runUnknown` を控える。見回りの心拍を healthz に出し（`patrolled`）、60 秒より古い間は `status` を `patrolStale` にして、自動では割り当てない（`hold` が `patrolStale`）。
 - 記録をまとめて出す・判じないで入れる操作を足した（`ExportRecords`・`ImportRecords`。入れるのは「手の道の間」だけ。push の確かめの回はいつでも）。副命令 `export`・`import <file>`。`Run` に `permitFrom` を足した。
 - 「手の道の間」を足した（`GetManual`・`SetManual`）: この間、書く操作は 409 `ManualMode` で断る。server を起こさずに DB の状態を替える副命令 `resource-scheduler-server manual on|off|show` を足した。

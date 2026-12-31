@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use aws_smithy_types::DateTime;
 use resource_scheduler_core::lines::Lines;
+use resource_scheduler_core::patrol::beat_lost;
 use resource_scheduler_core::run::{
     Begin, Code, Ended, Mode, Past, Proc, ShortWhy, Verdict, Why, decide, light_stop,
 };
@@ -59,6 +60,8 @@ pub(crate) struct Stored {
     pid_started: Option<String>,
     idle: bool,
     beat_ms: Option<i64>,
+    /// 心拍が切れて、流れているか分からないと見た時刻。
+    unknown_ms: Option<i64>,
     ended_ms: Option<i64>,
     gone: bool,
     seconds: Option<f64>,
@@ -75,7 +78,7 @@ macro_rules! columns {
         "id, key, project, role, kind, mode, at_ms, permit_id, light, worktree, real_worktree, repo, dir,
          shape, print,
          target, command, load1, pid, pid_started, idle, beat_ms, ended_ms, ended_how, seconds, status,
-         signal, stopped, stuck, built,
+         signal, stopped, stuck, built, unknown_ms,
          (select from_at from permits where permits.id = runs.permit_id) as permit_from"
     };
 }
@@ -111,6 +114,7 @@ impl Stored {
             pid_started: row.try_get("pid_started")?,
             idle: row.try_get("idle")?,
             beat_ms: row.try_get("beat_ms")?,
+            unknown_ms: row.try_get("unknown_ms")?,
             ended_ms: row.try_get("ended_ms")?,
             gone: ended_how.as_deref() == Some("gone"),
             seconds: row.try_get("seconds")?,
@@ -204,6 +208,7 @@ impl Stored {
             pid_started: self.pid_started.clone(),
             idle: self.idle,
             beat: self.beat_ms.map(DateTime::from_millis),
+            unknown: self.unknown_ms.map(DateTime::from_millis),
             ended: self.ended_ms.map(DateTime::from_millis),
             ended_how: self.ended_ms.map(|_| {
                 if self.gone {
@@ -333,6 +338,59 @@ pub(crate) async fn past_their_permit(
     .await
     .map_err(|e| Failure::db(operation, e))?;
     read_all(&rows, operation)
+}
+
+/// 心拍が切れた回に「分からない」の印を付け、知らせを控える（見回りが呼ぶ）。印を付けた数を返す。
+///
+/// 見るのは、終わりの無い回（素の回は、心拍も終わりも届かないので見ない）。空けるかは変えない: 割り当ては、
+/// 今までどおり回の長さの上限まで空けない。host で process を確かめるのは、知らせを受けた側。
+pub(crate) async fn mark_unknown(
+    conn: &mut SqliteConnection,
+    now_ms: i64,
+    up_ms: i64,
+    operation: &str,
+) -> Result<usize, Failure> {
+    let rows = sqlx::query(
+        "select id, key, permit_id, coalesce(beat_ms, at_ms) as last_ms from runs
+         where ended_ms is null and mode <> 'raw' and unknown_ms is null
+         order by at_ms, rowid",
+    )
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    let mut marked = 0;
+    for row in &rows {
+        let get = |e| Failure::db(operation, e);
+        let last_ms: i64 = row.try_get("last_ms").map_err(get)?;
+        if !beat_lost(now_ms, last_ms, up_ms) {
+            continue;
+        }
+        let id: String = row.try_get("id").map_err(get)?;
+        let key: String = row.try_get("key").map_err(get)?;
+        let permit: Option<i64> = row.try_get("permit_id").map_err(get)?;
+        sqlx::query("update runs set unknown_ms = ? where id = ?")
+            .bind(now_ms)
+            .bind(&id)
+            .execute(&mut *conn)
+            .await
+            .map_err(|e| Failure::db(operation, e))?;
+        // 同じ回の知らせは 1 度だけ（心拍が戻って、また切れた回は、印だけを付け直す）。
+        sqlx::query(
+            "insert into notices (kind, at_ms, key, run_id, permit_id, created_at)
+             values ('runUnknown', ?, ?, ?, ?, ?) on conflict do nothing",
+        )
+        .bind(now_ms)
+        .bind(&key)
+        .bind(&id)
+        .bind(permit)
+        .bind(db::now())
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| Failure::db(operation, e))?;
+        tracing::warn!(run = %id, key = %key, "心拍が切れたので、回を「分からない」にした");
+        marked += 1;
+    }
+    Ok(marked)
 }
 
 fn refusal_code(code: Code) -> RefusalCode {
@@ -647,6 +705,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
                 pid_started,
                 idle: false,
                 beat_ms: None,
+                unknown_ms: None,
                 ended_ms: None,
                 gone: false,
                 seconds: None,
@@ -738,7 +797,7 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
     mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
     let row = sqlx::query(concat!(
-        "update runs set beat_ms = ?, idle = coalesce(?, idle)
+        "update runs set beat_ms = ?, unknown_ms = null, idle = coalesce(?, idle)
          where id = ? and ended_ms is null returning ",
         columns!()
     ))

@@ -4,7 +4,7 @@
 //! 画面は持たない。
 //! 今ある操作は、動いているか（healthz）・今の状態（[`state`]。計測 [`metrics`] を読む）・線の値（[`lines`]）・
 //! 割り当て（[`permits`]）・回（[`runs`]）・知らせ（[`notices`]）・頼みの列（[`queue`]）・
-//! 「手の道の間」（[`mode`]）・記録をまとめて出す・判じないで入れる（[`records`]）。server を起こさずに操作を打つ口は [`offline`]。
+//! 「手の道の間」（[`mode`]）・記録をまとめて出す・判じないで入れる（[`records`]）。周期の片付けは見回り（[`patrol`]）。server を起こさずに操作を打つ口は [`offline`]。
 pub mod db;
 mod errors;
 mod generated;
@@ -14,6 +14,7 @@ pub mod metrics;
 mod mode;
 mod notices;
 pub mod offline;
+pub mod patrol;
 mod permits;
 mod queue;
 mod records;
@@ -34,6 +35,7 @@ use tracing::Level;
 use crate::db::Db;
 use crate::generated::Generated;
 use crate::metrics::Metrics;
+use crate::patrol::Patrol;
 
 /// 1 つの問い合わせにかけてよい長さ。過ぎれば 503 `Unavailable` で返す。
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -42,12 +44,18 @@ pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 pub const BODY_LIMIT: usize = 4 * 1024 * 1024;
 
 /// 動かす Router（時間切れは既定）。
-pub fn app(db: Arc<Db>, metrics: Arc<Metrics>) -> Router {
-    app_with(db, metrics, REQUEST_TIMEOUT)
+pub fn app(db: Arc<Db>, metrics: Arc<Metrics>, patrol: Arc<Patrol>) -> Router {
+    app_with(db, metrics, patrol, REQUEST_TIMEOUT)
 }
 
-/// 動かす Router。DB と計測の読み手は、どの handler も同じ物を使う。
-pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router {
+/// 動かす Router。DB と計測の読み手は、どの handler も同じ物を使う。`patrol` は見回りの心拍（回すのは呼ぶ側。
+/// [`patrol::run`]）で、healthz と頼みの門が読む。
+pub fn app_with(
+    db: Arc<Db>,
+    metrics: Arc<Metrics>,
+    patrol: Arc<Patrol>,
+    timeout: Duration,
+) -> Router {
     // handler に DB を渡す（どの操作も同じ形: 入力だけを受け、DB は閉じ込めた写しを使う）。
     macro_rules! with_db {
         ($handler:path) => {{
@@ -62,13 +70,20 @@ pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router
             move |input| detached($handler(db.clone(), input))
         }};
     }
-    // 頼みは、判じの前に計測も読む。
+    // 頼みは、判じの前に計測と見回りの心拍も読む。
     let ask_permit = {
-        let (db, metrics) = (db.clone(), metrics.clone());
-        move |input| detached(queue::ask_permit(db.clone(), metrics.clone(), input))
+        let (db, metrics, patrol) = (db.clone(), metrics.clone(), patrol.clone());
+        move |input| {
+            detached(queue::ask_permit(
+                db.clone(),
+                metrics.clone(),
+                patrol.clone(),
+                input,
+            ))
+        }
     };
     let generated = ResourceScheduler::builder(ResourceSchedulerConfig::builder().build())
-        .get_health(get_health)
+        .get_health(move |input| get_health(patrol.clone(), input))
         .get_state(move |input| state::get_state(metrics.clone(), input))
         .get_lines(with_db!(lines::get_lines))
         .put_lines(with_db_write!(lines::put_lines))
@@ -124,11 +139,21 @@ where
 }
 
 async fn get_health(
+    patrol: Arc<Patrol>,
     _input: resource_scheduler_sdk::input::GetHealthInput,
 ) -> Result<GetHealthOutput, GetHealthError> {
+    let now_ms = db::now_millis();
+    let status = if patrol.fresh(now_ms) {
+        "ok"
+    } else {
+        "patrolStale"
+    };
     Ok(GetHealthOutput {
-        status: "ok".to_owned(),
+        status: status.to_owned(),
         version: env!("CARGO_PKG_VERSION").to_owned(),
-        now: aws_smithy_types::DateTime::from(std::time::SystemTime::now()),
+        patrolled: patrol
+            .done_ms()
+            .map(aws_smithy_types::DateTime::from_millis),
+        now: aws_smithy_types::DateTime::from_millis(now_ms),
     })
 }

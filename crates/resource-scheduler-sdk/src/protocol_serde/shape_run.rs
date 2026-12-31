@@ -89,39 +89,44 @@ pub fn ser_run(
             .key("beat")
             .date_time(var_8, ::aws_smithy_types::date_time::Format::DateTime)?;
     }
-    if let Some(var_9) = &input.ended {
+    if let Some(var_9) = &input.unknown {
         object
-            .key("ended")
+            .key("unknown")
             .date_time(var_9, ::aws_smithy_types::date_time::Format::DateTime)?;
     }
-    if let Some(var_10) = &input.ended_how {
-        object.key("endedHow").string(var_10.as_str());
+    if let Some(var_10) = &input.ended {
+        object
+            .key("ended")
+            .date_time(var_10, ::aws_smithy_types::date_time::Format::DateTime)?;
     }
-    if let Some(var_11) = &input.seconds {
+    if let Some(var_11) = &input.ended_how {
+        object.key("endedHow").string(var_11.as_str());
+    }
+    if let Some(var_12) = &input.seconds {
         object.key("seconds").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::Float((*var_11).into()),
+            ::aws_smithy_types::Number::Float((*var_12).into()),
         );
     }
-    if let Some(var_12) = &input.status {
+    if let Some(var_13) = &input.status {
         object.key("status").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::NegInt((*var_12).into()),
+            ::aws_smithy_types::Number::NegInt((*var_13).into()),
         );
     }
-    if let Some(var_13) = &input.signal {
-        object.key("signal").string(var_13.as_str());
+    if let Some(var_14) = &input.signal {
+        object.key("signal").string(var_14.as_str());
     }
-    if let Some(var_14) = &input.stopped {
-        object.key("stopped").string(var_14.as_str());
+    if let Some(var_15) = &input.stopped {
+        object.key("stopped").string(var_15.as_str());
     }
     {
         object.key("stuck").boolean(input.stuck);
     }
-    if let Some(var_15) = &input.built {
+    if let Some(var_16) = &input.built {
         object.key("built").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::Float((*var_15).into()),
+            ::aws_smithy_types::Number::Float((*var_16).into()),
         );
     }
     Ok(())

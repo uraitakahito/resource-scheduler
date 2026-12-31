@@ -138,6 +138,7 @@ mod get_health_test {
                             status: "".to_owned(),
                             version: "".to_owned(),
                             now: ::aws_smithy_types::DateTime::from_fractional_secs(0, 0_f64),
+                            patrolled: ::std::option::Option::None,
                         };
                         Ok(output)
                     };
@@ -165,6 +166,7 @@ mod get_health_test {
             status: "ok".to_owned(),
             version: "0.1.0".to_owned(),
             now: ::aws_smithy_types::DateTime::from_fractional_secs(1798675200, 0_f64),
+            patrolled: ::std::option::Option::None,
         };
         use ::aws_smithy_http_server::response::IntoResponse;
         let http_response = output.into_response();

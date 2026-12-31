@@ -16,6 +16,7 @@ use http_body_util::BodyExt;
 use resource_scheduler::app;
 use resource_scheduler::db::Db;
 use resource_scheduler::metrics::Metrics;
+use resource_scheduler::patrol::{self, Patrol};
 use resource_scheduler_core::asks;
 use serde_json::{Value, json};
 use tower::ServiceExt;
@@ -47,6 +48,8 @@ struct App {
     router: Router,
     /// 試験が行を直に書き替える時に使う（時刻を過去にする など）。
     db: Arc<Db>,
+    /// 見回りの心拍（試験は、見回りを手で 1 回ずつ回す）。
+    patrol: Arc<Patrol>,
     _dir: TempDir,
 }
 
@@ -57,14 +60,20 @@ impl App {
     }
 
     async fn with_metrics(metrics: Metrics) -> App {
+        App::with_patrol(metrics, Patrol::starting()).await
+    }
+
+    async fn with_patrol(metrics: Metrics, patrol: Patrol) -> App {
+        let patrol = Arc::new(patrol);
         let dir = TempDir::new();
         let db = Db::open(&dir.0.join("resource-scheduler.db"))
             .await
             .expect("DB を開く");
         let db = Arc::new(db);
         App {
-            router: app(db.clone(), Arc::new(metrics)),
+            router: app(db.clone(), Arc::new(metrics), patrol.clone()),
             db,
+            patrol,
             _dir: dir,
         }
     }
@@ -2542,4 +2551,131 @@ async fn going_manual_and_back_carries_what_happened_meanwhile() {
     // サービスの道に戻ったので、また判じて書ける。
     let done = app.end("run-0002", 5.0).await;
     assert_eq!(done["ended"], true);
+}
+
+// ---- 見回り ----
+
+fn now_ms() -> i64 {
+    (unix_now() * 1000.0) as i64
+}
+
+#[tokio::test]
+async fn the_patrol_marks_a_run_whose_beats_stopped() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    assert_eq!(placed["outcome"], "placed");
+    app.begin("run-0001", "member-a", json!({})).await;
+    let now = now_ms();
+    // 起きた後の 30 秒を除いて、180 秒に届かない間は、印を付けない。
+    let swept = patrol::once(&app.db, &app.patrol, now + 200_000)
+        .await
+        .expect("見回り");
+    assert_eq!(swept.unknown, 0);
+    assert!(app.get("/runs").await["runs"][0]["unknown"].is_null());
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+    // 届けば、印を付けて知らせを控える。回は流れているままで、割り当ても空けない。
+    let swept = patrol::once(&app.db, &app.patrol, now + 215_000)
+        .await
+        .expect("見回り");
+    assert_eq!(swept.unknown, 1);
+    let run = app.get("/runs").await["runs"][0].clone();
+    assert_eq!(run["id"], "run-0001");
+    assert!(run["unknown"].as_str().is_some(), "{run}");
+    let notices = app.get("/notices").await["notices"].clone();
+    assert_eq!(notices.as_array().map(Vec::len), Some(1), "{notices}");
+    assert_eq!(notices[0]["kind"], "runUnknown");
+    assert_eq!(notices[0]["key"], "member-a");
+    assert_eq!(notices[0]["run"]["id"], "run-0001");
+    assert_eq!(notices[0]["permit"]["id"], placed["permit"]["id"]);
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    // 次の見回りで、同じ回をもう 1 度は数えない。
+    let swept = patrol::once(&app.db, &app.patrol, now + 230_000)
+        .await
+        .expect("見回り");
+    assert_eq!(swept.unknown, 0);
+    assert_eq!(
+        app.get("/notices").await["notices"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    // 心拍が届けば、印は消える（知らせは、受け取るまで残る）。
+    let (status, _, beat) = app.beat("run-0001", json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{beat}");
+    assert!(app.get("/runs").await["runs"][0]["unknown"].is_null());
+    // 終わった回には、印を付けない。
+    app.end("run-0001", 3.0).await;
+    let swept = patrol::once(&app.db, &app.patrol, now + 900_000)
+        .await
+        .expect("見回り");
+    assert_eq!(swept.unknown, 0);
+}
+
+#[tokio::test]
+async fn the_patrol_clears_the_queue_without_a_caller() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    // 自動を止めている間の頼みは、受け持ちの判じを待つ。誰も書く操作を呼ばなくても、見回りが長さで外して知らせる。
+    let asked = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(asked["outcome"], "keeper");
+    let now = now_ms();
+    let swept = patrol::once(&app.db, &app.patrol, now + 29 * 60_000)
+        .await
+        .expect("見回り");
+    assert!(!swept.manual);
+    assert_eq!(app.waiting_ids().await, ["ask-0001"]);
+    patrol::once(&app.db, &app.patrol, now + 31 * 60_000)
+        .await
+        .expect("見回り");
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    let notices = app.get("/notices").await["notices"].clone();
+    assert_eq!(notices[0]["kind"], "askExpired");
+    assert_eq!(notices[0]["ask"]["id"], "ask-0001");
+}
+
+#[tokio::test]
+async fn the_patrol_writes_nothing_while_manual() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    assert_eq!(placed["outcome"], "placed");
+    app.begin("run-0001", "member-a", json!({})).await;
+    app.manual(true).await;
+    let swept = patrol::once(&app.db, &app.patrol, now_ms() + 900_000)
+        .await
+        .expect("見回り");
+    assert!(swept.manual);
+    assert_eq!(swept.unknown, 0);
+    assert!(app.get("/runs").await["runs"][0]["unknown"].is_null());
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+}
+
+#[tokio::test]
+async fn a_stale_patrol_shows_in_healthz_and_stops_auto_permits() {
+    // 61 秒前に起きて、見回りが 1 度も済んでいない。
+    let at = unix_now();
+    let fake = FakeMetrics::start(move |ask| full(ask, at, at)).await;
+    let app = App::with_patrol(Metrics::new(&fake.api), Patrol::new(now_ms() - 61_000)).await;
+    let health = app.get("/healthz").await;
+    assert_eq!(health["status"], "patrolStale");
+    assert!(health["patrolled"].is_null());
+    // 自動を効かせていても、範囲の内の頼みを、受け持ちの判じに回す。割り当ては置かない。
+    app.auto(true).await;
+    let asked = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(asked["outcome"], "keeper", "{asked}");
+    assert_eq!(asked["ask"]["hold"], "patrolStale");
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    // 手で置く割り当てと、回は、今までどおり通る。
+    let (_, _, placed) = app.place("member-b", json!({})).await;
+    assert_eq!(placed["outcome"], "placed");
+    // 見回りが済めば、戻る。新しい頼みは、自動で割り当たる。
+    patrol::once(&app.db, &app.patrol, now_ms())
+        .await
+        .expect("見回り");
+    let health = app.get("/healthz").await;
+    assert_eq!(health["status"], "ok");
+    assert!(health["patrolled"].as_str().is_some());
 }
