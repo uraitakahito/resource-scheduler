@@ -265,3 +265,155 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Rem
         ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
     }
 }
+
+/// 回を始めてよいかを判じ、よければ始まりを記す。判じと書き込みを、1 つの transaction でする。 - 判じの順は、自分の割り当て・軽い割り当ての形と相手・割り当ての回数・ほかの同じ種の本数・30 分の回数・load。 割り当てが無ければ、短い物の線（30 分の回数・前の回の長さ・load）で判じる。 - host でしか分からない事（load・ps の本数・作り物が無い初回か・軽い割り当ての形）は、呼ぶ側が読んで渡す。 - 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。線の値の組も照らさない。 - どの結果も 200 で返す。始めてよいかは `outcome` で見る。
+pub struct BeginRun;
+
+impl ::aws_smithy_http_server::operation::OperationShape for BeginRun {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#BeginRun",
+            "dev.resourcescheduler",
+            "BeginRun",
+        );
+
+    type Input = crate::input::BeginRunInput;
+    type Output = crate::output::BeginRunOutput;
+    type Error = crate::error::BeginRunError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for BeginRun {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 流れている回の心拍。呼ぶ側は、回が流れている間、60 秒ごとに送る。 - `load1` を添えると、軽い割り当てが重なる間に load が線（`lightStopLoad`）を越え、自分の割り当てが後から始まった時に、 `stop` を返す（呼ぶ側が回を止める）。線の値は、覚えた組を使う。 - 知らない `id`・終わった回には `known: false` を返す。
+pub struct BeatRun;
+
+impl ::aws_smithy_http_server::operation::OperationShape for BeatRun {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#BeatRun",
+            "dev.resourcescheduler",
+            "BeatRun",
+        );
+
+    type Input = crate::input::BeatRunInput;
+    type Output = crate::output::BeatRunOutput;
+    type Error = crate::error::BeatRunError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for BeatRun {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 回の終わりを記す。 - 終わりは 1 度だけ記す。もう終わった回に送ると、何も替えずに `ended: false` と記録の回を返す。 - ただし、止めきれなかった process が居なくなった時は、`stuck: false` で送り直すと、その印だけを外す。
+pub struct EndRun;
+
+impl ::aws_smithy_http_server::operation::OperationShape for EndRun {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#EndRun",
+            "dev.resourcescheduler",
+            "EndRun",
+        );
+
+    type Input = crate::input::EndRunInput;
+    type Output = crate::output::EndRunOutput;
+    type Error = crate::error::EndRunError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for EndRun {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 流れている回（終わりの無い回と、止めきれなかった process が残る回）。始めた順。 終わりの知らせの無い回は、始まりから `runningMaxMinutes`（覚えた線の値）を過ぎたら、流れていると読まない。
+pub struct ListRuns;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ListRuns {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ListRuns",
+            "dev.resourcescheduler",
+            "ListRuns",
+        );
+
+    type Input = crate::input::ListRunsInput;
+    type Output = crate::output::ListRunsOutput;
+    type Error = crate::error::ListRunsError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListRuns {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}

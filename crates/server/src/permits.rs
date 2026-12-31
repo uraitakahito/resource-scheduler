@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use aws_smithy_types::DateTime;
 use resource_scheduler_core::permit::{Ask, Kind, Placed, Slot, place};
+use resource_scheduler_core::run::Held;
 use resource_scheduler_sdk::error::{ListPermitsError, PlacePermitError, RemovePermitError};
 use resource_scheduler_sdk::input::{ListPermitsInput, PlacePermitInput, RemovePermitInput};
 use resource_scheduler_sdk::model::{self, PlaceOutcome, RemoveHow};
@@ -23,9 +24,9 @@ const WHAT_MAX: usize = 1000;
 
 /// DB の割り当ての 1 行。
 #[derive(Clone, Debug)]
-struct Stored {
-    id: i64,
-    key: String,
+pub(crate) struct Stored {
+    pub(crate) id: i64,
+    pub(crate) key: String,
     project: String,
     what: String,
     from: i64,
@@ -74,7 +75,21 @@ impl Stored {
         }
     }
 
-    fn model(&self) -> model::Permit {
+    /// 回の判じに使う形。
+    pub(crate) fn held(&self) -> Held {
+        Held {
+            id: self.id,
+            key: self.key.clone(),
+            from: self.from,
+            until: self.until,
+            light: self.light,
+            kinds: self.kinds.clone(),
+            runs: self.runs,
+            per30: self.per30,
+        }
+    }
+
+    pub(crate) fn model(&self) -> model::Permit {
         let count = |value: Option<i64>| value.and_then(|v| i32::try_from(v).ok());
         model::Permit {
             id: self.id,
@@ -104,7 +119,7 @@ fn kind_model(kind: Kind) -> model::Kind {
     }
 }
 
-fn kind_core(kind: &model::Kind) -> Kind {
+pub(crate) fn kind_core(kind: &model::Kind) -> Kind {
     match kind {
         model::Kind::Cargo => Kind::Cargo,
         model::Kind::Vitest => Kind::Vitest,
@@ -127,7 +142,11 @@ pub(crate) fn one_line(name: &str, text: &str) -> Result<String, Failure> {
 }
 
 /// 効いている割り当て（消していなくて、いつまでが `now` より後）。始まりの順。
-async fn live<'e, E>(executor: E, now: i64, operation: &str) -> Result<Vec<Stored>, Failure>
+pub(crate) async fn live<'e, E>(
+    executor: E,
+    now: i64,
+    operation: &str,
+) -> Result<Vec<Stored>, Failure>
 where
     E: sqlx::Executor<'e, Database = Sqlite>,
 {
@@ -143,6 +162,26 @@ where
     rows.iter()
         .map(Stored::read)
         .collect::<Result<_, _>>()
+        .map_err(|e| Failure::db(operation, e))
+}
+
+/// 番号の割り当て（消した物・過ぎた物も）。
+pub(crate) async fn find<'e, E>(
+    executor: E,
+    id: i64,
+    operation: &str,
+) -> Result<Option<Stored>, Failure>
+where
+    E: sqlx::Executor<'e, Database = Sqlite>,
+{
+    let row = sqlx::query(concat!("select ", columns!(), " from permits where id = ?"))
+        .bind(id)
+        .fetch_optional(executor)
+        .await
+        .map_err(|e| Failure::db(operation, e))?;
+    row.as_ref()
+        .map(Stored::read)
+        .transpose()
         .map_err(|e| Failure::db(operation, e))
 }
 

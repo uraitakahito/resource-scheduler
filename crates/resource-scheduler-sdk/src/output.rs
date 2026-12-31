@@ -259,6 +259,151 @@ impl RemovePermitOutput {
         crate::output::remove_permit_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct BeginRunOutput {
+    /// 回を始めてよいかの結果。
+    pub outcome: crate::model::BeginOutcome,
+    /// 記した回（`go` の時）。
+    pub run: ::std::option::Option<crate::model::Run>,
+    /// 回が使う自分の割り当て（割り当ての内の時）。
+    pub permit: ::std::option::Option<crate::model::Permit>,
+    /// 始めない訳（`no` の時）。
+    pub refusal: ::std::option::Option<crate::model::Refusal>,
+    /// 同じ `id` の送り直しで、前に記した回を返した。
+    pub replayed: bool,
+    /// 判じた時の今。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl BeginRunOutput {
+    /// 回を始めてよいかの結果。
+    pub fn outcome(&self) -> &crate::model::BeginOutcome {
+        &self.outcome
+    }
+    /// 記した回（`go` の時）。
+    pub fn run(&self) -> ::std::option::Option<&crate::model::Run> {
+        self.run.as_ref()
+    }
+    /// 回が使う自分の割り当て（割り当ての内の時）。
+    pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.permit.as_ref()
+    }
+    /// 始めない訳（`no` の時）。
+    pub fn refusal(&self) -> ::std::option::Option<&crate::model::Refusal> {
+        self.refusal.as_ref()
+    }
+    /// 同じ `id` の送り直しで、前に記した回を返した。
+    pub fn replayed(&self) -> bool {
+        self.replayed
+    }
+    /// 判じた時の今。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl BeginRunOutput {
+    /// Creates a new builder-style object to manufacture [`BeginRunOutput`](crate::output::BeginRunOutput).
+    pub fn builder() -> crate::output::begin_run_output::Builder {
+        crate::output::begin_run_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct BeatRunOutput {
+    /// 回が在り、終わっていない。
+    pub known: bool,
+    /// 回を止める（軽い割り当てが重なる間の load の線）。
+    pub stop: bool,
+    /// `stop` の時の、重なる相手の割り当て。
+    pub partner: ::std::option::Option<crate::model::Permit>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl BeatRunOutput {
+    /// 回が在り、終わっていない。
+    pub fn known(&self) -> bool {
+        self.known
+    }
+    /// 回を止める（軽い割り当てが重なる間の load の線）。
+    pub fn stop(&self) -> bool {
+        self.stop
+    }
+    /// `stop` の時の、重なる相手の割り当て。
+    pub fn partner(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.partner.as_ref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl BeatRunOutput {
+    /// Creates a new builder-style object to manufacture [`BeatRunOutput`](crate::output::BeatRunOutput).
+    pub fn builder() -> crate::output::beat_run_output::Builder {
+        crate::output::beat_run_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct EndRunOutput {
+    /// この呼びで終わりを記した。
+    pub ended: bool,
+    /// 記録の回（知らない `id` なら無い）。
+    pub run: ::std::option::Option<crate::model::Run>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl EndRunOutput {
+    /// この呼びで終わりを記した。
+    pub fn ended(&self) -> bool {
+        self.ended
+    }
+    /// 記録の回（知らない `id` なら無い）。
+    pub fn run(&self) -> ::std::option::Option<&crate::model::Run> {
+        self.run.as_ref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl EndRunOutput {
+    /// Creates a new builder-style object to manufacture [`EndRunOutput`](crate::output::EndRunOutput).
+    pub fn builder() -> crate::output::end_run_output::Builder {
+        crate::output::end_run_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ListRunsOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub runs: ::std::vec::Vec<crate::model::Run>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ListRunsOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn runs(&self) -> &[crate::model::Run] {
+        use std::ops::Deref;
+        self.runs.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ListRunsOutput {
+    /// Creates a new builder-style object to manufacture [`ListRunsOutput`](crate::output::ListRunsOutput).
+    pub fn builder() -> crate::output::list_runs_output::Builder {
+        crate::output::list_runs_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -770,6 +915,339 @@ pub mod remove_permit_output {
                 removed: self.removed.ok_or(ConstraintViolation::MissingRemoved)?,
                 permit: self.permit,
                 others: self.others.ok_or(ConstraintViolation::MissingOthers)?,
+            })
+        }
+    }
+}
+/// See [`BeginRunOutput`](crate::output::BeginRunOutput).
+pub mod begin_run_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `outcome` was not provided but it is required when building `BeginRunOutput`.
+        MissingOutcome,
+        /// `replayed` was not provided but it is required when building `BeginRunOutput`.
+        MissingReplayed,
+        /// `now` was not provided but it is required when building `BeginRunOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingOutcome => write!(
+                    f,
+                    "`outcome` was not provided but it is required when building `BeginRunOutput`"
+                ),
+                ConstraintViolation::MissingReplayed => write!(
+                    f,
+                    "`replayed` was not provided but it is required when building `BeginRunOutput`"
+                ),
+                ConstraintViolation::MissingNow => write!(
+                    f,
+                    "`now` was not provided but it is required when building `BeginRunOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::BeginRunOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeginRunOutput`](crate::output::BeginRunOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) outcome: ::std::option::Option<crate::model::BeginOutcome>,
+        pub(crate) run: ::std::option::Option<crate::model::Run>,
+        pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+        pub(crate) refusal: ::std::option::Option<crate::model::Refusal>,
+        pub(crate) replayed: ::std::option::Option<bool>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 回を始めてよいかの結果。
+        pub fn outcome(mut self, input: crate::model::BeginOutcome) -> Self {
+            self.outcome = Some(input);
+            self
+        }
+        /// 記した回（`go` の時）。
+        pub fn run(mut self, input: ::std::option::Option<crate::model::Run>) -> Self {
+            self.run = input;
+            self
+        }
+        /// 回が使う自分の割り当て（割り当ての内の時）。
+        pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// 始めない訳（`no` の時）。
+        pub fn refusal(mut self, input: ::std::option::Option<crate::model::Refusal>) -> Self {
+            self.refusal = input;
+            self
+        }
+        /// 同じ `id` の送り直しで、前に記した回を返した。
+        pub fn replayed(mut self, input: bool) -> Self {
+            self.replayed = Some(input);
+            self
+        }
+        /// 判じた時の今。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`BeginRunOutput`](crate::output::BeginRunOutput).
+        ///
+        /// The builder fails to construct a [`BeginRunOutput`](crate::output::BeginRunOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::BeginRunOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::BeginRunOutput, ConstraintViolation> {
+            Ok(crate::output::BeginRunOutput {
+                outcome: self.outcome.ok_or(ConstraintViolation::MissingOutcome)?,
+                run: self.run,
+                permit: self.permit,
+                refusal: self.refusal,
+                replayed: self.replayed.ok_or(ConstraintViolation::MissingReplayed)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`BeatRunOutput`](crate::output::BeatRunOutput).
+pub mod beat_run_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `known` was not provided but it is required when building `BeatRunOutput`.
+        MissingKnown,
+        /// `stop` was not provided but it is required when building `BeatRunOutput`.
+        MissingStop,
+        /// `now` was not provided but it is required when building `BeatRunOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKnown => write!(
+                    f,
+                    "`known` was not provided but it is required when building `BeatRunOutput`"
+                ),
+                ConstraintViolation::MissingStop => write!(
+                    f,
+                    "`stop` was not provided but it is required when building `BeatRunOutput`"
+                ),
+                ConstraintViolation::MissingNow => write!(
+                    f,
+                    "`now` was not provided but it is required when building `BeatRunOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::BeatRunOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeatRunOutput`](crate::output::BeatRunOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) known: ::std::option::Option<bool>,
+        pub(crate) stop: ::std::option::Option<bool>,
+        pub(crate) partner: ::std::option::Option<crate::model::Permit>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 回が在り、終わっていない。
+        pub fn known(mut self, input: bool) -> Self {
+            self.known = Some(input);
+            self
+        }
+        /// 回を止める（軽い割り当てが重なる間の load の線）。
+        pub fn stop(mut self, input: bool) -> Self {
+            self.stop = Some(input);
+            self
+        }
+        /// `stop` の時の、重なる相手の割り当て。
+        pub fn partner(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.partner = input;
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`BeatRunOutput`](crate::output::BeatRunOutput).
+        ///
+        /// The builder fails to construct a [`BeatRunOutput`](crate::output::BeatRunOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::BeatRunOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::BeatRunOutput, ConstraintViolation> {
+            Ok(crate::output::BeatRunOutput {
+                known: self.known.ok_or(ConstraintViolation::MissingKnown)?,
+                stop: self.stop.ok_or(ConstraintViolation::MissingStop)?,
+                partner: self.partner,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`EndRunOutput`](crate::output::EndRunOutput).
+pub mod end_run_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `ended` was not provided but it is required when building `EndRunOutput`.
+        MissingEnded,
+        /// `now` was not provided but it is required when building `EndRunOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingEnded => write!(
+                    f,
+                    "`ended` was not provided but it is required when building `EndRunOutput`"
+                ),
+                ConstraintViolation::MissingNow => write!(
+                    f,
+                    "`now` was not provided but it is required when building `EndRunOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::EndRunOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`EndRunOutput`](crate::output::EndRunOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) ended: ::std::option::Option<bool>,
+        pub(crate) run: ::std::option::Option<crate::model::Run>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// この呼びで終わりを記した。
+        pub fn ended(mut self, input: bool) -> Self {
+            self.ended = Some(input);
+            self
+        }
+        /// 記録の回（知らない `id` なら無い）。
+        pub fn run(mut self, input: ::std::option::Option<crate::model::Run>) -> Self {
+            self.run = input;
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`EndRunOutput`](crate::output::EndRunOutput).
+        ///
+        /// The builder fails to construct a [`EndRunOutput`](crate::output::EndRunOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::EndRunOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::EndRunOutput, ConstraintViolation> {
+            Ok(crate::output::EndRunOutput {
+                ended: self.ended.ok_or(ConstraintViolation::MissingEnded)?,
+                run: self.run,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ListRunsOutput`](crate::output::ListRunsOutput).
+pub mod list_runs_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `runs` was not provided but it is required when building `ListRunsOutput`.
+        MissingRuns,
+        /// `now` was not provided but it is required when building `ListRunsOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingRuns => write!(
+                    f,
+                    "`runs` was not provided but it is required when building `ListRunsOutput`"
+                ),
+                ConstraintViolation::MissingNow => write!(
+                    f,
+                    "`now` was not provided but it is required when building `ListRunsOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ListRunsOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListRunsOutput`](crate::output::ListRunsOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) runs: ::std::option::Option<::std::vec::Vec<crate::model::Run>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn runs(mut self, input: ::std::vec::Vec<crate::model::Run>) -> Self {
+            self.runs = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ListRunsOutput`](crate::output::ListRunsOutput).
+        ///
+        /// The builder fails to construct a [`ListRunsOutput`](crate::output::ListRunsOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ListRunsOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ListRunsOutput, ConstraintViolation> {
+            Ok(crate::output::ListRunsOutput {
+                runs: self.runs.ok_or(ConstraintViolation::MissingRuns)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
             })
         }
     }

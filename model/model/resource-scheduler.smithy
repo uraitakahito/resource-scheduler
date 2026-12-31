@@ -29,6 +29,10 @@ service ResourceScheduler {
         PlacePermit
         ListPermits
         RemovePermit
+        BeginRun
+        BeatRun
+        EndRun
+        ListRuns
     ]
     errors: [
         Forbidden
@@ -593,4 +597,514 @@ operation RemovePermit {
     errors: [
         ValidationException
     ]
+}
+
+// ---- 回 ----
+
+/// 回の流し方。
+enum RunMode {
+    /// 割り当ての内。
+    PERMIT = "permit"
+
+    /// 割り当ての外の短い物。
+    SHORT = "short"
+
+    /// 素で打つ印の割り当てで、守りが通した回。
+    RAW = "raw"
+
+    /// push の確かめ。
+    PUSH = "push"
+}
+
+/// 回の終わり方。
+enum RunEndedHow {
+    /// 命令が終わりを知らせた。
+    END = "end"
+
+    /// 終わりの知らせ無しに、process が居ないと host が確かめた。
+    GONE = "gone"
+}
+
+/// 回（CPU 負荷の高い命令 1 度の流し）。
+structure Run {
+    /// 呼ぶ側が付けた回の id。
+    @required
+    id: String
+
+    @required
+    key: String
+
+    @required
+    project: String
+
+    role: String
+
+    /// 種の字（`cargo`・`vitest` など）。
+    @required
+    kind: String
+
+    @required
+    mode: RunMode
+
+    /// 始めた時刻。
+    @required
+    at: DateTime
+
+    /// 割り当ての内の回なら、その割り当ての番号。
+    permit: Long
+
+    /// 軽い割り当ての内の回。
+    @required
+    light: Boolean
+
+    @required
+    worktree: String
+
+    /// worktree の実の path（symlink を解いた物）。
+    @required
+    realWorktree: String
+
+    repo: String
+
+    @required
+    dir: String
+
+    @required
+    shape: String
+
+    @required
+    print: String
+
+    /// 軽い cargo の出力先。
+    target: String
+
+    @required
+    command: String
+
+    /// 流す前に host で読んだ 1 分の load。
+    @required
+    load1: Double
+
+    /// host の process の pid と、その始まった時刻の字（生きているかを host が確かめるための控え）。
+    pid: Long
+
+    pidStarted: String
+
+    /// 組み終えて binary を流しているだけの cargo run。
+    @required
+    idle: Boolean
+
+    /// いちばん新しい心拍。
+    beat: DateTime
+
+    ended: DateTime
+
+    endedHow: RunEndedHow
+
+    /// 長さ（秒）。
+    seconds: Double
+
+    /// 終了コード。
+    status: Integer
+
+    signal: String
+
+    /// 命令が止めた訳。
+    stopped: String
+
+    /// 止めきれなかった process が、まだ居る（居る間は、流れている回に数える）。
+    @required
+    stuck: Boolean
+
+    /// cargo run の、組んだ binary が起きるまでの秒。
+    built: Double
+}
+
+list Runs {
+    member: Run
+}
+
+/// 終わりの知らせが無いまま、process が居ないと host が確かめた回。
+structure GoneRun {
+    /// 回の id。
+    @required
+    id: String
+
+    /// host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。
+    /// 記録の `pid`・`pidStarted` と合う回だけを片付ける。
+    pid: Long
+
+    pidStarted: String
+}
+
+list GoneRuns {
+    member: GoneRun
+}
+
+list Pids {
+    member: Long
+}
+
+/// host の ps に見えた、ほかの同じ種の process（根）。
+structure HostProcess {
+    @required
+    pid: Long
+
+    /// 記録の流れている回の子孫なら、その回の id。
+    run: String
+}
+
+list HostProcesses {
+    member: HostProcess
+}
+
+/// 回を始めてよいかの結果。
+enum BeginOutcome {
+    /// 始めてよい（始まりを記した）。
+    GO = "go"
+
+    /// 始めない。
+    NO = "no"
+}
+
+/// 断りの重さ。
+enum RefusalCode {
+    /// 待てば流れる。
+    BUSY = "busy"
+
+    /// この割り当てでは流せない。
+    SPENT = "spent"
+
+    /// 割り当てが無く、短い物でもない。
+    NO_PERMIT = "noPermit"
+}
+
+/// 断りの訳。
+enum RefusalReason {
+    /// 軽い割り当てで流せない形（`problem`）。
+    LIGHT_SHAPE = "lightShape"
+
+    /// 重なる軽い割り当ての回（`clash`）が、同じ worktree か出力先を使った。
+    LIGHT_CLASH = "lightClash"
+
+    /// 割り当ての回数を使い切った（`total`・`limit`）。
+    RUNS_SPENT = "runsSpent"
+
+    /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。
+    BUSY_KIND = "busyKind"
+
+    /// 30 分の回数を使い切った（`window`・`limit`・`next`・`inPermit`）。
+    PER30_SPENT = "per30Spent"
+
+    /// 軽い割り当てが重なっていて、load が線以上（`partner`）。
+    LIGHT_LOAD = "lightLoad"
+
+    /// load が線以上（割り当ての内でも始めない）。
+    LOAD_LIMIT = "loadLimit"
+
+    /// 軽い割り当てが 2 つ重なっている間は、割り当ての外の短い物を流さない（`until`）。
+    LIGHT_PAIR = "lightPair"
+
+    /// 割り当ての外で、短い物として流せない（`short`）。
+    NOT_SHORT = "notShort"
+}
+
+/// 短い物として流せない訳。
+enum ShortWhy {
+    /// 窓の内の回数が上限以上（`shortCount`）。
+    COUNT = "count"
+
+    /// 前に、短い物の長さ以上かかった回が在る。
+    LONG = "long"
+
+    /// 前の回の長さを知らない。
+    UNKNOWN = "unknown"
+
+    /// load が短い物の線以上。
+    LOAD = "load"
+
+    /// Blender の render。
+    RENDER = "render"
+}
+
+list ShortWhys {
+    member: ShortWhy
+}
+
+/// 回を始めない訳。どの欄が入るかは `reason` で決まる。
+structure Refusal {
+    @required
+    code: RefusalCode
+
+    @required
+    reason: RefusalReason
+
+    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。いつまで待つかは、呼ぶ側が決める。
+    @required
+    wait: Boolean
+
+    /// 種の合わない自分の割り当て（その割り当てが無いものとして判じた）。
+    offKind: Permit
+
+    problem: String
+
+    clash: Run
+
+    /// `clash` と同じなのが worktree か（偽なら出力先）。
+    sameWorktree: Boolean
+
+    total: Integer
+
+    limit: Integer
+
+    busyRuns: Runs
+
+    busyPids: Pids
+
+    window: Integer
+
+    /// 次に流せる時刻。
+    next: DateTime
+
+    /// `next` が割り当ての内か。
+    inPermit: Boolean
+
+    partner: Permit
+
+    /// 重なりが終わる時刻。
+    until: DateTime
+
+    short: ShortWhys
+
+    shortCount: Integer
+}
+
+/// 回を始めてよいかを判じ、よければ始まりを記す。判じと書き込みを、1 つの transaction でする。
+///
+/// - 判じの順は、自分の割り当て・軽い割り当ての形と相手・割り当ての回数・ほかの同じ種の本数・30 分の回数・load。
+///   割り当てが無ければ、短い物の線（30 分の回数・前の回の長さ・load）で判じる。
+/// - host でしか分からない事（load・ps の本数・作り物が無い初回か・軽い割り当ての形）は、呼ぶ側が読んで渡す。
+/// - 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。線の値の組も照らさない。
+/// - どの結果も 200 で返す。始めてよいかは `outcome` で見る。
+@http(method: "POST", uri: "/runs")
+@tags(["回"])
+operation BeginRun {
+    input := {
+        /// 回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。
+        @required
+        id: String
+
+        @required
+        key: String
+
+        @required
+        project: String
+
+        role: String
+
+        @required
+        kind: Kind
+
+        /// 命令の字（記録に残す）。
+        @required
+        command: String
+
+        /// worktree の字のままの path（長さの覚えの鍵）。
+        @required
+        worktree: String
+
+        /// worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。
+        /// 無ければ `worktree` と同じ。
+        realWorktree: String
+
+        /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
+        repo: String
+
+        /// worktree の中の folder。
+        @required
+        dir: String
+
+        /// 命令の型。
+        @required
+        shape: String
+
+        /// 長さの覚えを分ける指紋（lock・toolchain など）。
+        @required
+        print: String
+
+        /// 呼ぶ側が host で読んだ 1 分の load。
+        @required
+        load1: Double
+
+        /// 作り物が無い初回（長さを知らない回とみなす）。
+        fresh: Boolean
+
+        /// 同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。
+        carry: Boolean
+
+        /// 軽い割り当てで流せない形なら、その訳。
+        lightProblem: String
+
+        /// 軽い cargo の出力先。
+        target: String
+
+        /// Blender の render。
+        render: Boolean
+
+        /// host の ps に見えた、ほかの同じ種の process（根）。
+        processes: HostProcesses
+
+        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。
+        /// 止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。
+        gone: GoneRuns
+
+        pid: Long
+
+        pidStarted: String
+
+        @required
+        lines: Lines
+
+        /// 呼ぶ者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        @required
+        outcome: BeginOutcome
+
+        /// 記した回（`go` の時）。
+        run: Run
+
+        /// 回が使う自分の割り当て（割り当ての内の時）。
+        permit: Permit
+
+        /// 始めない訳（`no` の時）。
+        refusal: Refusal
+
+        /// 同じ `id` の送り直しで、前に記した回を返した。
+        @required
+        replayed: Boolean
+
+        /// 判じた時の今。
+        @required
+        now: DateTime
+    }
+
+    errors: [
+        ValidationException
+        LinesMismatch
+    ]
+}
+
+/// 流れている回の心拍。呼ぶ側は、回が流れている間、60 秒ごとに送る。
+///
+/// - `load1` を添えると、軽い割り当てが重なる間に load が線（`lightStopLoad`）を越え、自分の割り当てが後から始まった時に、
+///   `stop` を返す（呼ぶ側が回を止める）。線の値は、覚えた組を使う。
+/// - 知らない `id`・終わった回には `known: false` を返す。
+@http(method: "POST", uri: "/runs/{id}/beat")
+@tags(["回"])
+operation BeatRun {
+    input := {
+        @required
+        @httpLabel
+        id: String
+
+        /// 組み終えて binary を流しているだけの cargo run か。
+        idle: Boolean
+
+        /// 呼ぶ側が host で読んだ 1 分の load。
+        load1: Double
+    }
+
+    output := {
+        /// 回が在り、終わっていない。
+        @required
+        known: Boolean
+
+        /// 回を止める（軽い割り当てが重なる間の load の線）。
+        @required
+        stop: Boolean
+
+        /// `stop` の時の、重なる相手の割り当て。
+        partner: Permit
+
+        @required
+        now: DateTime
+    }
+
+    errors: [
+        ValidationException
+    ]
+}
+
+/// 回の終わりを記す。
+///
+/// - 終わりは 1 度だけ記す。もう終わった回に送ると、何も替えずに `ended: false` と記録の回を返す。
+/// - ただし、止めきれなかった process が居なくなった時は、`stuck: false` で送り直すと、その印だけを外す。
+@http(method: "POST", uri: "/runs/{id}/end")
+@tags(["回"])
+operation EndRun {
+    input := {
+        @required
+        @httpLabel
+        id: String
+
+        /// 長さ（秒）。
+        @required
+        seconds: Double
+
+        /// 終了コード（signal で終わった時は無い）。
+        status: Integer
+
+        signal: String
+
+        /// 命令が止めた訳（長さの上限・load の線）。
+        stopped: String
+
+        /// 止めきれなかった process が、まだ居る。
+        stuck: Boolean
+
+        /// cargo run の、組んだ binary が起きるまでの秒。
+        built: Double
+
+        /// 呼ぶ者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        /// この呼びで終わりを記した。
+        @required
+        ended: Boolean
+
+        /// 記録の回（知らない `id` なら無い）。
+        run: Run
+
+        @required
+        now: DateTime
+    }
+
+    errors: [
+        ValidationException
+    ]
+}
+
+/// 流れている回（終わりの無い回と、止めきれなかった process が残る回）。始めた順。
+///
+/// 終わりの知らせの無い回は、始まりから `runningMaxMinutes`（覚えた線の値）を過ぎたら、流れていると読まない。
+@readonly
+@http(method: "GET", uri: "/runs")
+@tags(["回"])
+operation ListRuns {
+    input := {}
+
+    output := {
+        @required
+        runs: Runs
+
+        @required
+        now: DateTime
+    }
 }

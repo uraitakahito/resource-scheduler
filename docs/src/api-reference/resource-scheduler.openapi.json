@@ -438,6 +438,337 @@
         ]
       }
     },
+    "/runs": {
+      "get": {
+        "description": "流れている回（終わりの無い回と、止めきれなかった process が残る回）。始めた順。\n\n終わりの知らせの無い回は、始まりから `runningMaxMinutes`（覚えた線の値）を過ぎたら、流れていると読まない。",
+        "operationId": "ListRuns",
+        "responses": {
+          "200": {
+            "description": "ListRuns 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListRunsResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "回"
+        ]
+      },
+      "post": {
+        "description": "回を始めてよいかを判じ、よければ始まりを記す。判じと書き込みを、1 つの transaction でする。\n\n- 判じの順は、自分の割り当て・軽い割り当ての形と相手・割り当ての回数・ほかの同じ種の本数・30 分の回数・load。\n  割り当てが無ければ、短い物の線（30 分の回数・前の回の長さ・load）で判じる。\n- host でしか分からない事（load・ps の本数・作り物が無い初回か・軽い割り当ての形）は、呼ぶ側が読んで渡す。\n- 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。線の値の組も照らさない。\n- どの結果も 200 で返す。始めてよいかは `outcome` で見る。",
+        "operationId": "BeginRun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginRunRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "BeginRun 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeginRunResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LinesMismatch 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesMismatchResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "回"
+        ]
+      }
+    },
+    "/runs/{id}/beat": {
+      "post": {
+        "description": "流れている回の心拍。呼ぶ側は、回が流れている間、60 秒ごとに送る。\n\n- `load1` を添えると、軽い割り当てが重なる間に load が線（`lightStopLoad`）を越え、自分の割り当てが後から始まった時に、\n  `stop` を返す（呼ぶ側が回を止める）。線の値は、覚えた組を使う。\n- 知らない `id`・終わった回には `known: false` を返す。",
+        "operationId": "BeatRun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeatRunRequestContent"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "BeatRun 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeatRunResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "回"
+        ]
+      }
+    },
+    "/runs/{id}/end": {
+      "post": {
+        "description": "回の終わりを記す。\n\n- 終わりは 1 度だけ記す。もう終わった回に送ると、何も替えずに `ended: false` と記録の回を返す。\n- ただし、止めきれなかった process が居なくなった時は、`stuck: false` で送り直すと、その印だけを外す。",
+        "operationId": "EndRun",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndRunRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "EndRun 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndRunResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "回"
+        ]
+      }
+    },
     "/state": {
       "get": {
         "description": "host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。\n\n- 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。\n- `usable` が false の間、resource-scheduler は割り当てを自動で出さない。",
@@ -502,6 +833,259 @@
   },
   "components": {
     "schemas": {
+      "BeatRunRequestContent": {
+        "type": "object",
+        "properties": {
+          "idle": {
+            "type": "boolean",
+            "description": "組み終えて binary を流しているだけの cargo run か。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "呼ぶ側が host で読んだ 1 分の load。",
+            "format": "double"
+          }
+        }
+      },
+      "BeatRunResponseContent": {
+        "type": "object",
+        "properties": {
+          "known": {
+            "type": "boolean",
+            "description": "回が在り、終わっていない。"
+          },
+          "stop": {
+            "type": "boolean",
+            "description": "回を止める（軽い割り当てが重なる間の load の線）。"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/Permit"
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "known",
+          "now",
+          "stop"
+        ]
+      },
+      "BeginOutcome": {
+        "type": "string",
+        "description": "回を始めてよいかの結果。",
+        "enum": [
+          "go",
+          "no"
+        ]
+      },
+      "BeginRunRequestContent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "command": {
+            "type": "string",
+            "description": "命令の字（記録に残す）。"
+          },
+          "worktree": {
+            "type": "string",
+            "description": "worktree の字のままの path（長さの覚えの鍵）。"
+          },
+          "realWorktree": {
+            "type": "string",
+            "description": "worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。\n無ければ `worktree` と同じ。"
+          },
+          "repo": {
+            "type": "string",
+            "description": "repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。"
+          },
+          "dir": {
+            "type": "string",
+            "description": "worktree の中の folder。"
+          },
+          "shape": {
+            "type": "string",
+            "description": "命令の型。"
+          },
+          "print": {
+            "type": "string",
+            "description": "長さの覚えを分ける指紋（lock・toolchain など）。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "呼ぶ側が host で読んだ 1 分の load。",
+            "format": "double"
+          },
+          "fresh": {
+            "type": "boolean",
+            "description": "作り物が無い初回（長さを知らない回とみなす）。"
+          },
+          "carry": {
+            "type": "boolean",
+            "description": "同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。"
+          },
+          "lightProblem": {
+            "type": "string",
+            "description": "軽い割り当てで流せない形なら、その訳。"
+          },
+          "target": {
+            "type": "string",
+            "description": "軽い cargo の出力先。"
+          },
+          "render": {
+            "type": "boolean",
+            "description": "Blender の render。"
+          },
+          "processes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostProcess"
+            },
+            "description": "host の ps に見えた、ほかの同じ種の process（根）。"
+          },
+          "gone": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoneRun"
+            },
+            "description": "終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。\n止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。"
+          },
+          "pid": {
+            "type": "number"
+          },
+          "pidStarted": {
+            "type": "string"
+          },
+          "lines": {
+            "$ref": "#/components/schemas/Lines"
+          },
+          "by": {
+            "type": "string",
+            "description": "呼ぶ者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "command",
+          "dir",
+          "id",
+          "key",
+          "kind",
+          "lines",
+          "load1",
+          "print",
+          "project",
+          "shape",
+          "worktree"
+        ]
+      },
+      "BeginRunResponseContent": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/BeginOutcome"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "permit": {
+            "$ref": "#/components/schemas/Permit"
+          },
+          "refusal": {
+            "$ref": "#/components/schemas/Refusal"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "同じ `id` の送り直しで、前に記した回を返した。"
+          },
+          "now": {
+            "type": "string",
+            "description": "判じた時の今。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now",
+          "outcome",
+          "replayed"
+        ]
+      },
+      "EndRunRequestContent": {
+        "type": "object",
+        "properties": {
+          "seconds": {
+            "type": "number",
+            "description": "長さ（秒）。",
+            "format": "double"
+          },
+          "status": {
+            "type": "number",
+            "description": "終了コード（signal で終わった時は無い）。"
+          },
+          "signal": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "string",
+            "description": "命令が止めた訳（長さの上限・load の線）。"
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "止めきれなかった process が、まだ居る。"
+          },
+          "built": {
+            "type": "number",
+            "description": "cargo run の、組んだ binary が起きるまでの秒。",
+            "format": "double"
+          },
+          "by": {
+            "type": "string",
+            "description": "呼ぶ者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "seconds"
+        ]
+      },
+      "EndRunResponseContent": {
+        "type": "object",
+        "properties": {
+          "ended": {
+            "type": "boolean",
+            "description": "この呼びで終わりを記した。"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ended",
+          "now"
+        ]
+      },
       "ForbiddenResponseContent": {
         "type": "object",
         "description": "受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。",
@@ -607,6 +1191,42 @@
           "processes",
           "sources",
           "usable"
+        ]
+      },
+      "GoneRun": {
+        "type": "object",
+        "description": "終わりの知らせが無いまま、process が居ないと host が確かめた回。",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "回の id。"
+          },
+          "pid": {
+            "type": "number",
+            "description": "host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。\n記録の `pid`・`pidStarted` と合う回だけを片付ける。"
+          },
+          "pidStarted": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "HostProcess": {
+        "type": "object",
+        "description": "host の ps に見えた、ほかの同じ種の process（根）。",
+        "properties": {
+          "pid": {
+            "type": "number"
+          },
+          "run": {
+            "type": "string",
+            "description": "記録の流れている回の子孫なら、その回の id。"
+          }
+        },
+        "required": [
+          "pid"
         ]
       },
       "InternalErrorResponseContent": {
@@ -746,6 +1366,26 @@
         "required": [
           "now",
           "permits"
+        ]
+      },
+      "ListRunsResponseContent": {
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now",
+          "runs"
         ]
       },
       "NamedCores": {
@@ -987,6 +1627,111 @@
           "lines"
         ]
       },
+      "Refusal": {
+        "type": "object",
+        "description": "回を始めない訳。どの欄が入るかは `reason` で決まる。",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/RefusalCode"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/RefusalReason"
+          },
+          "wait": {
+            "type": "boolean",
+            "description": "呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。いつまで待つかは、呼ぶ側が決める。"
+          },
+          "offKind": {
+            "$ref": "#/components/schemas/Permit"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "clash": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "sameWorktree": {
+            "type": "boolean",
+            "description": "`clash` と同じなのが worktree か（偽なら出力先）。"
+          },
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "busyRuns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          },
+          "busyPids": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "window": {
+            "type": "number"
+          },
+          "next": {
+            "type": "string",
+            "description": "次に流せる時刻。",
+            "format": "date-time"
+          },
+          "inPermit": {
+            "type": "boolean",
+            "description": "`next` が割り当ての内か。"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/Permit"
+          },
+          "until": {
+            "type": "string",
+            "description": "重なりが終わる時刻。",
+            "format": "date-time"
+          },
+          "short": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShortWhy"
+            }
+          },
+          "shortCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "code",
+          "reason",
+          "wait"
+        ]
+      },
+      "RefusalCode": {
+        "type": "string",
+        "description": "断りの重さ。",
+        "enum": [
+          "busy",
+          "spent",
+          "noPermit"
+        ]
+      },
+      "RefusalReason": {
+        "type": "string",
+        "description": "断りの訳。",
+        "enum": [
+          "lightShape",
+          "lightClash",
+          "runsSpent",
+          "busyKind",
+          "per30Spent",
+          "lightLoad",
+          "loadLimit",
+          "lightPair",
+          "notShort"
+        ]
+      },
       "RemoveHow": {
         "type": "string",
         "description": "割り当ての消し方。",
@@ -1041,6 +1786,172 @@
         "required": [
           "others",
           "removed"
+        ]
+      },
+      "Run": {
+        "type": "object",
+        "description": "回（CPU 負荷の高い命令 1 度の流し）。",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "呼ぶ側が付けた回の id。"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "種の字（`cargo`・`vitest` など）。"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RunMode"
+          },
+          "at": {
+            "type": "string",
+            "description": "始めた時刻。",
+            "format": "date-time"
+          },
+          "permit": {
+            "type": "number",
+            "description": "割り当ての内の回なら、その割り当ての番号。"
+          },
+          "light": {
+            "type": "boolean",
+            "description": "軽い割り当ての内の回。"
+          },
+          "worktree": {
+            "type": "string"
+          },
+          "realWorktree": {
+            "type": "string",
+            "description": "worktree の実の path（symlink を解いた物）。"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "dir": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string"
+          },
+          "print": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string",
+            "description": "軽い cargo の出力先。"
+          },
+          "command": {
+            "type": "string"
+          },
+          "load1": {
+            "type": "number",
+            "description": "流す前に host で読んだ 1 分の load。",
+            "format": "double"
+          },
+          "pid": {
+            "type": "number",
+            "description": "host の process の pid と、その始まった時刻の字（生きているかを host が確かめるための控え）。"
+          },
+          "pidStarted": {
+            "type": "string"
+          },
+          "idle": {
+            "type": "boolean",
+            "description": "組み終えて binary を流しているだけの cargo run。"
+          },
+          "beat": {
+            "type": "string",
+            "description": "いちばん新しい心拍。",
+            "format": "date-time"
+          },
+          "ended": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          },
+          "endedHow": {
+            "$ref": "#/components/schemas/RunEndedHow"
+          },
+          "seconds": {
+            "type": "number",
+            "description": "長さ（秒）。",
+            "format": "double"
+          },
+          "status": {
+            "type": "number",
+            "description": "終了コード。"
+          },
+          "signal": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "string",
+            "description": "命令が止めた訳。"
+          },
+          "stuck": {
+            "type": "boolean",
+            "description": "止めきれなかった process が、まだ居る（居る間は、流れている回に数える）。"
+          },
+          "built": {
+            "type": "number",
+            "description": "cargo run の、組んだ binary が起きるまでの秒。",
+            "format": "double"
+          }
+        },
+        "required": [
+          "at",
+          "command",
+          "dir",
+          "id",
+          "idle",
+          "key",
+          "kind",
+          "light",
+          "load1",
+          "mode",
+          "print",
+          "project",
+          "realWorktree",
+          "shape",
+          "stuck",
+          "worktree"
+        ]
+      },
+      "RunEndedHow": {
+        "type": "string",
+        "description": "回の終わり方。",
+        "enum": [
+          "end",
+          "gone"
+        ]
+      },
+      "RunMode": {
+        "type": "string",
+        "description": "回の流し方。",
+        "enum": [
+          "permit",
+          "short",
+          "raw",
+          "push"
+        ]
+      },
+      "ShortWhy": {
+        "type": "string",
+        "description": "短い物として流せない訳。",
+        "enum": [
+          "count",
+          "long",
+          "unknown",
+          "load",
+          "render"
         ]
       },
       "Source": {
@@ -1142,6 +2053,10 @@
     {
       "name": "割り当て",
       "description": "CPU の割り当てを置く・読む・消す。"
+    },
+    {
+      "name": "回",
+      "description": "回（命令 1 度の流し）を始めてよいかの判じと、心拍・終わり。"
     }
   ]
 }

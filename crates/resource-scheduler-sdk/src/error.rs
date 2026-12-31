@@ -622,6 +622,386 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::RemovePer
     }
 }
 
+/// Error type for the `BeginRun` operation.
+/// Each variant represents an error that can occur for the `BeginRun` operation.
+#[derive(::std::fmt::Debug)]
+pub enum BeginRunError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    LinesMismatch(crate::error::LinesMismatch),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for BeginRunError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            BeginRunError::ValidationException(_inner) => _inner.fmt(f),
+            BeginRunError::LinesMismatch(_inner) => _inner.fmt(f),
+            BeginRunError::Forbidden(_inner) => _inner.fmt(f),
+            BeginRunError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            BeginRunError::InternalError(_inner) => _inner.fmt(f),
+            BeginRunError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl BeginRunError {
+    /// Returns `true` if the error kind is `BeginRunError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, BeginRunError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `BeginRunError::LinesMismatch`.
+    pub fn is_lines_mismatch(&self) -> bool {
+        matches!(&self, BeginRunError::LinesMismatch(_))
+    }
+    /// Returns `true` if the error kind is `BeginRunError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, BeginRunError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `BeginRunError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, BeginRunError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `BeginRunError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, BeginRunError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `BeginRunError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, BeginRunError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            BeginRunError::ValidationException(_inner) => _inner.name(),
+            BeginRunError::LinesMismatch(_inner) => _inner.name(),
+            BeginRunError::Forbidden(_inner) => _inner.name(),
+            BeginRunError::PayloadTooLarge(_inner) => _inner.name(),
+            BeginRunError::InternalError(_inner) => _inner.name(),
+            BeginRunError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for BeginRunError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            BeginRunError::ValidationException(_inner) => Some(_inner),
+            BeginRunError::LinesMismatch(_inner) => Some(_inner),
+            BeginRunError::Forbidden(_inner) => Some(_inner),
+            BeginRunError::PayloadTooLarge(_inner) => Some(_inner),
+            BeginRunError::InternalError(_inner) => Some(_inner),
+            BeginRunError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::BeginRunError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::BeginRunError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::LinesMismatch> for crate::error::BeginRunError {
+    fn from(variant: crate::error::LinesMismatch) -> crate::error::BeginRunError {
+        Self::LinesMismatch(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::BeginRunError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::BeginRunError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::BeginRunError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::BeginRunError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::BeginRunError {
+    fn from(variant: crate::error::InternalError) -> crate::error::BeginRunError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeginRunError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::BeginRunError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `BeatRun` operation.
+/// Each variant represents an error that can occur for the `BeatRun` operation.
+#[derive(::std::fmt::Debug)]
+pub enum BeatRunError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for BeatRunError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            BeatRunError::ValidationException(_inner) => _inner.fmt(f),
+            BeatRunError::Forbidden(_inner) => _inner.fmt(f),
+            BeatRunError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            BeatRunError::InternalError(_inner) => _inner.fmt(f),
+            BeatRunError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl BeatRunError {
+    /// Returns `true` if the error kind is `BeatRunError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, BeatRunError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `BeatRunError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, BeatRunError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `BeatRunError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, BeatRunError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `BeatRunError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, BeatRunError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `BeatRunError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, BeatRunError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            BeatRunError::ValidationException(_inner) => _inner.name(),
+            BeatRunError::Forbidden(_inner) => _inner.name(),
+            BeatRunError::PayloadTooLarge(_inner) => _inner.name(),
+            BeatRunError::InternalError(_inner) => _inner.name(),
+            BeatRunError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for BeatRunError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            BeatRunError::ValidationException(_inner) => Some(_inner),
+            BeatRunError::Forbidden(_inner) => Some(_inner),
+            BeatRunError::PayloadTooLarge(_inner) => Some(_inner),
+            BeatRunError::InternalError(_inner) => Some(_inner),
+            BeatRunError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::BeatRunError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::BeatRunError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::BeatRunError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::BeatRunError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::BeatRunError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::BeatRunError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::BeatRunError {
+    fn from(variant: crate::error::InternalError) -> crate::error::BeatRunError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeatRunError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::BeatRunError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `EndRun` operation.
+/// Each variant represents an error that can occur for the `EndRun` operation.
+#[derive(::std::fmt::Debug)]
+pub enum EndRunError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for EndRunError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            EndRunError::ValidationException(_inner) => _inner.fmt(f),
+            EndRunError::Forbidden(_inner) => _inner.fmt(f),
+            EndRunError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            EndRunError::InternalError(_inner) => _inner.fmt(f),
+            EndRunError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl EndRunError {
+    /// Returns `true` if the error kind is `EndRunError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, EndRunError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `EndRunError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, EndRunError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `EndRunError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, EndRunError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `EndRunError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, EndRunError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `EndRunError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, EndRunError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            EndRunError::ValidationException(_inner) => _inner.name(),
+            EndRunError::Forbidden(_inner) => _inner.name(),
+            EndRunError::PayloadTooLarge(_inner) => _inner.name(),
+            EndRunError::InternalError(_inner) => _inner.name(),
+            EndRunError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for EndRunError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            EndRunError::ValidationException(_inner) => Some(_inner),
+            EndRunError::Forbidden(_inner) => Some(_inner),
+            EndRunError::PayloadTooLarge(_inner) => Some(_inner),
+            EndRunError::InternalError(_inner) => Some(_inner),
+            EndRunError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::EndRunError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::EndRunError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::EndRunError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::EndRunError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::EndRunError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::EndRunError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::EndRunError {
+    fn from(variant: crate::error::InternalError) -> crate::error::EndRunError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::EndRunError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::EndRunError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `ListRuns` operation.
+/// Each variant represents an error that can occur for the `ListRuns` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ListRunsError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ListRunsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ListRunsError::Forbidden(_inner) => _inner.fmt(f),
+            ListRunsError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ListRunsError::InternalError(_inner) => _inner.fmt(f),
+            ListRunsError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ListRunsError {
+    /// Returns `true` if the error kind is `ListRunsError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ListRunsError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ListRunsError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ListRunsError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ListRunsError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ListRunsError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ListRunsError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ListRunsError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ListRunsError::Forbidden(_inner) => _inner.name(),
+            ListRunsError::PayloadTooLarge(_inner) => _inner.name(),
+            ListRunsError::InternalError(_inner) => _inner.name(),
+            ListRunsError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ListRunsError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ListRunsError::Forbidden(_inner) => Some(_inner),
+            ListRunsError::PayloadTooLarge(_inner) => Some(_inner),
+            ListRunsError::InternalError(_inner) => Some(_inner),
+            ListRunsError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ListRunsError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ListRunsError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ListRunsError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ListRunsError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ListRunsError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ListRunsError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListRunsError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ListRunsError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,

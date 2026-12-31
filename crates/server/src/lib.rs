@@ -11,6 +11,7 @@ mod guard;
 mod lines;
 pub mod metrics;
 mod permits;
+mod runs;
 mod state;
 
 use std::sync::Arc;
@@ -63,6 +64,10 @@ pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router
         .place_permit(with_db_write!(permits::place_permit))
         .list_permits(with_db!(permits::list_permits))
         .remove_permit(with_db_write!(permits::remove_permit))
+        .begin_run(with_db_write!(runs::begin_run))
+        .beat_run(with_db_write!(runs::beat_run))
+        .end_run(with_db_write!(runs::end_run))
+        .list_runs(with_db!(runs::list_runs))
         .build()
         .expect("どの操作にも handler がある");
     Router::new()

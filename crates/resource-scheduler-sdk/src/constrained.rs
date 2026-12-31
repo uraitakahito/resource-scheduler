@@ -14,6 +14,35 @@ pub(crate) mod kinds_constrained {
         }
     }
 }
+pub(crate) mod host_processes_constrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct HostProcessesConstrained(pub(crate) std::vec::Vec<crate::model::HostProcess>);
+
+    impl crate::constrained::Constrained for HostProcessesConstrained {
+        type Unconstrained =
+            crate::unconstrained::host_processes_unconstrained::HostProcessesUnconstrained;
+    }
+    impl ::std::convert::From<HostProcessesConstrained> for ::std::vec::Vec<crate::model::HostProcess> {
+        fn from(v: HostProcessesConstrained) -> Self {
+            v.0
+        }
+    }
+}
+pub(crate) mod gone_runs_constrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct GoneRunsConstrained(pub(crate) std::vec::Vec<crate::model::GoneRun>);
+
+    impl crate::constrained::Constrained for GoneRunsConstrained {
+        type Unconstrained = crate::unconstrained::gone_runs_unconstrained::GoneRunsUnconstrained;
+    }
+    impl ::std::convert::From<GoneRunsConstrained> for ::std::vec::Vec<crate::model::GoneRun> {
+        fn from(v: GoneRunsConstrained) -> Self {
+            v.0
+        }
+    }
+}
 
 /*
  * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
