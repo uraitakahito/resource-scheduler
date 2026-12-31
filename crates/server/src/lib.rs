@@ -92,6 +92,7 @@ pub fn app_with(
         .list_permits(with_db!(permits::list_permits))
         .remove_permit(with_db_write!(permits::remove_permit))
         .begin_run(with_db_write!(runs::begin_run))
+        .begin_shot(with_db_write!(runs::begin_shot))
         .beat_run(with_db_write!(runs::beat_run))
         .end_run(with_db_write!(runs::end_run))
         .list_runs(with_db!(runs::list_runs))

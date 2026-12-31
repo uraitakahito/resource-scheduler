@@ -8,14 +8,21 @@ use aws_smithy_types::DateTime;
 use resource_scheduler_core::lines::Lines;
 use resource_scheduler_core::patrol::beat_lost;
 use resource_scheduler_core::run::{
-    Begin, Code, Ended, Mode, Past, Proc, ShortWhy, Verdict, Why, decide, light_stop,
+    Begin, Code, Ended, Mode, Past, Proc, SHOT, ShortWhy, Shot, Verdict, Why, decide, decide_shot,
+    light_stop, own_permit,
 };
-use resource_scheduler_sdk::error::{BeatRunError, BeginRunError, EndRunError, ListRunsError};
-use resource_scheduler_sdk::input::{BeatRunInput, BeginRunInput, EndRunInput, ListRunsInput};
+use resource_scheduler_sdk::error::{
+    BeatRunError, BeginRunError, BeginShotError, EndRunError, ListRunsError,
+};
+use resource_scheduler_sdk::input::{
+    BeatRunInput, BeginRunInput, BeginShotInput, EndRunInput, ListRunsInput,
+};
 use resource_scheduler_sdk::model::{
     self, BeginOutcome, RefusalCode, RefusalReason, RunEndedHow, RunMode,
 };
-use resource_scheduler_sdk::output::{BeatRunOutput, BeginRunOutput, EndRunOutput, ListRunsOutput};
+use resource_scheduler_sdk::output::{
+    BeatRunOutput, BeginRunOutput, BeginShotOutput, EndRunOutput, ListRunsOutput,
+};
 use sqlx::{Row, Sqlite, SqliteConnection};
 
 use crate::db::{self, Db};
@@ -528,7 +535,7 @@ fn refusal(
 async fn for_judging(
     tx: &mut sqlx::Transaction<'static, Sqlite>,
     now_ms: i64,
-    begin: &Begin,
+    asked: &Asked,
     lines: &Lines,
     operation: &str,
 ) -> Result<Vec<Stored>, Failure> {
@@ -545,83 +552,124 @@ async fn for_judging(
     .bind(now_ms - i64::from(lines.running_max_minutes) * 60_000)
     .bind(now_ms - window)
     .bind(now_ms / 1000)
-    .bind(&begin.dir)
-    .bind(&begin.shape)
-    .bind(&begin.print)
+    .bind(&asked.dir)
+    .bind(&asked.shape)
+    .bind(&asked.print)
     .fetch_all(&mut **tx)
     .await
     .map_err(|e| Failure::db(operation, e))?;
     read_all(&rows, operation)
 }
 
-pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutput, BeginRunError> {
-    const OP: &str = "BeginRun";
-    let lines = lines::from_model(&input.lines)?;
-    let by = one_line("by", &input.by)?;
-    let id = run_id(&input.id)?;
-    let project = one_line("project", &input.project)?;
-    let role = input
-        .role
-        .as_deref()
-        .map(|role| one_line("role", role))
-        .transpose()?;
-    let command = line("command", &input.command, false)?;
-    let processes = input.processes.unwrap_or_default();
-    let gone = input.gone.unwrap_or_default();
+/// 始めたい回の、記す中身（判じに使わない欄も）。
+struct Asked {
+    id: String,
+    key: String,
+    project: String,
+    role: Option<String>,
+    /// 種の字（撮りは `shot`）。
+    kind: String,
+    command: String,
+    worktree: String,
+    real_worktree: String,
+    repo: Option<String>,
+    dir: String,
+    shape: String,
+    print: String,
+    target: Option<String>,
+    load1: f64,
+    pid: Option<i64>,
+    pid_started: Option<String>,
+    gone: Vec<model::GoneRun>,
+}
+
+/// 判じる物: 手で流す命令の回か、撮りか。
+enum Judged {
+    Run(Begin),
+    Shot(Shot),
+}
+
+/// 始めてよいかの答え（`BeginRun`・`BeginShot` の出力の中身）。
+struct Begun {
+    outcome: BeginOutcome,
+    run: Option<model::Run>,
+    permit: Option<model::Permit>,
+    refusal: Option<model::Refusal>,
+    replayed: bool,
+    now: DateTime,
+}
+
+/// 入力の、どちらの操作にも在る欄を読む。
+#[allow(clippy::too_many_arguments)]
+fn common(
+    id: &str,
+    key: &str,
+    project: &str,
+    role: Option<&str>,
+    command: &str,
+    worktree: &str,
+    load1: f64,
+    pid: Option<i64>,
+    pid_started: Option<&str>,
+    gone: Option<Vec<model::GoneRun>>,
+) -> Result<Asked, Failure> {
+    let gone = gone.unwrap_or_default();
     for lost in &gone {
         run_id(&lost.id)?;
     }
-    if processes.len() > LIST_MAX || gone.len() > LIST_MAX {
-        return Err(Failure::invalid(format!("processes・gone は {LIST_MAX} 個まで")).into());
+    if gone.len() > LIST_MAX {
+        return Err(Failure::invalid(format!(
+            "processes・gone は {LIST_MAX} 個まで"
+        )));
     }
-    let worktree = line("worktree", &input.worktree, false)?;
-    let begin = Begin {
-        key: one_line("key", &input.key)?,
-        kind: kind_core(&input.kind),
-        real_worktree: match input.real_worktree.as_deref() {
-            Some(real) => line("realWorktree", real, false)?,
-            None => worktree.clone(),
-        },
+    let worktree = line("worktree", worktree, false)?;
+    Ok(Asked {
+        id: run_id(id)?,
+        key: one_line("key", key)?,
+        project: one_line("project", project)?,
+        role: role.map(|role| one_line("role", role)).transpose()?,
+        kind: String::new(),
+        command: line("command", command, false)?,
+        real_worktree: worktree.clone(),
         worktree,
-        repo: optional("repo", input.repo.as_deref())?,
-        dir: line("dir", &input.dir, false)?,
-        shape: line("shape", &input.shape, false)?,
-        print: line("print", &input.print, true)?,
-        load1: amount("load1", input.load1)?,
-        fresh: input.fresh.unwrap_or(false),
-        carry: input.carry.unwrap_or(false),
-        light_problem: optional("lightProblem", input.light_problem.as_deref())?,
-        target: optional("target", input.target.as_deref())?,
-        render: input.render.unwrap_or(false),
-        processes: processes
-            .into_iter()
-            .map(|process| Proc {
-                pid: process.pid,
-                run: process.run,
-            })
-            .collect(),
-    };
-    let pid_started = input
-        .pid_started
-        .as_deref()
-        .map(|text| one_line("pidStarted", text))
-        .transpose()?;
+        repo: None,
+        dir: ".".to_owned(),
+        shape: String::new(),
+        print: String::new(),
+        target: None,
+        load1: amount("load1", load1)?,
+        pid,
+        pid_started: pid_started
+            .map(|text| one_line("pidStarted", text))
+            .transpose()?,
+        gone,
+    })
+}
 
-    let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
-    mode::ensure_service(&mut tx, OP).await?;
+/// 回を始めてよいかを判じ、よければ始まりを記す（`BeginRun`・`BeginShot` の中身）。
+async fn begin(
+    db: &Db,
+    op: &'static str,
+    lines: &Lines,
+    by: &str,
+    asked: Asked,
+    judged: &Judged,
+) -> Result<Begun, Failure> {
+    let mut tx = db.write().begin().await.map_err(|e| Failure::db(op, e))?;
+    mode::ensure_service(&mut tx, op).await?;
     // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で判じない）。
     let now_ms = db::now_millis();
     let now = DateTime::from_millis(now_ms);
-    let held = permits::live(&mut *tx, now_ms / 1000, OP).await?;
+    let held = permits::live(&mut *tx, now_ms / 1000, op).await?;
 
     // 同じ id の送り直しは、前に記した回を返す（2 度は数えない）。線の値の照らしより先に見る
     // （記した後に覚えた組が替わっても、送り直しは前の回を受け取れる）。
-    if let Some(stored) = find(&mut *tx, &id, OP).await? {
-        if stored.key != begin.key {
-            return Err(Failure::invalid("id は、ほかの Key の回で使われている").into());
+    if let Some(stored) = find(&mut *tx, &asked.id, op).await? {
+        if stored.key != asked.key {
+            return Err(Failure::invalid("id は、ほかの Key の回で使われている"));
         }
-        tx.commit().await.map_err(|e| Failure::db(OP, e))?;
-        return Ok(BeginRunOutput {
+        tx.commit().await.map_err(|e| Failure::db(op, e))?;
+        return Ok(Begun {
             outcome: BeginOutcome::Go,
             permit: held
                 .iter()
@@ -634,25 +682,25 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         });
     }
 
-    lines::agree(&mut tx, &lines, &by, OP).await?;
+    lines::agree(&mut tx, lines, by, op).await?;
 
     // host が「居ない」と確かめた回を、判じの前に片付ける: 終わりの無い回は終わった回にし、
     // 止めきれなかった process の印が残る回は、その印を外す。記録の pid・その始まった時刻が、
     // host の見た物と合う回だけ（古い一覧や pid の使い回しで、別の回を閉じない）。
-    for lost in &gone {
+    for lost in &asked.gone {
         sqlx::query(
             "update runs set ended_ms = ?, ended_how = 'gone', ended_by = ?
              where id = ? and ended_ms is null
                and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
         )
         .bind(now_ms)
-        .bind(&by)
+        .bind(by)
         .bind(&lost.id)
         .bind(lost.pid)
         .bind(&lost.pid_started)
         .execute(&mut *tx)
         .await
-        .map_err(|e| Failure::db(OP, e))?;
+        .map_err(|e| Failure::db(op, e))?;
         sqlx::query(
             "update runs set stuck = 0
              where id = ? and stuck = 1 and ended_how = 'end'
@@ -663,27 +711,36 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         .bind(&lost.pid_started)
         .execute(&mut *tx)
         .await
-        .map_err(|e| Failure::db(OP, e))?;
+        .map_err(|e| Failure::db(op, e))?;
     }
 
-    notices::sweep(&mut tx, now_ms, &lines, OP).await?;
+    notices::sweep(&mut tx, now_ms, lines, op).await?;
     // 判じには、空けていない割り当て（いつまでを過ぎても、流れている回が在る物も）を渡す。
-    let held = permits::holding(&mut tx, now_ms, Some(&lines), OP).await?;
+    let held = permits::holding(&mut tx, now_ms, Some(lines), op).await?;
     let slots: Vec<_> = held.iter().map(permits::Stored::held).collect();
-    let runs = for_judging(&mut tx, now_ms, &begin, &lines, OP).await?;
+    let runs = for_judging(&mut tx, now_ms, &asked, lines, op).await?;
     let past: Vec<Past> = runs.iter().map(Stored::past).collect();
-    let output = match decide(now_ms, &slots, &past, &begin, &lines) {
+    let verdict = match judged {
+        Judged::Run(begin) => decide(now_ms, &slots, &past, begin, lines),
+        Judged::Shot(shot) => decide_shot(now_ms, &slots, &past, shot, lines),
+    };
+    let model_of = |id: Option<i64>| {
+        held.iter()
+            .find(|stored| Some(stored.id) == id)
+            .map(permits::Stored::model)
+    };
+    let output = match verdict {
         Verdict::Go {
             mode,
             permit,
             light,
         } => {
             let stored = Stored {
-                id,
-                key: begin.key.clone(),
-                project,
-                role,
-                kind: begin.kind.as_str().to_owned(),
+                id: asked.id,
+                key: asked.key,
+                project: asked.project,
+                role: asked.role,
+                kind: asked.kind,
                 mode,
                 at_ms: now_ms,
                 permit_id: permit,
@@ -692,17 +749,17 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
                     .find(|stored| Some(stored.id) == permit)
                     .map(permits::Stored::starts),
                 light,
-                worktree: begin.worktree.clone(),
-                real_worktree: begin.real_worktree.clone(),
-                repo: begin.repo.clone(),
-                dir: begin.dir.clone(),
-                shape: begin.shape.clone(),
-                print: begin.print.clone(),
-                target: begin.target.clone(),
-                command,
-                load1: begin.load1,
-                pid: input.pid,
-                pid_started,
+                worktree: asked.worktree,
+                real_worktree: asked.real_worktree,
+                repo: asked.repo,
+                dir: asked.dir,
+                shape: asked.shape,
+                print: asked.print,
+                target: asked.target,
+                command: asked.command,
+                load1: asked.load1,
+                pid: asked.pid,
+                pid_started: asked.pid_started,
                 idle: false,
                 beat_ms: None,
                 unknown_ms: None,
@@ -742,10 +799,10 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
             .bind(stored.pid)
             .bind(&stored.pid_started)
             .bind(db::now())
-            .bind(&by)
+            .bind(by)
             .execute(&mut *tx)
             .await
-            .map_err(|e| Failure::db(OP, e))?;
+            .map_err(|e| Failure::db(op, e))?;
             tracing::info!(
                 id = stored.id,
                 key = stored.key,
@@ -755,12 +812,9 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
                 by,
                 "回を始めた"
             );
-            BeginRunOutput {
+            Begun {
                 outcome: BeginOutcome::Go,
-                permit: held
-                    .iter()
-                    .find(|stored| Some(stored.id) == permit)
-                    .map(permits::Stored::model),
+                permit: model_of(permit),
                 run: Some(stored.model()),
                 refusal: None,
                 replayed: false,
@@ -772,18 +826,127 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
             why,
             wait,
             off_kind,
-        } => BeginRunOutput {
-            outcome: BeginOutcome::No,
-            run: None,
-            permit: None,
-            refusal: Some(refusal(code, why, wait, off_kind, &held, &runs)),
-            replayed: false,
-            now,
-        },
+        } => {
+            // 断りの字に要るので、判じに使った自分の割り当ても返す（芯と同じ引き方）。
+            let kind = match judged {
+                Judged::Run(begin) => Some(begin.kind),
+                Judged::Shot(_) => None,
+            };
+            let own = own_permit(now_ms, &slots, &asked.key, kind)
+                .0
+                .map(|slot| slot.id);
+            Begun {
+                outcome: BeginOutcome::No,
+                run: None,
+                permit: model_of(own),
+                refusal: Some(refusal(code, why, wait, off_kind, &held, &runs)),
+                replayed: false,
+                now,
+            }
+        }
     };
     // 始めなかった時も commit する（線の値の組の覚え・居ないと確かめた回の終わり・控えた知らせを残すため）。
-    tx.commit().await.map_err(|e| Failure::db(OP, e))?;
+    tx.commit().await.map_err(|e| Failure::db(op, e))?;
     Ok(output)
+}
+
+pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutput, BeginRunError> {
+    let lines = lines::from_model(&input.lines)?;
+    let by = one_line("by", &input.by)?;
+    let processes = input.processes.unwrap_or_default();
+    if processes.len() > LIST_MAX {
+        return Err(Failure::invalid(format!("processes・gone は {LIST_MAX} 個まで")).into());
+    }
+    let mut asked = common(
+        &input.id,
+        &input.key,
+        &input.project,
+        input.role.as_deref(),
+        &input.command,
+        &input.worktree,
+        input.load1,
+        input.pid,
+        input.pid_started.as_deref(),
+        input.gone,
+    )?;
+    let kind = kind_core(&input.kind);
+    asked.kind = kind.as_str().to_owned();
+    if let Some(real) = input.real_worktree.as_deref() {
+        asked.real_worktree = line("realWorktree", real, false)?;
+    }
+    asked.repo = optional("repo", input.repo.as_deref())?;
+    asked.dir = line("dir", &input.dir, false)?;
+    asked.shape = line("shape", &input.shape, false)?;
+    asked.print = line("print", &input.print, true)?;
+    asked.target = optional("target", input.target.as_deref())?;
+    let judged = Judged::Run(Begin {
+        key: asked.key.clone(),
+        kind,
+        worktree: asked.worktree.clone(),
+        real_worktree: asked.real_worktree.clone(),
+        repo: asked.repo.clone(),
+        dir: asked.dir.clone(),
+        shape: asked.shape.clone(),
+        print: asked.print.clone(),
+        load1: asked.load1,
+        fresh: input.fresh.unwrap_or(false),
+        carry: input.carry.unwrap_or(false),
+        light_problem: optional("lightProblem", input.light_problem.as_deref())?,
+        target: asked.target.clone(),
+        render: input.render.unwrap_or(false),
+        processes: processes
+            .into_iter()
+            .map(|process| Proc {
+                pid: process.pid,
+                run: process.run,
+            })
+            .collect(),
+    });
+    let begun = begin(&db, "BeginRun", &lines, &by, asked, &judged).await?;
+    Ok(BeginRunOutput {
+        outcome: begun.outcome,
+        run: begun.run,
+        permit: begun.permit,
+        refusal: begun.refusal,
+        replayed: begun.replayed,
+        now: begun.now,
+    })
+}
+
+pub async fn begin_shot(
+    db: Arc<Db>,
+    input: BeginShotInput,
+) -> Result<BeginShotOutput, BeginShotError> {
+    let lines = lines::from_model(&input.lines)?;
+    let by = one_line("by", &input.by)?;
+    let mut asked = common(
+        &input.id,
+        &input.key,
+        &input.project,
+        input.role.as_deref(),
+        &input.command,
+        &input.worktree,
+        input.load1,
+        input.pid,
+        input.pid_started.as_deref(),
+        input.gone,
+    )?;
+    SHOT.clone_into(&mut asked.kind);
+    asked.shape = line("shape", &input.shape, false)?;
+    let judged = Judged::Shot(Shot {
+        key: asked.key.clone(),
+        load1: asked.load1,
+        light_problem: optional("lightProblem", input.light_problem.as_deref())?,
+    });
+    let begun = begin(&db, "BeginShot", &lines, &by, asked, &judged).await?;
+    Ok(BeginShotOutput {
+        outcome: begun.outcome,
+        run: begun.run,
+        permit: begun.permit,
+        refusal: begun.refusal,
+        replayed: begun.replayed,
+        now: begun.now,
+    })
 }
 
 pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput, BeatRunError> {
@@ -857,13 +1020,18 @@ pub async fn end_run(db: Arc<Db>, input: EndRunInput) -> Result<EndRunOutput, En
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
     mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
+    // 終わった時刻: 呼ぶ側が添えた時刻（遅れて届いた終わり）。今より後なら今、回の始まりより前なら始まりにする。
+    let ended_ms = input
+        .ended
+        .and_then(|at| at.to_millis().ok())
+        .map_or(now_ms, |at| at.min(now_ms));
     let row = sqlx::query(concat!(
-        "update runs set ended_ms = ?, ended_how = 'end', seconds = ?, status = ?, signal = ?,
-           stopped = ?, stuck = ?, built = ?, ended_by = ?
+        "update runs set ended_ms = max(?, at_ms), ended_how = 'end', seconds = ?, status = ?,
+           signal = ?, stopped = ?, stuck = ?, built = ?, ended_by = ?
          where id = ? and ended_ms is null returning ",
         columns!()
     ))
-    .bind(now_ms)
+    .bind(ended_ms)
     .bind(seconds)
     .bind(input.status)
     .bind(&signal)

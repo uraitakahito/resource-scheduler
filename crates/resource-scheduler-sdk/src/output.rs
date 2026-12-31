@@ -273,7 +273,7 @@ pub struct BeginRunOutput {
     pub outcome: crate::model::BeginOutcome,
     /// 記した回（`go` の時）。
     pub run: ::std::option::Option<crate::model::Run>,
-    /// 回が使う自分の割り当て（割り当ての内の時）。
+    /// 回が使う自分の割り当て（割り当ての内の時）。始めない時も、判じに使った自分の割り当てが在れば入る （種の合わない割り当ては、`refusal` の `offKind`）。
     pub permit: ::std::option::Option<crate::model::Permit>,
     /// 始めない訳（`no` の時）。
     pub refusal: ::std::option::Option<crate::model::Refusal>,
@@ -291,7 +291,7 @@ impl BeginRunOutput {
     pub fn run(&self) -> ::std::option::Option<&crate::model::Run> {
         self.run.as_ref()
     }
-    /// 回が使う自分の割り当て（割り当ての内の時）。
+    /// 回が使う自分の割り当て（割り当ての内の時）。始めない時も、判じに使った自分の割り当てが在れば入る （種の合わない割り当ては、`refusal` の `offKind`）。
     pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
         self.permit.as_ref()
     }
@@ -312,6 +312,55 @@ impl BeginRunOutput {
     /// Creates a new builder-style object to manufacture [`BeginRunOutput`](crate::output::BeginRunOutput).
     pub fn builder() -> crate::output::begin_run_output::Builder {
         crate::output::begin_run_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct BeginShotOutput {
+    /// 回を始めてよいかの結果。
+    pub outcome: crate::model::BeginOutcome,
+    /// 記した回（`go` の時）。
+    pub run: ::std::option::Option<crate::model::Run>,
+    /// 撮りが使う自分の割り当て（割り当ての内の時）。始めない時も、判じに使った自分の割り当てが在れば入る。
+    pub permit: ::std::option::Option<crate::model::Permit>,
+    /// 始めない訳（`no` の時）。
+    pub refusal: ::std::option::Option<crate::model::Refusal>,
+    /// 同じ `id` の送り直しで、前に記した回を返した。
+    pub replayed: bool,
+    /// 判じた時の今。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl BeginShotOutput {
+    /// 回を始めてよいかの結果。
+    pub fn outcome(&self) -> &crate::model::BeginOutcome {
+        &self.outcome
+    }
+    /// 記した回（`go` の時）。
+    pub fn run(&self) -> ::std::option::Option<&crate::model::Run> {
+        self.run.as_ref()
+    }
+    /// 撮りが使う自分の割り当て（割り当ての内の時）。始めない時も、判じに使った自分の割り当てが在れば入る。
+    pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.permit.as_ref()
+    }
+    /// 始めない訳（`no` の時）。
+    pub fn refusal(&self) -> ::std::option::Option<&crate::model::Refusal> {
+        self.refusal.as_ref()
+    }
+    /// 同じ `id` の送り直しで、前に記した回を返した。
+    pub fn replayed(&self) -> bool {
+        self.replayed
+    }
+    /// 判じた時の今。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl BeginShotOutput {
+    /// Creates a new builder-style object to manufacture [`BeginShotOutput`](crate::output::BeginShotOutput).
+    pub fn builder() -> crate::output::begin_shot_output::Builder {
+        crate::output::begin_shot_output::Builder::default()
     }
 }
 
@@ -1473,7 +1522,7 @@ pub mod begin_run_output {
             self.run = input;
             self
         }
-        /// 回が使う自分の割り当て（割り当ての内の時）。
+        /// 回が使う自分の割り当て（割り当ての内の時）。始めない時も、判じに使った自分の割り当てが在れば入る （種の合わない割り当ては、`refusal` の `offKind`）。
         pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
             self.permit = input;
             self
@@ -1504,6 +1553,99 @@ pub mod begin_run_output {
             self,
         ) -> Result<crate::output::BeginRunOutput, ConstraintViolation> {
             Ok(crate::output::BeginRunOutput {
+                outcome: self.outcome.ok_or(ConstraintViolation::MissingOutcome)?,
+                run: self.run,
+                permit: self.permit,
+                refusal: self.refusal,
+                replayed: self.replayed.ok_or(ConstraintViolation::MissingReplayed)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`BeginShotOutput`](crate::output::BeginShotOutput).
+pub mod begin_shot_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `outcome` was not provided but it is required when building `BeginShotOutput`.
+        MissingOutcome,
+        /// `replayed` was not provided but it is required when building `BeginShotOutput`.
+        MissingReplayed,
+        /// `now` was not provided but it is required when building `BeginShotOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingOutcome => write!(f, "`outcome` was not provided but it is required when building `BeginShotOutput`"),
+                ConstraintViolation::MissingReplayed => write!(f, "`replayed` was not provided but it is required when building `BeginShotOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `BeginShotOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::BeginShotOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeginShotOutput`](crate::output::BeginShotOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) outcome: ::std::option::Option<crate::model::BeginOutcome>,
+        pub(crate) run: ::std::option::Option<crate::model::Run>,
+        pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+        pub(crate) refusal: ::std::option::Option<crate::model::Refusal>,
+        pub(crate) replayed: ::std::option::Option<bool>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 回を始めてよいかの結果。
+        pub fn outcome(mut self, input: crate::model::BeginOutcome) -> Self {
+            self.outcome = Some(input);
+            self
+        }
+        /// 記した回（`go` の時）。
+        pub fn run(mut self, input: ::std::option::Option<crate::model::Run>) -> Self {
+            self.run = input;
+            self
+        }
+        /// 撮りが使う自分の割り当て（割り当ての内の時）。始めない時も、判じに使った自分の割り当てが在れば入る。
+        pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// 始めない訳（`no` の時）。
+        pub fn refusal(mut self, input: ::std::option::Option<crate::model::Refusal>) -> Self {
+            self.refusal = input;
+            self
+        }
+        /// 同じ `id` の送り直しで、前に記した回を返した。
+        pub fn replayed(mut self, input: bool) -> Self {
+            self.replayed = Some(input);
+            self
+        }
+        /// 判じた時の今。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`BeginShotOutput`](crate::output::BeginShotOutput).
+        ///
+        /// The builder fails to construct a [`BeginShotOutput`](crate::output::BeginShotOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::BeginShotOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::BeginShotOutput, ConstraintViolation> {
+            Ok(crate::output::BeginShotOutput {
                 outcome: self.outcome.ok_or(ConstraintViolation::MissingOutcome)?,
                 run: self.run,
                 permit: self.permit,

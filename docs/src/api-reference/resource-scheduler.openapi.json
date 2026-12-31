@@ -1163,7 +1163,7 @@
         ]
       },
       "post": {
-        "description": "割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。\n\n- 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。\n  ただし、割り当てを取らない push の確かめの回（`mode` が `push`）だけの呼びは、いつでも受ける\n  （server が応えない間に流した確かめの回を、後から入れるため）。\n- 重なり・回数・load は見ない。線の値の組も照らさない。\n- 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に\n  替える（消した時刻が在れば、消した事にする）。消した記録は、消した時刻も同じ行が在れば、もう入っている。\n  始まる前に取り消した（`cancel`）後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。始まってから終えた\n  （`end`）割り当てと同じ Key・同じ始まりの記録は、遅れて届いた古い記録として受け流す。\n  回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。Key か `mode` の違う同じ `id` は 400\n  （push の回の記録で、割り当ての内の回を替えさせない）。\n- `replacePermits` が真なら、`permits` を「`ExportRecords` が出す割り当ての全て」（今効いている・先の割り当てと、\n  いつまでを過ぎても空けていない割り当て）として扱い、並べなかった割り当てを消した事にする\n  （始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。\n- `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。",
+        "description": "割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。\n\n- 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。\n  ただし、push の確かめの回（`mode` が `push`）と、素で打つ印の割り当てで守りが通した回（`mode` が `raw`）だけの\n  呼びは、いつでも受ける（どちらも host が判じて流し、後から入れる。流れている回にも、長さの覚えにも入らない。\n  素の回は、割り当ての回数にだけ数える）。\n- 重なり・回数・load は見ない。線の値の組も照らさない。\n- 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に\n  替える（消した時刻が在れば、消した事にする）。消した記録は、消した時刻も同じ行が在れば、もう入っている。\n  始まる前に取り消した（`cancel`）後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。始まってから終えた\n  （`end`）割り当てと同じ Key・同じ始まりの記録は、遅れて届いた古い記録として受け流す。\n  回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。Key か `mode` の違う同じ `id` は 400\n  （push の回の記録で、割り当ての内の回を替えさせない）。\n- `replacePermits` が真なら、`permits` を「`ExportRecords` が出す割り当ての全て」（今効いている・先の割り当てと、\n  いつまでを過ぎても空けていない割り当て）として扱い、並べなかった割り当てを消した事にする\n  （始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。\n- `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。",
         "operationId": "ImportRecords",
         "requestBody": {
           "content": {
@@ -2010,6 +2010,97 @@
         ]
       }
     },
+    "/shots": {
+      "post": {
+        "description": "撮り（共有の口を開く Chrome）を始めてよいかを判じ、よければ始まりを記す。記した回の種の字は `shot`。\n心拍と終わりは、ほかの回と同じ（`BeatRun`・`EndRun`）。\n\n- 自分の割り当ては、種の欄を見ずに引く（撮りは割り当ての種に書かない）。割り当ての回数にも数えない。\n- 軽い割り当ての内: `lightProblem` が在れば流さない（`lightShape`）。軽い割り当ての内の撮りが、ほかに流れていれば\n  待たせる（`busyKind`。2 つの割り当てを通じて、撮りは同時に 1 つ）。重なる間は、load が線以上なら待たせる（`lightLoad`）。\n- 割り当ての内: 前の割り当てが空いていなければ待たせる（`heldOver`）。load が線以上なら始めない（`loadLimit`）。\n- 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない（`lightPair`）。短い物の数（種を合わせて）と、短い物の load の線を\n  見る（`notShort`）。前の回の長さは見ない。\n- 同じ `id` の送り直し・線の値の組・`gone` の扱いは `BeginRun` と同じ。どの結果も 200 で返す。",
+        "operationId": "BeginShot",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeginShotRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "BeginShot 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BeginShotResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "回"
+        ]
+      }
+    },
     "/state": {
       "get": {
         "description": "host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。\n\n- 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。\n- `usable` が false の間、resource-scheduler は割り当てを自動で出さない。",
@@ -2483,6 +2574,107 @@
           "replayed"
         ]
       },
+      "BeginShotRequestContent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string",
+            "description": "命令の字（記録に残す）。"
+          },
+          "worktree": {
+            "type": "string",
+            "description": "撮りを打った folder（記録に残す）。"
+          },
+          "shape": {
+            "type": "string",
+            "description": "撮りの型（開く共有の口。記録に残す）。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "呼ぶ側が host で読んだ 1 分の load。",
+            "format": "double"
+          },
+          "lightProblem": {
+            "type": "string",
+            "description": "軽い割り当ての内では起こせない形なら、その訳（裏で動き続ける Chrome）。"
+          },
+          "gone": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoneRun"
+            },
+            "description": "終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。"
+          },
+          "pid": {
+            "type": "number"
+          },
+          "pidStarted": {
+            "type": "string"
+          },
+          "lines": {
+            "$ref": "#/components/schemas/Lines"
+          },
+          "by": {
+            "type": "string",
+            "description": "呼ぶ者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "command",
+          "id",
+          "key",
+          "lines",
+          "load1",
+          "project",
+          "shape",
+          "worktree"
+        ]
+      },
+      "BeginShotResponseContent": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/BeginOutcome"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "permit": {
+            "$ref": "#/components/schemas/Permit"
+          },
+          "refusal": {
+            "$ref": "#/components/schemas/Refusal"
+          },
+          "replayed": {
+            "type": "boolean",
+            "description": "同じ `id` の送り直しで、前に記した回を返した。"
+          },
+          "now": {
+            "type": "string",
+            "description": "判じた時の今。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now",
+          "outcome",
+          "replayed"
+        ]
+      },
       "EndRunRequestContent": {
         "type": "object",
         "properties": {
@@ -2514,6 +2706,11 @@
           "by": {
             "type": "string",
             "description": "呼ぶ者の名（記録に残す）。"
+          },
+          "ended": {
+            "type": "string",
+            "description": "回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今に、回の始まりより前なら始まりにする）。無ければ、呼びを受けた今。\n流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。",
+            "format": "date-time"
           }
         },
         "required": [

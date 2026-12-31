@@ -5,6 +5,8 @@ pub(crate) mod shape_beat_run;
 
 pub(crate) mod shape_begin_run;
 
+pub(crate) mod shape_begin_shot;
+
 pub(crate) mod shape_end_run;
 
 pub(crate) mod shape_export_records;
@@ -66,6 +68,8 @@ pub(crate) mod shape_beat_run_input;
 pub(crate) mod shape_beat_run_output;
 
 pub(crate) mod shape_begin_run_output;
+
+pub(crate) mod shape_begin_shot_output;
 
 pub(crate) mod shape_end_run_input;
 

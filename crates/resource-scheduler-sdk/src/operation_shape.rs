@@ -304,6 +304,44 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Beg
     }
 }
 
+/// 撮り（共有の口を開く Chrome）を始めてよいかを判じ、よければ始まりを記す。記した回の種の字は `shot`。 心拍と終わりは、ほかの回と同じ（`BeatRun`・`EndRun`）。 - 自分の割り当ては、種の欄を見ずに引く（撮りは割り当ての種に書かない）。割り当ての回数にも数えない。 - 軽い割り当ての内: `lightProblem` が在れば流さない（`lightShape`）。軽い割り当ての内の撮りが、ほかに流れていれば 待たせる（`busyKind`。2 つの割り当てを通じて、撮りは同時に 1 つ）。重なる間は、load が線以上なら待たせる（`lightLoad`）。 - 割り当ての内: 前の割り当てが空いていなければ待たせる（`heldOver`）。load が線以上なら始めない（`loadLimit`）。 - 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない（`lightPair`）。短い物の数（種を合わせて）と、短い物の load の線を 見る（`notShort`）。前の回の長さは見ない。 - 同じ `id` の送り直し・線の値の組・`gone` の扱いは `BeginRun` と同じ。どの結果も 200 で返す。
+pub struct BeginShot;
+
+impl ::aws_smithy_http_server::operation::OperationShape for BeginShot {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#BeginShot",
+            "dev.resourcescheduler",
+            "BeginShot",
+        );
+
+    type Input = crate::input::BeginShotInput;
+    type Output = crate::output::BeginShotOutput;
+    type Error = crate::error::BeginShotError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for BeginShot {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
 /// 流れている回の心拍。呼ぶ側は、回が流れている間、60 秒ごとに送る。 - `load1` を添えると、軽い割り当てが重なる間に load が線（`lightStopLoad`）を越え、自分の割り当てが後から始まった時に、 `stop` を返す（呼ぶ側が回を止める）。線の値は、覚えた組を使う。 - 知らない `id`・終わった回には `known: false` を返す。
 pub struct BeatRun;
 
@@ -836,7 +874,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Exp
     }
 }
 
-/// 割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。 - 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。 ただし、割り当てを取らない push の確かめの回（`mode` が `push`）だけの呼びは、いつでも受ける （server が応えない間に流した確かめの回を、後から入れるため）。 - 重なり・回数・load は見ない。線の値の組も照らさない。 - 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に 替える（消した時刻が在れば、消した事にする）。消した記録は、消した時刻も同じ行が在れば、もう入っている。 始まる前に取り消した（`cancel`）後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。始まってから終えた （`end`）割り当てと同じ Key・同じ始まりの記録は、遅れて届いた古い記録として受け流す。 回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。Key か `mode` の違う同じ `id` は 400 （push の回の記録で、割り当ての内の回を替えさせない）。 - `replacePermits` が真なら、`permits` を「`ExportRecords` が出す割り当ての全て」（今効いている・先の割り当てと、 いつまでを過ぎても空けていない割り当て）として扱い、並べなかった割り当てを消した事にする （始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。 - `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。
+/// 割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。 - 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。 ただし、push の確かめの回（`mode` が `push`）と、素で打つ印の割り当てで守りが通した回（`mode` が `raw`）だけの 呼びは、いつでも受ける（どちらも host が判じて流し、後から入れる。流れている回にも、長さの覚えにも入らない。 素の回は、割り当ての回数にだけ数える）。 - 重なり・回数・load は見ない。線の値の組も照らさない。 - 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に 替える（消した時刻が在れば、消した事にする）。消した記録は、消した時刻も同じ行が在れば、もう入っている。 始まる前に取り消した（`cancel`）後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。始まってから終えた （`end`）割り当てと同じ Key・同じ始まりの記録は、遅れて届いた古い記録として受け流す。 回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。Key か `mode` の違う同じ `id` は 400 （push の回の記録で、割り当ての内の回を替えさせない）。 - `replacePermits` が真なら、`permits` を「`ExportRecords` が出す割り当ての全て」（今効いている・先の割り当てと、 いつまでを過ぎても空けていない割り当て）として扱い、並べなかった割り当てを消した事にする （始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。 - `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。
 pub struct ImportRecords;
 
 impl ::aws_smithy_http_server::operation::OperationShape for ImportRecords {

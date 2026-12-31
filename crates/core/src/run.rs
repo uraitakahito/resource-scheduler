@@ -12,6 +12,9 @@
 //! 作り物が無い初回か・軽い割り当ての形・worktree の実の path・組み終えた cargo run か（心拍）・
 //! 終わりの知らせ無しに居なくなった回。待てる断りで、いつまで待つかも、呼ぶ側が決める。
 //! 時刻は Unix のミリ秒。割り当ての始まり・いつまでは秒。
+//!
+//! 共有の口を開く撮り（種の字 `shot`）は、別の判じ（[`decide_shot`]）: 長さの覚え・同じ種の本数・割り当ての回数は見ず、
+//! 割り当ての外では短い物の数と load、軽い割り当ての内では「撮りは同時に 1 つ」と重なる間の load を見る。
 use crate::lines::Lines;
 use crate::permit::Kind;
 
@@ -170,9 +173,9 @@ impl Past {
         )
     }
 
-    /// 長さの覚えに使わない回（素の回・push の確かめ）。
+    /// 長さの覚えに使わない回（素の回・push の確かめ・撮り。撮りの判じは長さを見ないので、覚えにも入れない）。
     fn not_remembered(&self) -> bool {
-        matches!(self.mode, Mode::Raw | Mode::Push)
+        matches!(self.mode, Mode::Raw | Mode::Push) || self.kind == SHOT
     }
 }
 
@@ -398,6 +401,61 @@ fn carried_length(runs: &[Past], begin: &Begin, lines: &Lines) -> Length {
     latest.map_or(Length::None, |(_, seconds)| Length::Seconds(seconds))
 }
 
+/// `key` の、始まっていて、いつまでが今より後の割り当て（いちばん早く始まった物）を、判じに使う割り当てと、
+/// 種の合わない割り当てに分けて返す。`kind` が在り、割り当ての種の欄がそれを含まなければ、種の合わない割り当て
+/// （割り当てが無いものとして判じる）。`kind` が無ければ（撮り）、種の欄は見ない。
+pub fn own_permit<'a>(
+    now_ms: i64,
+    permits: &'a [Held],
+    key: &str,
+    kind: Option<Kind>,
+) -> (Option<&'a Held>, Option<&'a Held>) {
+    let held = permits
+        .iter()
+        .find(|permit| permit.key == key && permit.open(now_ms));
+    let fits = |permit: &&Held| {
+        kind.is_none_or(|kind| permit.kinds.is_empty() || permit.kinds.contains(&kind))
+    };
+    match held {
+        Some(permit) if fits(&permit) => (Some(permit), None),
+        other => (None, other),
+    }
+}
+/// 軽い割り当て `slot` と今重なっている相手: 別の Key の、始まって空けていない軽い割り当て。
+fn light_partner<'a>(now_ms: i64, permits: &'a [Held], slot: Option<&Held>) -> Option<&'a Held> {
+    slot.filter(|permit| permit.light).and_then(|own| {
+        permits
+            .iter()
+            .find(|permit| permit.light && permit.key != own.key && permit.occupying(now_ms))
+    })
+}
+/// 前の割り当て（別の Key）が、いつまでを過ぎても空いていなければ、その訳。軽い割り当てどうしは除く
+/// （重なる相手として、別に見る）。
+fn held_over_before(now_ms: i64, permits: &[Held], slot: Option<&Held>) -> Option<Why> {
+    let own = slot?;
+    permits
+        .iter()
+        .find(|permit| {
+            permit.key != own.key && permit.held_over(now_ms) && !(own.light && permit.light)
+        })
+        .map(|before| Why::HeldOver {
+            permit: before.id,
+            until: before.end(),
+        })
+}
+/// 軽い割り当てが、重ねてよい数（`light_max`）だけ重なっていれば、その訳（割り当ての外の短い物・撮りを流さない）。
+fn light_pair(now_ms: i64, permits: &[Held], lines: &Lines) -> Option<Why> {
+    let mut until: Vec<i64> = permits
+        .iter()
+        .filter(|permit| permit.light && permit.occupying(now_ms))
+        .map(Held::end)
+        .collect();
+    if until.len() < lines.light_max as usize {
+        return None;
+    }
+    until.sort_unstable();
+    Some(Why::LightPair { until: until[0] })
+}
 /// 今 `now_ms` に、回 `begin` を始めてよいか。`permits` は消していない割り当て（始まりの順）、`runs` は記録の回（古い順）。
 pub fn decide(
     now_ms: i64,
@@ -406,26 +464,15 @@ pub fn decide(
     begin: &Begin,
     lines: &Lines,
 ) -> Verdict {
-    let held = permits
-        .iter()
-        .find(|permit| permit.key == begin.key && permit.open(now_ms));
-    let slot = held.filter(|permit| permit.kinds.is_empty() || permit.kinds.contains(&begin.kind));
-    let off_kind = match (held, slot) {
-        (Some(permit), None) => Some(permit.id),
-        _ => None,
-    };
+    let (slot, off_kind) = own_permit(now_ms, permits, &begin.key, Some(begin.kind));
+    let off_kind = off_kind.map(|permit| permit.id);
     let no = |code: Code, why: Why, wait: bool| Verdict::No {
         code,
         why,
         wait,
         off_kind,
     };
-    // 軽い割り当てと今重なっている相手: 別の Key の、始まって空けていない軽い割り当て。
-    let partner = slot.filter(|permit| permit.light).and_then(|own| {
-        permits
-            .iter()
-            .find(|permit| permit.light && permit.key != own.key && permit.occupying(now_ms))
-    });
+    let partner = light_partner(now_ms, permits, slot);
     if slot.is_some_and(|permit| permit.light) {
         if let Some(problem) = &begin.light_problem {
             return no(Code::Spent, Why::LightShape(problem.clone()), false);
@@ -466,19 +513,8 @@ pub fn decide(
     // 前の割り当て（別の Key）が、いつまでを過ぎても空いていない間は、自分の割り当ての回を始めない
     // （前もって隣り合わせに置いてあった割り当てでも、残った回の上に重ねない）。軽い割り当てどうしは、
     // 重なる相手として上と下で見る。
-    if let Some(own) = slot
-        && let Some(before) = permits.iter().find(|permit| {
-            permit.key != own.key && permit.held_over(now_ms) && !(own.light && permit.light)
-        })
-    {
-        return no(
-            Code::Busy,
-            Why::HeldOver {
-                permit: before.id,
-                until: before.end(),
-            },
-            true,
-        );
+    if let Some(why) = held_over_before(now_ms, permits, slot) {
+        return no(Code::Busy, why, true);
     }
     // ほかの同じ種の本数: 記録の流れている回と、ps の process の、多い方。
     // 重なる相手の軽い割り当ての流れている回 1 つと、その子孫の process は数えない（2 つの割り当てでそれぞれ 1 本）。
@@ -556,20 +592,8 @@ pub fn decide(
         };
     }
     // 割り当ての外。軽い割り当てが 2 つ重なっている間は、短い物を流さない。
-    let mut pair_until: Vec<i64> = permits
-        .iter()
-        .filter(|permit| permit.light && permit.occupying(now_ms))
-        .map(Held::end)
-        .collect();
-    if pair_until.len() >= lines.light_max as usize {
-        pair_until.sort_unstable();
-        return no(
-            Code::Busy,
-            Why::LightPair {
-                until: pair_until[0],
-            },
-            false,
-        );
+    if let Some(why) = light_pair(now_ms, permits, lines) {
+        return no(Code::Busy, why, false);
     }
     let count = short_count(runs, &begin.key, now_ms, lines);
     let length = if begin.fresh {
@@ -614,6 +638,100 @@ pub fn decide(
     no(code, Why::NotShort(whys), false)
 }
 
+/// 撮りの種の字。
+pub const SHOT: &str = "shot";
+/// 始めたい撮り（共有の口を開く Chrome）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shot {
+    pub key: String,
+    /// host で読んだ 1 分の load。
+    pub load1: f64,
+    /// 軽い割り当ての内では起こせない形なら、その訳（裏で動き続ける Chrome。host が決める）。
+    pub light_problem: Option<String>,
+}
+/// 今 `now_ms` に、撮り `shot` を始めてよいか。`permits` は消していない割り当て（始まりの順）、`runs` は記録の回（古い順）。
+///
+/// - 自分の割り当ては、種の欄を見ずに引く（撮りは割り当ての種に書かない）。回数も数えない。
+/// - 軽い割り当ての内: 起こせない形なら流さない。軽い割り当ての内の撮りが、ほかに流れていれば待たせる
+///   （2 つの割り当てを通じて、撮りは同時に 1 つ）。重なる間は、load が線以上なら待たせる。
+/// - 割り当ての内: 前の割り当てが空いていなければ待たせる。load が線以上なら始めない。
+/// - 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない。短い物の数（種を合わせて）と、短い物の load の線を見る。
+pub fn decide_shot(
+    now_ms: i64,
+    permits: &[Held],
+    runs: &[Past],
+    shot: &Shot,
+    lines: &Lines,
+) -> Verdict {
+    let (slot, _) = own_permit(now_ms, permits, &shot.key, None);
+    let no = |code: Code, why: Why, wait: bool| Verdict::No {
+        code,
+        why,
+        wait,
+        off_kind: None,
+    };
+    let Some(permit) = slot else {
+        if let Some(why) = light_pair(now_ms, permits, lines) {
+            return no(Code::Busy, why, false);
+        }
+        let count = short_count(runs, &shot.key, now_ms, lines);
+        if count >= lines.short_count as usize {
+            return no(
+                Code::NoPermit,
+                Why::NotShort(vec![ShortWhy::Count(count)]),
+                false,
+            );
+        }
+        if shot.load1 >= f64::from(lines.short_load) {
+            return no(Code::Busy, Why::NotShort(vec![ShortWhy::Load]), false);
+        }
+        return Verdict::Go {
+            mode: Mode::Short,
+            permit: None,
+            light: false,
+        };
+    };
+    if permit.light {
+        if let Some(problem) = &shot.light_problem {
+            return no(Code::Spent, Why::LightShape(problem.clone()), false);
+        }
+        let other = runs
+            .iter()
+            .find(|run| run.kind == SHOT && run.light && run.running(now_ms, lines));
+        if let Some(run) = other {
+            return no(
+                Code::Busy,
+                Why::BusyKind {
+                    runs: vec![run.id.clone()],
+                    pids: Vec::new(),
+                },
+                true,
+            );
+        }
+        if let Some(partner) = light_partner(now_ms, permits, slot)
+            && shot.load1 >= f64::from(lines.light_load)
+        {
+            return no(
+                Code::Busy,
+                Why::LightLoad {
+                    partner: partner.id,
+                },
+                true,
+            );
+        }
+    }
+    if let Some(why) = held_over_before(now_ms, permits, slot) {
+        return no(Code::Busy, why, true);
+    }
+    if shot.load1 >= f64::from(lines.load_limit) {
+        return no(Code::Busy, Why::LoadLimit, false);
+    }
+    Verdict::Go {
+        mode: Mode::Permit,
+        permit: Some(permit.id),
+        light: permit.light,
+    }
+}
 /// 上限で止められた回が、止まりきるまでの猶予（秒）。呼ぶ側は、軽い回と Blender の回を上限で止め、
 /// 止まりきるのを少し待つ（穏やかに止めて 10 秒・強く止めて 5 秒）。その間は、まだ空けず、知らせも控えない。
 pub const STOP_GRACE_SECS: i64 = 15;
@@ -1734,5 +1852,284 @@ mod tests {
             decide(NOW, &permits, &[], &b, &lines()),
             Verdict::Go { .. }
         ));
+    }
+
+    fn shot(key: &str, load1: f64) -> Shot {
+        Shot {
+            key: key.to_owned(),
+            load1,
+            light_problem: None,
+        }
+    }
+
+    fn why(verdict: &Verdict) -> Option<(Code, &Why, bool)> {
+        match verdict {
+            Verdict::No {
+                code, why, wait, ..
+            } => Some((*code, why, *wait)),
+            Verdict::Go { .. } => None,
+        }
+    }
+
+    #[test]
+    fn a_shot_is_not_remembered_as_the_length_of_a_run() {
+        let l = lines();
+        // 形の字が合う撮りの回が 0 で短く終わっていても、命令の前の回の長さには使わない。
+        let shot_run = ended(past("shot-1", "member-a", SHOT, Mode::Short, 5), 4.0, true);
+        let verdict = decide(NOW, &[], &[shot_run], &begin("member-a", Kind::Cargo), &l);
+        assert!(matches!(
+            why(&verdict),
+            Some((Code::NoPermit, Why::NotShort(_), false))
+        ));
+        // 同じ形の命令の回なら、短い物として通る。
+        let run = ended(
+            past("run-1", "member-a", "cargo", Mode::Short, 5),
+            4.0,
+            true,
+        );
+        let verdict = decide(NOW, &[], &[run], &begin("member-a", Kind::Cargo), &l);
+        assert!(matches!(
+            verdict,
+            Verdict::Go {
+                mode: Mode::Short,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn shot_outside_permit_is_short_until_count_or_load() {
+        let l = lines();
+        // 割り当てが無く、短い物が線より少なく、load が線より低ければ、短い物として通る。
+        let two = [
+            ended(past("r1", "member-a", "cargo", Mode::Short, 5), 5.0, true),
+            ended(past("r2", "member-a", SHOT, Mode::Short, 3), 5.0, true),
+        ];
+        assert_eq!(
+            decide_shot(NOW, &[], &two, &shot("member-a", 3.0), &l),
+            Verdict::Go {
+                mode: Mode::Short,
+                permit: None,
+                light: false
+            }
+        );
+        // 短い物の数は、種を合わせて数える（撮りも、手で流した命令も）。ほかの Key の回・窓の外の回は数えない。
+        let mut three = two.to_vec();
+        three.push(ended(
+            past("r3", "member-a", "vitest", Mode::Short, 1),
+            5.0,
+            true,
+        ));
+        three.push(ended(
+            past("r4", "member-b", SHOT, Mode::Short, 1),
+            5.0,
+            true,
+        ));
+        let full = decide_shot(NOW, &[], &three, &shot("member-a", 3.0), &l);
+        assert_eq!(
+            why(&full),
+            Some((
+                Code::NoPermit,
+                &Why::NotShort(vec![ShortWhy::Count(3)]),
+                false
+            ))
+        );
+        // load が短い物の線以上なら、待てば流れる断り。
+        let busy = decide_shot(
+            NOW,
+            &[],
+            &two,
+            &shot("member-a", f64::from(l.short_load)),
+            &l,
+        );
+        assert_eq!(
+            why(&busy),
+            Some((Code::Busy, &Why::NotShort(vec![ShortWhy::Load]), false))
+        );
+        // 長さの覚えは見ない（前の撮りが長くても、初めてでも通る）。
+        let long = [ended(
+            past("r1", "member-a", SHOT, Mode::Short, 40),
+            500.0,
+            true,
+        )];
+        assert!(matches!(
+            decide_shot(NOW, &[], &long, &shot("member-a", 3.0), &l),
+            Verdict::Go { .. }
+        ));
+    }
+
+    #[test]
+    fn shot_outside_permit_waits_out_a_light_pair() {
+        let l = lines();
+        let permits = [light(1, "member-b", -5, 20), light(2, "member-c", -3, 30)];
+        let verdict = decide_shot(NOW, &permits, &[], &shot("member-a", 3.0), &l);
+        assert_eq!(
+            why(&verdict),
+            Some((
+                Code::Busy,
+                &Why::LightPair {
+                    until: permits[0].until
+                },
+                false
+            ))
+        );
+    }
+
+    #[test]
+    fn shot_in_permit_ignores_kinds_and_counts() {
+        let l = lines();
+        // 種の欄が cargo だけで、回数を使い切った割り当ての内でも、撮りは割り当ての内として通る（撮りは種に書かず、回数に数えない）。
+        let mut own = held(1, "member-a", -5, 30);
+        own.kinds = vec![Kind::Cargo];
+        own.runs = Some(1);
+        let mut used = ended(past("r1", "member-a", "cargo", Mode::Permit, 2), 5.0, true);
+        used.permit = Some(1);
+        let permits = [own];
+        assert_eq!(
+            decide_shot(NOW, &permits, &[used], &shot("member-a", 30.0), &l),
+            Verdict::Go {
+                mode: Mode::Permit,
+                permit: Some(1),
+                light: false
+            }
+        );
+        // 割り当ての内でも、load が線以上なら始めない。
+        let over = decide_shot(
+            NOW,
+            &permits,
+            &[],
+            &shot("member-a", f64::from(l.load_limit)),
+            &l,
+        );
+        assert_eq!(why(&over), Some((Code::Busy, &Why::LoadLimit, false)));
+        // 割り当ての内の撮りは、短い物の数を見ない。
+        let shorts: Vec<Past> = (0..5)
+            .map(|i| {
+                ended(
+                    past(&format!("s{i}"), "member-a", SHOT, Mode::Short, 1),
+                    5.0,
+                    true,
+                )
+            })
+            .collect();
+        assert!(matches!(
+            decide_shot(NOW, &permits, &shorts, &shot("member-a", 3.0), &l),
+            Verdict::Go { .. }
+        ));
+    }
+
+    #[test]
+    fn shot_in_permit_waits_for_a_held_over_permit() {
+        let l = lines();
+        let mut before = held(1, "member-b", -40, 30);
+        before.held_until = Some(NOW / 1000 + 600);
+        let permits = [before, held(2, "member-a", -5, 30)];
+        let verdict = decide_shot(NOW, &permits, &[], &shot("member-a", 3.0), &l);
+        assert_eq!(
+            why(&verdict),
+            Some((
+                Code::Busy,
+                &Why::HeldOver {
+                    permit: 1,
+                    until: NOW / 1000 + 600
+                },
+                true
+            ))
+        );
+    }
+
+    #[test]
+    fn shot_in_light_permit_runs_one_at_a_time() {
+        let l = lines();
+        let permits = [light(1, "member-a", -5, 20), light(2, "member-b", -3, 20)];
+        // 起こせない形（裏で動き続ける Chrome）は流さない。
+        let mut start = shot("member-a", 3.0);
+        start.light_problem = Some("roster chrome start".to_owned());
+        assert_eq!(
+            why(&decide_shot(NOW, &permits, &[], &start, &l)),
+            Some((
+                Code::Spent,
+                &Why::LightShape("roster chrome start".to_owned()),
+                false
+            ))
+        );
+        // 軽い割り当ての内の撮りが、ほかに流れていれば待たせる（相手の割り当ての撮りでも）。
+        let mut other = past("r1", "member-b", SHOT, Mode::Permit, 1);
+        other.permit = Some(2);
+        other.light = true;
+        assert_eq!(
+            why(&decide_shot(
+                NOW,
+                &permits,
+                std::slice::from_ref(&other),
+                &shot("member-a", 3.0),
+                &l
+            )),
+            Some((
+                Code::Busy,
+                &Why::BusyKind {
+                    runs: vec!["r1".to_owned()],
+                    pids: Vec::new()
+                },
+                true
+            ))
+        );
+        // 終わった撮り・軽い割り当ての内でない撮り・撮りでない回は待たせない。
+        let mut plain = past("r3", "member-c", SHOT, Mode::Short, 1);
+        plain.light = false;
+        let mut cargo = past("r4", "member-b", "cargo", Mode::Permit, 1);
+        cargo.permit = Some(2);
+        cargo.light = true;
+        let quiet = [ended(other, 5.0, true), plain, cargo];
+        // 重なる間は、load が線以上なら待たせる。線より低ければ通る。
+        assert_eq!(
+            why(&decide_shot(
+                NOW,
+                &permits,
+                &quiet,
+                &shot("member-a", f64::from(l.light_load)),
+                &l
+            )),
+            Some((Code::Busy, &Why::LightLoad { partner: 2 }, true))
+        );
+        assert_eq!(
+            decide_shot(NOW, &permits, &quiet, &shot("member-a", 3.0), &l),
+            Verdict::Go {
+                mode: Mode::Permit,
+                permit: Some(1),
+                light: true
+            }
+        );
+        // 重なっていなければ、重なる間の線は見ない（割り当ての内の線だけ）。
+        assert!(matches!(
+            decide_shot(
+                NOW,
+                &permits[..1],
+                &[],
+                &shot("member-a", f64::from(l.light_load)),
+                &l
+            ),
+            Verdict::Go { .. }
+        ));
+    }
+
+    #[test]
+    fn own_permit_splits_by_kind() {
+        let mut own = held(1, "member-a", -5, 30);
+        own.kinds = vec![Kind::Cargo];
+        let permits = [
+            held(9, "member-b", -5, 30),
+            own,
+            held(2, "member-a", 40, 30),
+        ];
+        let id = |permit: Option<&Held>| permit.map(|permit| permit.id);
+        let (slot, off) = own_permit(NOW, &permits, "member-a", Some(Kind::Cargo));
+        assert_eq!((id(slot), id(off)), (Some(1), None));
+        let (slot, off) = own_permit(NOW, &permits, "member-a", Some(Kind::Vitest));
+        assert_eq!((id(slot), id(off)), (None, Some(1)));
+        let (slot, off) = own_permit(NOW, &permits, "member-a", None);
+        assert_eq!((id(slot), id(off)), (Some(1), None));
+        let (slot, off) = own_permit(NOW, &permits, "member-c", None);
+        assert_eq!((id(slot), id(off)), (None, None));
     }
 }
