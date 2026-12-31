@@ -15,6 +15,7 @@ use sqlx::{Row, Sqlite, SqliteConnection};
 
 use crate::db::{self, Db};
 use crate::errors::Failure;
+use crate::mode;
 use crate::permits::{self, one_line};
 use crate::runs;
 
@@ -110,15 +111,18 @@ pub async fn take_notice(
 ) -> Result<TakeNoticeOutput, TakeNoticeError> {
     const OP: &str = "TakeNotice";
     let by = one_line("by", &input.by)?;
+    let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     let done = sqlx::query(
         "update notices set taken_at = ?, taken_by = ? where id = ? and taken_at is null",
     )
     .bind(db::now())
     .bind(&by)
     .bind(input.id)
-    .execute(db.write())
+    .execute(&mut *tx)
     .await
     .map_err(|e| Failure::db(OP, e))?;
+    tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     let taken = done.rows_affected() > 0;
     if taken {
         tracing::info!(id = input.id, by, "知らせを受け取った");

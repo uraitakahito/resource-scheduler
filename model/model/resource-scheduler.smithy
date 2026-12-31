@@ -41,6 +41,8 @@ service ResourceScheduler {
         GetScope
         PutScope
         SetAuto
+        GetManual
+        SetManual
     ]
     errors: [
         Forbidden
@@ -97,6 +99,15 @@ structure Unavailable {
 @error("client")
 @httpError(409)
 structure LinesMismatch {
+    @required
+    message: String
+}
+
+/// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。
+/// 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+@error("client")
+@httpError(409)
+structure ManualMode {
     @required
     message: String
 }
@@ -380,6 +391,7 @@ operation PutLines {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -549,6 +561,7 @@ operation PlacePermit {
     errors: [
         ValidationException
         LinesMismatch
+        ManualMode
     ]
 }
 
@@ -616,6 +629,7 @@ operation RemovePermit {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -1019,6 +1033,7 @@ operation BeginRun {
     errors: [
         ValidationException
         LinesMismatch
+        ManualMode
     ]
 }
 
@@ -1060,6 +1075,7 @@ operation BeatRun {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -1112,6 +1128,7 @@ operation EndRun {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -1204,6 +1221,7 @@ operation TakeNotice {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -1467,6 +1485,7 @@ operation AskPermit {
     errors: [
         ValidationException
         LinesMismatch
+        ManualMode
     ]
 }
 
@@ -1495,6 +1514,7 @@ operation WithdrawAsk {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -1552,6 +1572,7 @@ operation PutScope {
 
     errors: [
         ValidationException
+        ManualMode
     ]
 }
 
@@ -1574,6 +1595,56 @@ operation SetAuto {
     output := {
         @required
         auto: Boolean
+    }
+
+    errors: [
+        ValidationException
+        ManualMode
+    ]
+}
+
+// ---- 手の道の間 ----
+
+/// 「手の道の間」か。
+@readonly
+@http(method: "GET", uri: "/manual")
+@tags(["手の道の間"])
+operation GetManual {
+    input := {}
+
+    output := {
+        @required
+        manual: Boolean
+    }
+}
+
+/// 「手の道の間」にする・外す（環境の受け持ちの操作）。
+///
+/// - 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は
+///   割り当ても回も頼みも書かない: 書く操作は、この操作のほか全て 409 `ManualMode` で断る。読む操作は応える。
+/// - 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。
+/// - 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。
+@idempotent
+@http(method: "PUT", uri: "/manual")
+@tags(["手の道の間"])
+operation SetManual {
+    input := {
+        /// 「手の道の間」にするなら真、外すなら偽。
+        @required
+        on: Boolean
+
+        /// 替える者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        @required
+        manual: Boolean
+
+        /// 替える前の状態。
+        @required
+        was: Boolean
     }
 
     errors: [

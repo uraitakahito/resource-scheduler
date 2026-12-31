@@ -1916,3 +1916,136 @@ async fn an_ask_is_checked_like_a_permit_before_it_joins_the_queue() {
     }
     assert_eq!(app.waiting_ids().await, Vec::<String>::new());
 }
+
+// ---- 手の道の間 ----
+
+#[tokio::test]
+async fn nothing_is_written_while_manual() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(app.get("/manual").await["manual"], false);
+    let manual = |on: bool| {
+        app.json(
+            Method::PUT,
+            "/manual",
+            json!({ "on": on, "by": "devops-a" }),
+        )
+    };
+    let (status, _, turned) = manual(true).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(turned, json!({ "manual": true, "was": false }));
+    // 書く操作は、全て 409 で断る（割り当ても回も頼みも、置かない・消さない・替えない）。
+    let from = rfc3339(unix_now() as i64);
+    let writes = [
+        (
+            Method::PUT,
+            "/lines",
+            json!({ "lines": lines(), "by": "devops-a" }),
+        ),
+        (
+            Method::POST,
+            "/permits",
+            json!({
+                "key": "member-b", "project": "project-a", "what": "cargo test", "minutes": 30,
+                "lines": lines(), "by": "devops-a"
+            }),
+        ),
+        (
+            Method::POST,
+            "/permits/remove",
+            json!({ "key": "member-a", "from": from, "how": "end", "by": "devops-a" }),
+        ),
+        (
+            Method::POST,
+            "/runs",
+            json!({
+                "id": "run-0002", "key": "member-a", "project": "project-a", "kind": "cargo",
+                "command": "cargo test", "worktree": "/work/tree-a", "dir": ".",
+                "shape": "cargo test", "print": "print-1", "load1": 3.0, "lines": lines(),
+                "by": "member"
+            }),
+        ),
+        (Method::POST, "/runs/run-0001/beat", json!({})),
+        (
+            Method::POST,
+            "/runs/run-0001/end",
+            json!({ "seconds": 3.0, "by": "member" }),
+        ),
+        (Method::POST, "/notices/1/take", json!({ "by": "devops-a" })),
+        (
+            Method::POST,
+            "/asks",
+            json!({
+                "id": "ask-0001", "key": "member-b", "project": "project-a", "what": "cargo test",
+                "minutes": 20, "light": true, "kinds": ["cargo"], "lines": lines(), "by": "member"
+            }),
+        ),
+        (
+            Method::POST,
+            "/asks/ask-0001/withdraw",
+            json!({ "by": "member" }),
+        ),
+        (
+            Method::PUT,
+            "/scope",
+            json!({ "scope": app.get("/scope").await["scope"], "by": "devops-a" }),
+        ),
+        (
+            Method::PUT,
+            "/auto",
+            json!({ "on": false, "by": "devops-a" }),
+        ),
+    ];
+    for (method, uri, body) in writes {
+        let (status, kind, _) = app.json(method, uri, body).await;
+        assert_eq!(status, StatusCode::CONFLICT, "{uri}");
+        assert_eq!(kind.as_deref(), Some("ManualMode"), "{uri}");
+    }
+    // 読む操作は応える。前の記録は、そのまま。
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(app.running_ids().await, ["run-0001"]);
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    assert_eq!(app.get("/scope").await["auto"], true);
+    // 外すと、また書ける。
+    let (_, _, turned) = manual(false).await;
+    assert_eq!(turned, json!({ "manual": false, "was": true }));
+    let ended = app.end("run-0001", 3.0).await;
+    assert_eq!(ended["ended"], true);
+}
+
+#[tokio::test]
+async fn manual_can_be_turned_without_a_server() {
+    let app = App::new().await;
+    // 副命令の中身: 網を通さず、同じ Router へ 1 つ送る。
+    let (status, body) = resource_scheduler::offline::call(
+        app.db.clone(),
+        Method::PUT,
+        "/manual",
+        Some(json!({ "on": true, "by": "devops-a" }).to_string()),
+    )
+    .await
+    .expect("打てる");
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).expect("JSON"),
+        json!({ "manual": true, "was": false })
+    );
+    // 状態は DB に在るので、server の側からも見える。
+    assert_eq!(app.get("/manual").await["manual"], true);
+    let (status, body) =
+        resource_scheduler::offline::call(app.db.clone(), Method::GET, "/manual", None)
+            .await
+            .expect("打てる");
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        serde_json::from_str::<Value>(&body).expect("JSON"),
+        json!({ "manual": true })
+    );
+}

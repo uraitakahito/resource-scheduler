@@ -627,6 +627,54 @@ impl SetAutoOutput {
         crate::output::set_auto_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GetManualOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub manual: bool,
+}
+impl GetManualOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn manual(&self) -> bool {
+        self.manual
+    }
+}
+impl GetManualOutput {
+    /// Creates a new builder-style object to manufacture [`GetManualOutput`](crate::output::GetManualOutput).
+    pub fn builder() -> crate::output::get_manual_output::Builder {
+        crate::output::get_manual_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct SetManualOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub manual: bool,
+    /// 替える前の状態。
+    pub was: bool,
+}
+impl SetManualOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn manual(&self) -> bool {
+        self.manual
+    }
+    /// 替える前の状態。
+    pub fn was(&self) -> bool {
+        self.was
+    }
+}
+impl SetManualOutput {
+    /// Creates a new builder-style object to manufacture [`SetManualOutput`](crate::output::SetManualOutput).
+    pub fn builder() -> crate::output::set_manual_output::Builder {
+        crate::output::set_manual_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -2010,6 +2058,129 @@ pub mod set_auto_output {
         ) -> Result<crate::output::SetAutoOutput, ConstraintViolation> {
             Ok(crate::output::SetAutoOutput {
                 auto: self.auto.ok_or(ConstraintViolation::MissingAuto)?,
+            })
+        }
+    }
+}
+/// See [`GetManualOutput`](crate::output::GetManualOutput).
+pub mod get_manual_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `manual` was not provided but it is required when building `GetManualOutput`.
+        MissingManual,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingManual => write!(
+                    f,
+                    "`manual` was not provided but it is required when building `GetManualOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::GetManualOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetManualOutput`](crate::output::GetManualOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) manual: ::std::option::Option<bool>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn manual(mut self, input: bool) -> Self {
+            self.manual = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`GetManualOutput`](crate::output::GetManualOutput).
+        ///
+        /// The builder fails to construct a [`GetManualOutput`](crate::output::GetManualOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::GetManualOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::GetManualOutput, ConstraintViolation> {
+            Ok(crate::output::GetManualOutput {
+                manual: self.manual.ok_or(ConstraintViolation::MissingManual)?,
+            })
+        }
+    }
+}
+/// See [`SetManualOutput`](crate::output::SetManualOutput).
+pub mod set_manual_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `manual` was not provided but it is required when building `SetManualOutput`.
+        MissingManual,
+        /// `was` was not provided but it is required when building `SetManualOutput`.
+        MissingWas,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingManual => write!(
+                    f,
+                    "`manual` was not provided but it is required when building `SetManualOutput`"
+                ),
+                ConstraintViolation::MissingWas => write!(
+                    f,
+                    "`was` was not provided but it is required when building `SetManualOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::SetManualOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`SetManualOutput`](crate::output::SetManualOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) manual: ::std::option::Option<bool>,
+        pub(crate) was: ::std::option::Option<bool>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn manual(mut self, input: bool) -> Self {
+            self.manual = Some(input);
+            self
+        }
+        /// 替える前の状態。
+        pub fn was(mut self, input: bool) -> Self {
+            self.was = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`SetManualOutput`](crate::output::SetManualOutput).
+        ///
+        /// The builder fails to construct a [`SetManualOutput`](crate::output::SetManualOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::SetManualOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::SetManualOutput, ConstraintViolation> {
+            Ok(crate::output::SetManualOutput {
+                manual: self.manual.ok_or(ConstraintViolation::MissingManual)?,
+                was: self.was.ok_or(ConstraintViolation::MissingWas)?,
             })
         }
     }

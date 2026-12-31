@@ -2,6 +2,8 @@
 //! - DB の path は `RESOURCE_SCHEDULER_DB`（既定 `/data/resource-scheduler.db`）、待ち受ける所は `RESOURCE_SCHEDULER_LISTEN`（既定 `0.0.0.0:8080`）。
 //! - 計測（machine-metrics の Prometheus）の聞く先は `RESOURCE_SCHEDULER_METRICS`（既定 `http://machine-metrics.box:9090`）。読むだけ。
 //! - 止める合図（SIGTERM・SIGINT）で新しい問い合わせを断り、走っている物を終えてから閉じる。
+//! - 副命令 `manual on|off|show --by <名>` は、server を起こさずに、DB の「手の道の間」を替える・読む
+//!   （止めた container の volume の DB に打つ。同じ DB を開いた server が動いている間は打たない）。
 //! - 外から届かないのは、container の口を host の 127.0.0.1 にだけ出すから（`-p 127.0.0.1:8812:8080`）。守りの層の `Host` の照らしは、
 //!   browser の中のページからの要求を断るための物で、網の上の相手は止めない。container の外で起こす時は
 //!   `RESOURCE_SCHEDULER_LISTEN=127.0.0.1:8812` と書く。
@@ -9,18 +11,26 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use resource_scheduler::app;
+use axum::http::Method;
 use resource_scheduler::db::Db;
 use resource_scheduler::metrics::Metrics;
+use resource_scheduler::{app, offline};
 use tokio::signal::unix::{SignalKind, signal};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    if std::env::args().len() > 1 {
-        eprintln!(
-            "使い方: resource-scheduler-server（引数は取らない。RESOURCE_SCHEDULER_DB・RESOURCE_SCHEDULER_LISTEN・RESOURCE_SCHEDULER_METRICS で決める）"
-        );
-        return ExitCode::from(2);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        return match offline_call(&words) {
+            Some((method, path, body)) => run_offline(method, path, body).await,
+            None => {
+                eprintln!(
+                    "使い方: resource-scheduler-server（引数無しで server を起こす。RESOURCE_SCHEDULER_DB・RESOURCE_SCHEDULER_LISTEN・RESOURCE_SCHEDULER_METRICS で決める）\n        resource-scheduler-server manual on|off --by <名>（server を起こさずに、DB の「手の道の間」を替える）\n        resource-scheduler-server manual show"
+                );
+                ExitCode::from(2)
+            }
+        };
     }
     // 色の制御字は付けない（container の log を grep で読むため。端末に出すことは無い）。
     tracing_subscriber::fmt()
@@ -34,6 +44,46 @@ async fn main() -> ExitCode {
         }
         Err(e) => {
             tracing::error!("resource-scheduler: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// 副命令の引数を、打つ操作（method・path・本文）にする。読めなければ `None`。
+fn offline_call(words: &[&str]) -> Option<(Method, &'static str, Option<String>)> {
+    match words {
+        ["manual", "show"] => Some((Method::GET, "/manual", None)),
+        ["manual", turn @ ("on" | "off"), "--by", by] => Some((
+            Method::PUT,
+            "/manual",
+            Some(serde_json::json!({ "on": *turn == "on", "by": by }).to_string()),
+        )),
+        _ => None,
+    }
+}
+
+/// server を起こさずに、DB へ操作を 1 つ打つ。答えの本文を標準出力に出し、200 のほかは 1 で終わる。
+async fn run_offline(method: Method, path: &str, body: Option<String>) -> ExitCode {
+    let db_path = std::env::var("RESOURCE_SCHEDULER_DB")
+        .unwrap_or_else(|_| "/data/resource-scheduler.db".to_owned());
+    let answer = async {
+        let db = Arc::new(Db::open(Path::new(&db_path)).await?);
+        let answer = offline::call(db.clone(), method, path, body).await;
+        db.close().await;
+        answer
+    };
+    match answer.await {
+        Ok((status, text)) => {
+            println!("{text}");
+            if status.is_success() {
+                ExitCode::SUCCESS
+            } else {
+                eprintln!("resource-scheduler: {status}");
+                ExitCode::FAILURE
+            }
+        }
+        Err(e) => {
+            eprintln!("resource-scheduler: {e}");
             ExitCode::FAILURE
         }
     }
@@ -72,4 +122,36 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         .await?;
     db.close().await;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 副命令の引数を操作にする() {
+        assert_eq!(
+            offline_call(&["manual", "show"]),
+            Some((Method::GET, "/manual", None))
+        );
+        let (method, path, body) =
+            offline_call(&["manual", "on", "--by", "devops-a"]).expect("読める");
+        assert_eq!((method, path), (Method::PUT, "/manual"));
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&body.expect("本文")).expect("JSON"),
+            serde_json::json!({ "on": true, "by": "devops-a" })
+        );
+        let (_, _, body) = offline_call(&["manual", "off", "--by", "devops-a"]).expect("読める");
+        assert!(body.expect("本文").contains("\"on\":false"));
+        // 読めない形は、server を起こさずに使い方を出す。
+        for words in [
+            &["manual"][..],
+            &["manual", "on"],
+            &["manual", "on", "--by"],
+            &["manual", "maybe", "--by", "devops-a"],
+            &["serve"],
+        ] {
+            assert_eq!(offline_call(words), None, "{words:?}");
+        }
+    }
 }
