@@ -59,12 +59,31 @@ pub struct Held {
     pub kinds: Vec<Kind>,
     pub runs: Option<i64>,
     pub per30: Option<i64>,
+    /// いつまでの後も、流れている回が在るので空けない時刻（[`held_until`]）。
+    pub held_until: Option<i64>,
 }
 
 impl Held {
-    /// 始まっていて、いつまでが今より後か。
+    /// 始まっていて、いつまでが今より後か（新しく回を始めてよい間）。
     fn open(&self, now_ms: i64) -> bool {
         self.from * 1000 <= now_ms && self.until * 1000 > now_ms
+    }
+
+    /// 空ける時刻: いつまでと、空けない時刻の遅い方。
+    fn end(&self) -> i64 {
+        self.held_until
+            .map_or(self.until, |held| held.max(self.until))
+    }
+
+    /// 始まっていて、まだ空けていないか（いつまでを過ぎても、流れている回が在る間は空けない）。
+    /// ほかの Key の割り当てを、重なる相手として見る時に使う。
+    fn occupying(&self, now_ms: i64) -> bool {
+        self.from * 1000 <= now_ms && self.end() * 1000 > now_ms
+    }
+
+    /// いつまでを過ぎたが、流れている回が在るので空けていないか。
+    fn held_over(&self, now_ms: i64) -> bool {
+        self.until * 1000 <= now_ms && self.occupying(now_ms)
     }
 }
 
@@ -244,6 +263,9 @@ pub enum Why {
     LoadLimit,
     /// 軽い割り当てが 2 つ重なっている間は、割り当ての外の短い物を流さない。`until` は重なりが終わる時刻（秒）。
     LightPair { until: i64 },
+    /// 前の割り当て（別の Key）が、いつまでを過ぎても流れている回が在るので、まだ空いていない。
+    /// `until` は、その割り当てを空ける時刻（秒。回が終われば、もっと早く空く）。
+    HeldOver { permit: i64, until: i64 },
     /// 割り当ての外で、短い物として流せない。
     NotShort(Vec<ShortWhy>),
 }
@@ -398,11 +420,11 @@ pub fn decide(
         wait,
         off_kind,
     };
-    // 軽い割り当てと今重なっている相手: 別の Key の、始まって過ぎていない軽い割り当て。
+    // 軽い割り当てと今重なっている相手: 別の Key の、始まって空けていない軽い割り当て。
     let partner = slot.filter(|permit| permit.light).and_then(|own| {
         permits
             .iter()
-            .find(|permit| permit.light && permit.key != own.key && permit.open(now_ms))
+            .find(|permit| permit.light && permit.key != own.key && permit.occupying(now_ms))
     });
     if slot.is_some_and(|permit| permit.light) {
         if let Some(problem) = &begin.light_problem {
@@ -439,6 +461,23 @@ pub fn decide(
                 runs: limit,
             },
             false,
+        );
+    }
+    // 前の割り当て（別の Key）が、いつまでを過ぎても空いていない間は、自分の割り当ての回を始めない
+    // （前もって隣り合わせに置いてあった割り当てでも、残った回の上に重ねない）。軽い割り当てどうしは、
+    // 重なる相手として上と下で見る。
+    if let Some(own) = slot
+        && let Some(before) = permits.iter().find(|permit| {
+            permit.key != own.key && permit.held_over(now_ms) && !(own.light && permit.light)
+        })
+    {
+        return no(
+            Code::Busy,
+            Why::HeldOver {
+                permit: before.id,
+                until: before.end(),
+            },
+            true,
         );
     }
     // ほかの同じ種の本数: 記録の流れている回と、ps の process の、多い方。
@@ -519,8 +558,8 @@ pub fn decide(
     // 割り当ての外。軽い割り当てが 2 つ重なっている間は、短い物を流さない。
     let mut pair_until: Vec<i64> = permits
         .iter()
-        .filter(|permit| permit.light && permit.open(now_ms))
-        .map(|permit| permit.until)
+        .filter(|permit| permit.light && permit.occupying(now_ms))
+        .map(Held::end)
         .collect();
     if pair_until.len() >= lines.light_max as usize {
         pair_until.sort_unstable();
@@ -575,13 +614,17 @@ pub fn decide(
     no(code, Why::NotShort(whys), false)
 }
 
-/// 回 1 つの長さの上限（秒）: 軽い割り当ての内の回は `light_run_seconds`、Blender は `blender_run_seconds`、
-/// ほかは割り当ての長さの上限（`max_minutes`）。
+/// 上限で止められた回が、止まりきるまでの猶予（秒）。呼ぶ側は、軽い回と Blender の回を上限で止め、
+/// 止まりきるのを少し待つ（穏やかに止めて 10 秒・強く止めて 5 秒）。その間は、まだ空けず、知らせも控えない。
+pub const STOP_GRACE_SECS: i64 = 15;
+
+/// 回 1 つの長さの上限（秒）: 軽い割り当ての内の回は `light_run_seconds`、Blender は `blender_run_seconds`
+/// （どちらも、止まりきるまでの猶予 [`STOP_GRACE_SECS`] を足す）、ほかは割り当ての長さの上限（`max_minutes`）。
 pub fn cap_secs(run: &Past, lines: &Lines) -> i64 {
     if run.light {
-        i64::from(lines.light_run_seconds)
+        i64::from(lines.light_run_seconds) + STOP_GRACE_SECS
     } else if run.kind == Kind::Blender.as_str() {
-        i64::from(lines.blender_run_seconds)
+        i64::from(lines.blender_run_seconds) + STOP_GRACE_SECS
     } else {
         i64::from(lines.max_minutes) * 60
     }
@@ -610,7 +653,7 @@ pub fn over_cap(now_ms: i64, run: &Past, lines: &Lines) -> bool {
 /// 流している軽い割り当ての回を止めるか: 回の割り当て `own` が、今重なる相手より後から始まっていて、
 /// load が `light_stop_load` を越えていれば、相手の割り当ての番号を返す（先に始まった割り当ての回は止めない）。
 /// `own` は、消した後・いつまでを過ぎた後でもよい（回が流れている間は、始めた時の割り当てで見続ける）。
-/// `permits` は効いている割り当て。
+/// `permits` は空けていない割り当て。
 pub fn light_stop(
     now_ms: i64,
     own: &Held,
@@ -623,7 +666,7 @@ pub fn light_stop(
     }
     let partner = permits
         .iter()
-        .find(|permit| permit.light && permit.key != own.key && permit.open(now_ms))?;
+        .find(|permit| permit.light && permit.key != own.key && permit.occupying(now_ms))?;
     (own.from > partner.from && load1 > f64::from(lines.light_stop_load)).then_some(partner.id)
 }
 
@@ -653,6 +696,7 @@ mod tests {
             kinds: Vec::new(),
             runs: None,
             per30: None,
+            held_until: None,
         }
     }
 
@@ -1535,23 +1579,134 @@ mod tests {
     }
 
     #[test]
-    fn 軽い割り当ての回は五分_blender_は十分が上限() {
+    fn 軽い割り当ての回は五分_blender_は十分が上限_止まりきる猶予を足す() {
         let mut light_run = past("r1", "member-a", "cargo", Mode::Permit, 4);
         light_run.permit = Some(1);
         light_run.light = true;
-        assert_eq!(cap_secs(&light_run, &lines()), 300);
+        assert_eq!(cap_secs(&light_run, &lines()), 300 + STOP_GRACE_SECS);
         assert_eq!(
             held_until(NOW, 1, &[light_run.clone()], &lines()),
-            Some(NOW / 1000 + 60)
+            Some(NOW / 1000 + 60 + STOP_GRACE_SECS)
         );
+        // 上限ちょうどでは、まだ空けない（呼ぶ側が止めた回が、止まりきるまでの間）。
         light_run.at_ms = NOW - 5 * MIN;
+        assert!(!over_cap(NOW, &light_run, &lines()));
+        light_run.at_ms = NOW - 5 * MIN - STOP_GRACE_SECS * 1000;
         assert!(over_cap(NOW, &light_run, &lines()));
         let mut blender = past("r2", "member-a", "blender", Mode::Permit, 9);
         blender.permit = Some(1);
-        assert_eq!(cap_secs(&blender, &lines()), 600);
+        assert_eq!(cap_secs(&blender, &lines()), 600 + STOP_GRACE_SECS);
         assert!(!over_cap(NOW, &blender, &lines()));
-        blender.at_ms = NOW - 10 * MIN;
+        blender.at_ms = NOW - 10 * MIN - STOP_GRACE_SECS * 1000;
         assert!(over_cap(NOW, &blender, &lines()));
+    }
+
+    #[test]
+    fn 前の割り当ての回が残る間は_隣り合わせの後の割り当ての回を待たせる() {
+        // 前の割り当て（member-b）は 1 分前にいつまでを過ぎたが、流れている回が在って 30 分後まで空けない。
+        let mut before = held(1, "member-b", -31, 30);
+        before.held_until = Some(NOW / 1000 + 30 * 60);
+        let own = held(2, "member-a", -1, 30);
+        let vitest = begin("member-a", Kind::Vitest);
+        assert_eq!(
+            decide(NOW, &[before.clone(), own.clone()], &[], &vitest, &lines()),
+            Verdict::No {
+                code: Code::Busy,
+                why: Why::HeldOver {
+                    permit: 1,
+                    until: NOW / 1000 + 30 * 60
+                },
+                wait: true,
+                off_kind: None
+            }
+        );
+        // 空いた後（空けない時刻が無い・過ぎた）は始まる。
+        before.held_until = None;
+        assert!(matches!(
+            decide(NOW, &[before.clone(), own.clone()], &[], &vitest, &lines()),
+            Verdict::Go {
+                mode: Mode::Permit,
+                ..
+            }
+        ));
+        before.held_until = Some(NOW / 1000);
+        assert!(matches!(
+            decide(NOW, &[before.clone(), own], &[], &vitest, &lines()),
+            Verdict::Go {
+                mode: Mode::Permit,
+                ..
+            }
+        ));
+        // 割り当ての外の回は、今までどおり（ほかの Key の割り当てとは別に判じる）: この断りにはならない。
+        before.held_until = Some(NOW / 1000 + 30 * 60);
+        assert!(!matches!(
+            decide(
+                NOW,
+                &[before],
+                &[],
+                &begin("member-c", Kind::Vitest),
+                &lines()
+            ),
+            Verdict::No {
+                why: Why::HeldOver { .. },
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn 空けていない軽い割り当ても_重なる相手として見る() {
+        // 相手（member-b）の軽い割り当ては過ぎたが、回が残っていて空けていない。
+        let mut theirs_permit = light(1, "member-b", -21, 20);
+        theirs_permit.held_until = Some(NOW / 1000 + 200);
+        let permits = [theirs_permit, light(2, "member-a", -1, 20)];
+        let mut theirs = past("r1", "member-b", "cargo", Mode::Permit, 2);
+        theirs.permit = Some(1);
+        theirs.light = true;
+        // 相手の回が使った worktree では流さない。
+        assert!(matches!(
+            decide(
+                NOW,
+                &permits,
+                &[theirs.clone()],
+                &begin("member-a", Kind::Vitest),
+                &lines()
+            ),
+            Verdict::No {
+                why: Why::LightClash { .. },
+                ..
+            }
+        ));
+        // 重なる間の load の線（20）と、心拍の止め（40 を越えたら、後から始まった方）。
+        let mut other = begin("member-a", Kind::Vitest);
+        other.worktree = "/work/tree-b".to_owned();
+        other.real_worktree = "/work/tree-b".to_owned();
+        other.load1 = 20.0;
+        assert!(matches!(
+            decide(NOW, &permits, &[theirs], &other, &lines()),
+            Verdict::No {
+                why: Why::LightLoad { partner: 1 },
+                ..
+            }
+        ));
+        assert_eq!(
+            light_stop(NOW, &permits[1], &permits[..1], 40.1, &lines()),
+            Some(1)
+        );
+        // 割り当ての外の短い物も、2 つ重なる間は流さない。
+        assert!(matches!(
+            decide(
+                NOW,
+                &permits,
+                &[],
+                &begin("member-c", Kind::Vitest),
+                &lines()
+            ),
+            Verdict::No {
+                why: Why::LightPair { .. },
+                ..
+            }
+        ));
     }
 
     #[test]

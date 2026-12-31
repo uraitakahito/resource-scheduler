@@ -412,6 +412,14 @@ fn refusal(
             out.reason = RefusalReason::LightPair;
             out.until = Some(DateTime::from_secs(until));
         }
+        Why::HeldOver {
+            permit: before,
+            until,
+        } => {
+            out.reason = RefusalReason::HeldOver;
+            out.partner = permit(before);
+            out.until = Some(DateTime::from_secs(until));
+        }
         Why::NotShort(whys) => {
             out.reason = RefusalReason::NotShort;
             out.short_count = whys.iter().find_map(|why| match why {
@@ -578,6 +586,8 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
     }
 
     notices::sweep(&mut tx, now_ms, &lines, OP).await?;
+    // 判じには、空けていない割り当て（いつまでを過ぎても、流れている回が在る物も）を渡す。
+    let held = permits::holding(&mut tx, now_ms, Some(&lines), OP).await?;
     let slots: Vec<_> = held.iter().map(permits::Stored::held).collect();
     let runs = for_judging(&mut tx, now_ms, &begin, &lines, OP).await?;
     let past: Vec<Past> = runs.iter().map(Stored::past).collect();
@@ -723,7 +733,7 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
         && let Some(lines) = lines::stored(&mut *tx, OP).await?
         && let Some(own) = permits::find(&mut *tx, own, OP).await?
     {
-        let held = permits::live(&mut *tx, now_ms / 1000, OP).await?;
+        let held = permits::holding(&mut tx, now_ms, Some(&lines), OP).await?;
         let slots: Vec<_> = held.iter().map(permits::Stored::held).collect();
         partner = light_stop(now_ms, &own.held(), &slots, load1, &lines).and_then(|id| {
             held.iter()

@@ -1409,6 +1409,9 @@ impl ::std::convert::From<::std::string::String>
 pub enum RefusalReason {
     /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。
     BusyKind,
+    /// 前の割り当て（別の Key。`partner`）が、いつまでを過ぎても流れている回が在るので、まだ空いていない。
+    /// `until` は、その割り当てを空ける時刻（回が終われば、もっと早く空く）。待てる断り。
+    HeldOver,
     /// 重なる軽い割り当ての回（`clash`）が、同じ worktree か出力先を使った。
     LightClash,
     /// 軽い割り当てが重なっていて、load が線以上（`partner`）。
@@ -1434,7 +1437,7 @@ pub(crate) mod refusal_reason_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, notShort]"#
+                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, heldOver, notShort]"#
             )
         }
     }
@@ -1448,6 +1451,7 @@ impl ::std::convert::TryFrom<&str> for RefusalReason {
     ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
         match s {
             "busyKind" => Ok(RefusalReason::BusyKind),
+            "heldOver" => Ok(RefusalReason::HeldOver),
             "lightClash" => Ok(RefusalReason::LightClash),
             "lightLoad" => Ok(RefusalReason::LightLoad),
             "lightPair" => Ok(RefusalReason::LightPair),
@@ -1482,6 +1486,7 @@ impl RefusalReason {
     pub fn as_str(&self) -> &str {
         match self {
             RefusalReason::BusyKind => "busyKind",
+            RefusalReason::HeldOver => "heldOver",
             RefusalReason::LightClash => "lightClash",
             RefusalReason::LightLoad => "lightLoad",
             RefusalReason::LightPair => "lightPair",
@@ -1496,6 +1501,7 @@ impl RefusalReason {
     pub const fn values() -> &'static [&'static str] {
         &[
             "busyKind",
+            "heldOver",
             "lightClash",
             "lightLoad",
             "lightPair",

@@ -815,6 +815,10 @@ enum RefusalReason {
     /// 軽い割り当てが 2 つ重なっている間は、割り当ての外の短い物を流さない（`until`）。
     LIGHT_PAIR = "lightPair"
 
+    /// 前の割り当て（別の Key。`partner`）が、いつまでを過ぎても流れている回が在るので、まだ空いていない。
+    /// `until` は、その割り当てを空ける時刻（回が終われば、もっと早く空く）。待てる断り。
+    HELD_OVER = "heldOver"
+
     /// 割り当ての外で、短い物として流せない（`short`）。
     NOT_SHORT = "notShort"
 }

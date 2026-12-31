@@ -93,6 +93,7 @@ impl Stored {
             kinds: self.kinds.clone(),
             runs: self.runs,
             per30: self.per30,
+            held_until: self.held_until,
         }
     }
 
@@ -195,7 +196,7 @@ where
 
 /// 空けていない割り当て（始まりの順）: [`live`] の物と、いつまでを過ぎても、流れている回が在るので空けない物
 /// （[`held_until`]。回の長さの上限まで）。線の値をまだ覚えていなければ（`lines` が無ければ）、[`live`] と同じ。
-async fn holding(
+pub(crate) async fn holding(
     conn: &mut SqliteConnection,
     now_ms: i64,
     lines: Option<&Lines>,

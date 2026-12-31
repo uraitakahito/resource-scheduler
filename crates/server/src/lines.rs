@@ -87,6 +87,8 @@ fn to_json(lines: &Lines) -> String {
     Value::Object(map).to_string()
 }
 
+/// 覚えた字に無い欄が在れば読めない（`None`）。DB を使い始めた後に欄を足す時は、移行で覚えた組に欄を足すか、
+/// ここで無い欄を既定の値で読む（足さないと、線の値を読む操作が全て中の失敗になる）。
 fn from_json(text: &str) -> Option<Lines> {
     let value: Value = serde_json::from_str(text).ok()?;
     let read = |name: &str| u32::try_from(value.get(name)?.as_u64()?).ok();

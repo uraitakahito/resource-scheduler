@@ -1441,3 +1441,34 @@ async fn a_light_run_holds_its_permit_for_five_minutes() {
     app.age(3).await;
     assert_eq!(app.get("/permits").await["permits"], json!([]));
 }
+
+#[tokio::test]
+async fn a_run_in_the_next_permit_waits_while_the_one_before_is_held() {
+    let app = App::new().await;
+    // 隣り合わせの割り当て: 前（member-a。今から 30 分）と、後（member-b。30 分後から 30 分）。
+    let (_, _, first) = app.place("member-a", json!({})).await;
+    let next = secs_of(&first["permit"]["until"]);
+    let (_, _, second) = app
+        .place("member-b", json!({ "start": rfc3339(next) }))
+        .await;
+    assert_eq!(second["outcome"], "placed", "{second}");
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(begun["outcome"], "go");
+    // 31 分たった: 前の割り当てはいつまでを過ぎたが、回が流れていて空いていない。後の割り当ては始まっている。
+    app.age(31).await;
+    let other = json!({
+        "kind": "vitest", "command": "npx vitest run", "shape": "vitest run",
+        "worktree": "/work/tree-b"
+    });
+    let held = app.begin("run-0002", "member-b", other.clone()).await;
+    assert_eq!(held["outcome"], "no", "{held}");
+    assert_eq!(held["refusal"]["reason"], "heldOver");
+    assert_eq!(held["refusal"]["code"], "busy");
+    assert_eq!(held["refusal"]["wait"], true);
+    assert_eq!(held["refusal"]["partner"]["key"], "member-a");
+    assert!(held["refusal"]["until"].is_string());
+    // 前の回が終われば、後の割り当ての回が始まる。
+    app.end("run-0001", 1900.0).await;
+    let go = app.begin("run-0003", "member-b", other).await;
+    assert_eq!(go["outcome"], "go", "{go}");
+}
