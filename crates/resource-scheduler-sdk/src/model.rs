@@ -35,6 +35,8 @@ pub struct Lines {
     pub max_runs: i32,
     /// `per30` の窓（分）。
     pub per30_minutes: i32,
+    /// Blender の 1 回の長さの上限（秒）。
+    pub blender_run_seconds: i32,
 }
 impl Lines {
     /// 割り当ての長さの上限（分）。
@@ -96,6 +98,10 @@ impl Lines {
     /// `per30` の窓（分）。
     pub fn per30_minutes(&self) -> i32 {
         self.per30_minutes
+    }
+    /// Blender の 1 回の長さの上限（秒）。
+    pub fn blender_run_seconds(&self) -> i32 {
+        self.blender_run_seconds
     }
 }
 impl crate::constrained::Constrained for crate::model::Lines {
@@ -232,6 +238,8 @@ pub struct Permit {
     pub runs: ::std::option::Option<i32>,
     /// 30 分の内の回数の上限。
     pub per30: ::std::option::Option<i32>,
+    /// いつまでの後も、流れている回が在るので空けない時刻。回が終わるか、回の長さの上限を越えると空く。
+    pub held_until: ::std::option::Option<::aws_smithy_types::DateTime>,
 }
 impl Permit {
     /// resource-scheduler が付けた番号。
@@ -285,6 +293,10 @@ impl Permit {
     /// 30 分の内の回数の上限。
     pub fn per30(&self) -> ::std::option::Option<i32> {
         self.per30
+    }
+    /// いつまでの後も、流れている回が在るので空けない時刻。回が終わるか、回の長さの上限を越えると空く。
+    pub fn held_until(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.held_until.as_ref()
     }
 }
 impl Permit {
@@ -1397,6 +1409,9 @@ impl ::std::convert::From<::std::string::String>
 pub enum RefusalReason {
     /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。
     BusyKind,
+    /// 前の割り当て（別の Key。`partner`）が、いつまでを過ぎても流れている回が在るので、まだ空いていない。
+    /// `until` は、その割り当てを空ける時刻（回が終われば、もっと早く空く）。待てる断り。
+    HeldOver,
     /// 重なる軽い割り当ての回（`clash`）が、同じ worktree か出力先を使った。
     LightClash,
     /// 軽い割り当てが重なっていて、load が線以上（`partner`）。
@@ -1422,7 +1437,7 @@ pub(crate) mod refusal_reason_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, notShort]"#
+                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, heldOver, notShort]"#
             )
         }
     }
@@ -1436,6 +1451,7 @@ impl ::std::convert::TryFrom<&str> for RefusalReason {
     ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
         match s {
             "busyKind" => Ok(RefusalReason::BusyKind),
+            "heldOver" => Ok(RefusalReason::HeldOver),
             "lightClash" => Ok(RefusalReason::LightClash),
             "lightLoad" => Ok(RefusalReason::LightLoad),
             "lightPair" => Ok(RefusalReason::LightPair),
@@ -1470,6 +1486,7 @@ impl RefusalReason {
     pub fn as_str(&self) -> &str {
         match self {
             RefusalReason::BusyKind => "busyKind",
+            RefusalReason::HeldOver => "heldOver",
             RefusalReason::LightClash => "lightClash",
             RefusalReason::LightLoad => "lightLoad",
             RefusalReason::LightPair => "lightPair",
@@ -1484,6 +1501,7 @@ impl RefusalReason {
     pub const fn values() -> &'static [&'static str] {
         &[
             "busyKind",
+            "heldOver",
             "lightClash",
             "lightLoad",
             "lightPair",
@@ -1509,6 +1527,55 @@ impl ::std::convert::From<::std::string::String>
 {
     fn from(value: ::std::string::String) -> Self {
         Self::Unconstrained(value)
+    }
+}
+
+/// 知らせ（環境の受け持ちに見てほしい出来事）。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct Notice {
+    #[allow(missing_docs)] // documentation missing in model
+    pub id: i64,
+    /// 知らせの種類。
+    pub kind: crate::model::NoticeKind,
+    /// 控えた時刻。
+    pub at: ::aws_smithy_types::DateTime,
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::option::Option<::std::string::String>,
+    /// 関わる回。
+    pub run: ::std::option::Option<crate::model::Run>,
+    /// 関わる割り当て。
+    pub permit: ::std::option::Option<crate::model::Permit>,
+}
+impl Notice {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn id(&self) -> i64 {
+        self.id
+    }
+    /// 知らせの種類。
+    pub fn kind(&self) -> &crate::model::NoticeKind {
+        &self.kind
+    }
+    /// 控えた時刻。
+    pub fn at(&self) -> &::aws_smithy_types::DateTime {
+        &self.at
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> ::std::option::Option<&str> {
+        self.key.as_deref()
+    }
+    /// 関わる回。
+    pub fn run(&self) -> ::std::option::Option<&crate::model::Run> {
+        self.run.as_ref()
+    }
+    /// 関わる割り当て。
+    pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.permit.as_ref()
+    }
+}
+impl Notice {
+    /// Creates a new builder-style object to manufacture [`Notice`](crate::model::Notice).
+    pub fn builder() -> crate::model::notice::Builder {
+        crate::model::notice::Builder::default()
     }
 }
 
@@ -1713,6 +1780,93 @@ impl ::std::convert::From<::std::string::String>
         Self::Unconstrained(value)
     }
 }
+
+/// 知らせの種類。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum NoticeKind {
+    /// 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、割り当てを空けた。
+    RunOverCap,
+}
+pub(crate) mod notice_kind_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#NoticeKind' failed to satisfy constraint: Member must satisfy enum value set: [runOverCap]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for NoticeKind {
+    type Error = crate::model::notice_kind_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "runOverCap" => Ok(NoticeKind::RunOverCap),
+            _ => Err(crate::model::notice_kind_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for NoticeKind {
+    type Error = crate::model::notice_kind_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for NoticeKind {
+    type Err = crate::model::notice_kind_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl NoticeKind {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            NoticeKind::RunOverCap => "runOverCap",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["runOverCap"]
+    }
+}
+impl ::std::convert::AsRef<str> for NoticeKind {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for NoticeKind {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::NoticeKind>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
 /// See [`Lines`](crate::model::Lines).
 pub(crate) mod lines_internal {
 
@@ -1751,6 +1905,8 @@ pub(crate) mod lines_internal {
         MissingMaxRuns,
         /// `per30_minutes` was not provided but it is required when building `Lines`.
         MissingPer30Minutes,
+        /// `blender_run_seconds` was not provided but it is required when building `Lines`.
+        MissingBlenderRunSeconds,
     }
     impl ::std::fmt::Display for ConstraintViolation {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -1770,6 +1926,7 @@ pub(crate) mod lines_internal {
                 ConstraintViolation::MissingLightRunSeconds => write!(f, "`light_run_seconds` was not provided but it is required when building `Lines`"),
                 ConstraintViolation::MissingMaxRuns => write!(f, "`max_runs` was not provided but it is required when building `Lines`"),
                 ConstraintViolation::MissingPer30Minutes => write!(f, "`per30_minutes` was not provided but it is required when building `Lines`"),
+                ConstraintViolation::MissingBlenderRunSeconds => write!(f, "`blender_run_seconds` was not provided but it is required when building `Lines`"),
             }
         }
     }
@@ -1840,6 +1997,10 @@ pub(crate) mod lines_internal {
                                                 message: format!("Value at '{}/per30Minutes' failed to satisfy constraint: Member must not be null", path),
                                                 path: path + "/per30Minutes",
                                             },
+            ConstraintViolation::MissingBlenderRunSeconds => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/blenderRunSeconds' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/blenderRunSeconds",
+                                            },
         }
         }
     }
@@ -1873,6 +2034,7 @@ pub(crate) mod lines_internal {
         pub(crate) light_run_seconds: ::std::option::Option<i32>,
         pub(crate) max_runs: ::std::option::Option<i32>,
         pub(crate) per30_minutes: ::std::option::Option<i32>,
+        pub(crate) blender_run_seconds: ::std::option::Option<i32>,
     }
     impl Builder {
         /// 割り当ての長さの上限（分）。
@@ -1959,6 +2121,14 @@ pub(crate) mod lines_internal {
             self.per30_minutes = Some(input.into());
             self
         }
+        /// Blender の 1 回の長さの上限（秒）。
+        pub(crate) fn set_blender_run_seconds(
+            mut self,
+            input: impl ::std::convert::Into<i32>,
+        ) -> Self {
+            self.blender_run_seconds = Some(input.into());
+            self
+        }
         /// Consumes the builder and constructs a [`Lines`](crate::model::Lines).
         ///
         /// The builder fails to construct a [`Lines`](crate::model::Lines) if a [`ConstraintViolation`] occurs.
@@ -2012,6 +2182,9 @@ pub(crate) mod lines_internal {
                 per30_minutes: self
                     .per30_minutes
                     .ok_or(ConstraintViolation::MissingPer30Minutes)?,
+                blender_run_seconds: self
+                    .blender_run_seconds
+                    .ok_or(ConstraintViolation::MissingBlenderRunSeconds)?,
             })
         }
     }
@@ -2053,6 +2226,8 @@ pub mod lines {
         MissingMaxRuns,
         /// `per30_minutes` was not provided but it is required when building `Lines`.
         MissingPer30Minutes,
+        /// `blender_run_seconds` was not provided but it is required when building `Lines`.
+        MissingBlenderRunSeconds,
     }
     impl ::std::fmt::Display for ConstraintViolation {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -2072,6 +2247,7 @@ pub mod lines {
                 ConstraintViolation::MissingLightRunSeconds => write!(f, "`light_run_seconds` was not provided but it is required when building `Lines`"),
                 ConstraintViolation::MissingMaxRuns => write!(f, "`max_runs` was not provided but it is required when building `Lines`"),
                 ConstraintViolation::MissingPer30Minutes => write!(f, "`per30_minutes` was not provided but it is required when building `Lines`"),
+                ConstraintViolation::MissingBlenderRunSeconds => write!(f, "`blender_run_seconds` was not provided but it is required when building `Lines`"),
             }
         }
     }
@@ -2101,6 +2277,7 @@ pub mod lines {
         pub(crate) light_run_seconds: ::std::option::Option<i32>,
         pub(crate) max_runs: ::std::option::Option<i32>,
         pub(crate) per30_minutes: ::std::option::Option<i32>,
+        pub(crate) blender_run_seconds: ::std::option::Option<i32>,
     }
     impl Builder {
         /// 割り当ての長さの上限（分）。
@@ -2178,6 +2355,11 @@ pub mod lines {
             self.per30_minutes = Some(input);
             self
         }
+        /// Blender の 1 回の長さの上限（秒）。
+        pub fn blender_run_seconds(mut self, input: i32) -> Self {
+            self.blender_run_seconds = Some(input);
+            self
+        }
         /// Consumes the builder and constructs a [`Lines`](crate::model::Lines).
         ///
         /// The builder fails to construct a [`Lines`](crate::model::Lines) if you do not provide a value for all non-`Option`al members.
@@ -2230,6 +2412,9 @@ pub mod lines {
                 per30_minutes: self
                     .per30_minutes
                     .ok_or(ConstraintViolation::MissingPer30Minutes)?,
+                blender_run_seconds: self
+                    .blender_run_seconds
+                    .ok_or(ConstraintViolation::MissingBlenderRunSeconds)?,
             })
         }
     }
@@ -2368,6 +2553,7 @@ pub mod permit {
         pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
         pub(crate) runs: ::std::option::Option<i32>,
         pub(crate) per30: ::std::option::Option<i32>,
+        pub(crate) held_until: ::std::option::Option<::aws_smithy_types::DateTime>,
     }
     impl Builder {
         /// resource-scheduler が付けた番号。
@@ -2430,6 +2616,14 @@ pub mod permit {
             self.per30 = input;
             self
         }
+        /// いつまでの後も、流れている回が在るので空けない時刻。回が終わるか、回の長さの上限を越えると空く。
+        pub fn held_until(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.held_until = input;
+            self
+        }
         /// Consumes the builder and constructs a [`Permit`](crate::model::Permit).
         ///
         /// The builder fails to construct a [`Permit`](crate::model::Permit) if you do not provide a value for all non-`Option`al members.
@@ -2455,6 +2649,7 @@ pub mod permit {
                 kinds: self.kinds.ok_or(ConstraintViolation::MissingKinds)?,
                 runs: self.runs,
                 per30: self.per30,
+                held_until: self.held_until,
             })
         }
     }
@@ -3599,6 +3794,108 @@ pub mod gone_run {
                 id: self.id.ok_or(ConstraintViolation::MissingId)?,
                 pid: self.pid,
                 pid_started: self.pid_started,
+            })
+        }
+    }
+}
+/// See [`Notice`](crate::model::Notice).
+pub mod notice {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `Notice`.
+        MissingId,
+        /// `kind` was not provided but it is required when building `Notice`.
+        MissingKind,
+        /// `at` was not provided but it is required when building `Notice`.
+        MissingAt,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `Notice`"
+                ),
+                ConstraintViolation::MissingKind => write!(
+                    f,
+                    "`kind` was not provided but it is required when building `Notice`"
+                ),
+                ConstraintViolation::MissingAt => write!(
+                    f,
+                    "`at` was not provided but it is required when building `Notice`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::Notice {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`Notice`](crate::model::Notice).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<i64>,
+        pub(crate) kind: ::std::option::Option<crate::model::NoticeKind>,
+        pub(crate) at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) run: ::std::option::Option<crate::model::Run>,
+        pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn id(mut self, input: i64) -> Self {
+            self.id = Some(input);
+            self
+        }
+        /// 知らせの種類。
+        pub fn kind(mut self, input: crate::model::NoticeKind) -> Self {
+            self.kind = Some(input);
+            self
+        }
+        /// 控えた時刻。
+        pub fn at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.at = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.key = input;
+            self
+        }
+        /// 関わる回。
+        pub fn run(mut self, input: ::std::option::Option<crate::model::Run>) -> Self {
+            self.run = input;
+            self
+        }
+        /// 関わる割り当て。
+        pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`Notice`](crate::model::Notice).
+        ///
+        /// The builder fails to construct a [`Notice`](crate::model::Notice) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::Notice, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::Notice, ConstraintViolation> {
+            Ok(crate::model::Notice {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                kind: self.kind.ok_or(ConstraintViolation::MissingKind)?,
+                at: self.at.ok_or(ConstraintViolation::MissingAt)?,
+                key: self.key,
+                run: self.run,
+                permit: self.permit,
             })
         }
     }

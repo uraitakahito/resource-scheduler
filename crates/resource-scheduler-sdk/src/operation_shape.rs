@@ -190,7 +190,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Pla
     }
 }
 
-/// 今効いている割り当てと、先の割り当て（いつまでが今より後で、消していない物）。始まりの順。
+/// 空けていない割り当て（消していなくて、いつまでが今より後の物と、いつまでを過ぎても流れている回が在って空けていない物）。始まりの順。
 pub struct ListPermits;
 
 impl ::aws_smithy_http_server::operation::OperationShape for ListPermits {
@@ -228,7 +228,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Lis
     }
 }
 
-/// 割り当てを消す。Key と始まり（秒まで）の両方が合う割り当てだけを消す。 - `end` は始まった割り当てだけ、`cancel` はまだ始まっていない割り当てだけを消す。 - 合う割り当てが無ければ、何も消さずに `removed: false` を返す（遅れて届いた知らせで、後の割り当てを消さないため）。 - 消した割り当ても、歴史として DB に残る。
+/// 割り当てを消す。Key と始まり（秒まで）の両方が合う割り当てだけを消す。 - `end` は始まった割り当てだけ、`cancel` はまだ始まっていない割り当てだけを消す。 - 消せるのは、空けていない割り当てだけ（`ListPermits` が返す物）。 - 合う割り当てが無ければ、何も消さずに `removed: false` を返す（遅れて届いた知らせで、後の割り当てを消さないため）。 - 消した割り当ても、歴史として DB に残る。
 pub struct RemovePermit;
 
 impl ::aws_smithy_http_server::operation::OperationShape for RemovePermit {
@@ -397,6 +397,82 @@ impl ::aws_smithy_http_server::operation::OperationShape for ListRuns {
 }
 
 impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListRuns {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// まだ受け取っていない知らせ。古い順。
+pub struct ListNotices;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ListNotices {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ListNotices",
+            "dev.resourcescheduler",
+            "ListNotices",
+        );
+
+    type Input = crate::input::ListNoticesInput;
+    type Output = crate::output::ListNoticesOutput;
+    type Error = crate::error::ListNoticesError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListNotices {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 知らせを受け取った事にする（`ListNotices` に出なくなる。歴史としては残る）。
+pub struct TakeNotice;
+
+impl ::aws_smithy_http_server::operation::OperationShape for TakeNotice {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#TakeNotice",
+            "dev.resourcescheduler",
+            "TakeNotice",
+        );
+
+    type Input = crate::input::TakeNoticeInput;
+    type Output = crate::output::TakeNoticeOutput;
+    type Error = crate::error::TakeNoticeError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for TakeNotice {
     type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
         ::aws_smithy_http_server::instrumentation::MakeIdentity,
         ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<

@@ -529,7 +529,7 @@ fn lines() -> Value {
         "maxMinutes": 60, "maxAheadHours": 24, "loadLimit": 50, "shortSeconds": 60,
         "shortWindowMinutes": 30, "shortCount": 3, "shortLoad": 20, "handLimit": 1,
         "runningMaxMinutes": 90, "lightMax": 2, "lightLoad": 20, "lightStopLoad": 40,
-        "lightRunSeconds": 300, "maxRuns": 99, "per30Minutes": 30
+        "lightRunSeconds": 300, "maxRuns": 99, "per30Minutes": 30, "blenderRunSeconds": 600
     })
 }
 
@@ -1305,4 +1305,170 @@ async fn an_end_is_written_once_and_a_stuck_mark_can_be_cleared() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(unknown["ended"], false);
     assert_eq!(unknown["run"], Value::Null);
+}
+
+// ---- 流れている回が在る間は、割り当てを空けない ----
+
+impl App {
+    /// 割り当てと回を、`minutes` 分だけ過去へずらす（時刻を進めた事にする）。
+    async fn age(&self, minutes: i64) {
+        sqlx::query("update permits set from_at = from_at - ?, until_at = until_at - ?")
+            .bind(minutes * 60)
+            .bind(minutes * 60)
+            .execute(self.db.write())
+            .await
+            .expect("割り当てをずらす");
+        sqlx::query("update runs set at_ms = at_ms - ?")
+            .bind(minutes * 60_000)
+            .execute(self.db.write())
+            .await
+            .expect("回をずらす");
+    }
+}
+
+#[tokio::test]
+async fn a_permit_past_its_until_is_held_while_its_run_flows() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(begun["outcome"], "go");
+    // 40 分たった: 30 分の割り当てはいつまでを過ぎたが、回がまだ流れている。
+    app.age(40).await;
+    let listed = app.get("/permits").await;
+    assert_eq!(listed["permits"][0]["id"], placed["permit"]["id"]);
+    // 空けない時刻は、回の始まり + 回の長さの上限（重い割り当ての回は 60 分）。
+    let held_until = secs_of(&listed["permits"][0]["heldUntil"]);
+    let at = secs_of(&app.get("/runs").await["runs"][0]["at"]);
+    assert_eq!(held_until, at + 3600);
+    // ほかの割り当ては置けず、空く始まりは、空けない時刻。
+    let (_, _, waits) = app.place("member-b", json!({})).await;
+    assert_eq!(waits["outcome"], "busy");
+    assert_eq!(waits["holding"][0]["id"], placed["permit"]["id"]);
+    assert_eq!(secs_of(&waits["free"]), held_until);
+    // いつまでを過ぎた割り当てでは、新しい回は始めない（自分の割り当てと読まない）。
+    app.end("run-0001", 2400.0).await;
+    let late = app.begin("run-0002", "member-a", json!({})).await;
+    assert_eq!(late["outcome"], "no");
+    assert_eq!(late["refusal"]["code"], "noPermit");
+    // 回が終わったので、空いている。
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    let (_, _, next) = app.place("member-b", json!({})).await;
+    assert_eq!(next["outcome"], "placed");
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+}
+
+#[tokio::test]
+async fn a_run_over_its_cap_frees_the_permit_and_leaves_one_notice() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    // 61 分たった: 回の長さの上限（60 分）を越えた。
+    app.age(61).await;
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    let (_, _, next) = app.place("member-b", json!({})).await;
+    assert_eq!(next["outcome"], "placed");
+    let notices = app.get("/notices").await;
+    let list = notices["notices"].as_array().expect("並び");
+    assert_eq!(list.len(), 1, "{notices}");
+    assert_eq!(list[0]["kind"], "runOverCap");
+    assert_eq!(list[0]["key"], "member-a");
+    assert_eq!(list[0]["run"]["id"], "run-0001");
+    assert_eq!(list[0]["permit"]["id"], placed["permit"]["id"]);
+    // 同じ回の知らせは 1 度だけ。
+    app.place("member-c", json!({})).await;
+    app.begin("run-0002", "member-c", json!({ "kind": "vitest" }))
+        .await;
+    assert_eq!(
+        app.get("/notices").await["notices"]
+            .as_array()
+            .expect("並び")
+            .len(),
+        1
+    );
+    // 受け取ると、一覧から消える。2 度目は何もしない。
+    let id = list[0]["id"].as_i64().expect("番号");
+    let uri = format!("/notices/{id}/take");
+    let take = || app.json(Method::POST, &uri, json!({ "by": "devops-a" }));
+    let (status, _, first) = take().await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(first["taken"], true);
+    let (_, _, again) = take().await;
+    assert_eq!(again["taken"], false);
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+}
+
+#[tokio::test]
+async fn a_held_permit_can_be_ended() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    app.age(40).await;
+    let from = secs_of(&placed["permit"]["from"]) - 40 * 60;
+    let (_, _, removed) = app
+        .json(
+            Method::POST,
+            "/permits/remove",
+            json!({ "key": "member-a", "from": rfc3339(from), "how": "end", "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(removed["removed"], true, "{removed}");
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+}
+
+#[tokio::test]
+async fn a_light_run_holds_its_permit_for_five_minutes() {
+    let app = App::new().await;
+    let light = json!({ "light": true, "kinds": ["cargo"], "minutes": 1 });
+    app.place("member-a", light).await;
+    let begun = app
+        .begin(
+            "run-0001",
+            "member-a",
+            json!({ "target": "/work/tree-a/target" }),
+        )
+        .await;
+    assert_eq!(begun["outcome"], "go", "{begun}");
+    // 3 分たった: 1 分の割り当ては過ぎたが、軽い回の上限（5 分）の内。
+    app.age(3).await;
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .expect("並び")
+            .len(),
+        1
+    );
+    // 6 分たった: 上限を越えたので空く。
+    app.age(3).await;
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+}
+
+#[tokio::test]
+async fn a_run_in_the_next_permit_waits_while_the_one_before_is_held() {
+    let app = App::new().await;
+    // 隣り合わせの割り当て: 前（member-a。今から 30 分）と、後（member-b。30 分後から 30 分）。
+    let (_, _, first) = app.place("member-a", json!({})).await;
+    let next = secs_of(&first["permit"]["until"]);
+    let (_, _, second) = app
+        .place("member-b", json!({ "start": rfc3339(next) }))
+        .await;
+    assert_eq!(second["outcome"], "placed", "{second}");
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(begun["outcome"], "go");
+    // 31 分たった: 前の割り当てはいつまでを過ぎたが、回が流れていて空いていない。後の割り当ては始まっている。
+    app.age(31).await;
+    let other = json!({
+        "kind": "vitest", "command": "npx vitest run", "shape": "vitest run",
+        "worktree": "/work/tree-b"
+    });
+    let held = app.begin("run-0002", "member-b", other.clone()).await;
+    assert_eq!(held["outcome"], "no", "{held}");
+    assert_eq!(held["refusal"]["reason"], "heldOver");
+    assert_eq!(held["refusal"]["code"], "busy");
+    assert_eq!(held["refusal"]["wait"], true);
+    assert_eq!(held["refusal"]["partner"]["key"], "member-a");
+    assert!(held["refusal"]["until"].is_string());
+    // 前の回が終われば、後の割り当ての回が始まる。
+    app.end("run-0001", 1900.0).await;
+    let go = app.begin("run-0003", "member-b", other).await;
+    assert_eq!(go["outcome"], "go", "{go}");
 }

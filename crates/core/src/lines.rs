@@ -35,11 +35,13 @@ pub struct Lines {
     pub max_runs: u32,
     /// per30 の窓（分）。
     pub per30_minutes: u32,
+    /// Blender の 1 回の長さの上限（秒）。
+    pub blender_run_seconds: u32,
 }
 
 impl Lines {
     /// 欄の名（API の字）と値の並び。
-    pub fn fields(&self) -> [(&'static str, u32); 15] {
+    pub fn fields(&self) -> [(&'static str, u32); 16] {
         [
             ("maxMinutes", self.max_minutes),
             ("maxAheadHours", self.max_ahead_hours),
@@ -56,6 +58,7 @@ impl Lines {
             ("lightRunSeconds", self.light_run_seconds),
             ("maxRuns", self.max_runs),
             ("per30Minutes", self.per30_minutes),
+            ("blenderRunSeconds", self.blender_run_seconds),
         ]
     }
 
@@ -100,6 +103,7 @@ pub(crate) mod tests {
             light_run_seconds: 300,
             max_runs: 99,
             per30_minutes: 30,
+            blender_run_seconds: 600,
         }
     }
 

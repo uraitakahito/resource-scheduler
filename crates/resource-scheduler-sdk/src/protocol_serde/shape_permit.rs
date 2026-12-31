@@ -59,5 +59,10 @@ pub fn ser_permit(
             ::aws_smithy_types::Number::NegInt((*var_4).into()),
         );
     }
+    if let Some(var_5) = &input.held_until {
+        object
+            .key("heldUntil")
+            .date_time(var_5, ::aws_smithy_types::date_time::Format::DateTime)?;
+    }
     Ok(())
 }

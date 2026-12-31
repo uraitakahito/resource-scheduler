@@ -18,8 +18,8 @@ pub fn reply(status: StatusCode, kind: &'static str, message: &str) -> Response 
 
 use resource_scheduler_sdk::error::{
     BeatRunError, BeginRunError, EndRunError, GetLinesError, InternalError, LinesMismatch,
-    ListPermitsError, ListRunsError, PlacePermitError, PutLinesError, RemovePermitError,
-    Unavailable, ValidationException,
+    ListNoticesError, ListPermitsError, ListRunsError, PlacePermitError, PutLinesError,
+    RemovePermitError, TakeNoticeError, Unavailable, ValidationException,
 };
 
 /// 混んでいる時の字。
@@ -134,6 +134,17 @@ macro_rules! from_failure_judged {
     )*};
 }
 
-from_failure_plain!(GetLinesError, ListPermitsError, ListRunsError);
-from_failure_invalid!(PutLinesError, RemovePermitError, BeatRunError, EndRunError);
+from_failure_plain!(
+    GetLinesError,
+    ListPermitsError,
+    ListRunsError,
+    ListNoticesError
+);
+from_failure_invalid!(
+    PutLinesError,
+    RemovePermitError,
+    BeatRunError,
+    EndRunError,
+    TakeNoticeError
+);
 from_failure_judged!(PlacePermitError, BeginRunError);

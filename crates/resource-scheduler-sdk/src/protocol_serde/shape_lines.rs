@@ -197,6 +197,17 @@ where
                                     builder = builder.set_per30_minutes(v);
                                 }
                             }
+                            "blenderRunSeconds" => {
+                                if let Some(v) =
+                                    ::aws_smithy_json::deserialize::token::expect_number_or_null(
+                                        tokens.next(),
+                                    )?
+                                    .map(i32::try_from)
+                                    .transpose()?
+                                {
+                                    builder = builder.set_blender_run_seconds(v);
+                                }
+                            }
                             _ => ::aws_smithy_json::deserialize::token::skip_value(tokens)?,
                         }
                     }
@@ -311,6 +322,12 @@ pub fn ser_lines(
         object.key("per30Minutes").number(
             #[allow(clippy::useless_conversion)]
             ::aws_smithy_types::Number::NegInt((input.per30_minutes).into()),
+        );
+    }
+    {
+        object.key("blenderRunSeconds").number(
+            #[allow(clippy::useless_conversion)]
+            ::aws_smithy_types::Number::NegInt((input.blender_run_seconds).into()),
         );
     }
     Ok(())

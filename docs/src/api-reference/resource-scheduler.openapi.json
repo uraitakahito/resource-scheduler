@@ -207,9 +207,161 @@
         ]
       }
     },
+    "/notices": {
+      "get": {
+        "description": "まだ受け取っていない知らせ。古い順。",
+        "operationId": "ListNotices",
+        "responses": {
+          "200": {
+            "description": "ListNotices 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListNoticesResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "知らせ"
+        ]
+      }
+    },
+    "/notices/{id}/take": {
+      "post": {
+        "description": "知らせを受け取った事にする（`ListNotices` に出なくなる。歴史としては残る）。",
+        "operationId": "TakeNotice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeNoticeRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "number"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "TakeNotice 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TakeNoticeResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "知らせ"
+        ]
+      }
+    },
     "/permits": {
       "get": {
-        "description": "今効いている割り当てと、先の割り当て（いつまでが今より後で、消していない物）。始まりの順。",
+        "description": "空けていない割り当て（消していなくて、いつまでが今より後の物と、いつまでを過ぎても流れている回が在って空けていない物）。始まりの順。",
         "operationId": "ListPermits",
         "responses": {
           "200": {
@@ -359,7 +511,7 @@
     },
     "/permits/remove": {
       "post": {
-        "description": "割り当てを消す。Key と始まり（秒まで）の両方が合う割り当てだけを消す。\n\n- `end` は始まった割り当てだけ、`cancel` はまだ始まっていない割り当てだけを消す。\n- 合う割り当てが無ければ、何も消さずに `removed: false` を返す（遅れて届いた知らせで、後の割り当てを消さないため）。\n- 消した割り当ても、歴史として DB に残る。",
+        "description": "割り当てを消す。Key と始まり（秒まで）の両方が合う割り当てだけを消す。\n\n- `end` は始まった割り当てだけ、`cancel` はまだ始まっていない割り当てだけを消す。\n- 消せるのは、空けていない割り当てだけ（`ListPermits` が返す物）。\n- 合う割り当てが無ければ、何も消さずに `removed: false` を返す（遅れて届いた知らせで、後の割り当てを消さないため）。\n- 消した割り当ても、歴史として DB に残る。",
         "operationId": "RemovePermit",
         "requestBody": {
           "content": {
@@ -1316,9 +1468,14 @@
           "per30Minutes": {
             "type": "number",
             "description": "`per30` の窓（分）。"
+          },
+          "blenderRunSeconds": {
+            "type": "number",
+            "description": "Blender の 1 回の長さの上限（秒）。"
           }
         },
         "required": [
+          "blenderRunSeconds",
           "handLimit",
           "lightLoad",
           "lightMax",
@@ -1346,6 +1503,26 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "ListNoticesResponseContent": {
+        "type": "object",
+        "properties": {
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            }
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "notices",
+          "now"
         ]
       },
       "ListPermitsResponseContent": {
@@ -1403,6 +1580,44 @@
         "required": [
           "cores",
           "name"
+        ]
+      },
+      "Notice": {
+        "type": "object",
+        "description": "知らせ（環境の受け持ちに見てほしい出来事）。",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NoticeKind"
+          },
+          "at": {
+            "type": "string",
+            "description": "控えた時刻。",
+            "format": "date-time"
+          },
+          "key": {
+            "type": "string"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run"
+          },
+          "permit": {
+            "$ref": "#/components/schemas/Permit"
+          }
+        },
+        "required": [
+          "at",
+          "id",
+          "kind"
+        ]
+      },
+      "NoticeKind": {
+        "type": "string",
+        "description": "知らせの種類。",
+        "enum": [
+          "runOverCap"
         ]
       },
       "PayloadTooLargeResponseContent": {
@@ -1473,6 +1688,11 @@
           "per30": {
             "type": "number",
             "description": "30 分の内の回数の上限。"
+          },
+          "heldUntil": {
+            "type": "string",
+            "description": "いつまでの後も、流れている回が在るので空けない時刻。回が終わるか、回の長さの上限を越えると空く。",
+            "format": "date-time"
           }
         },
         "required": [
@@ -1729,6 +1949,7 @@
           "lightLoad",
           "loadLimit",
           "lightPair",
+          "heldOver",
           "notShort"
         ]
       },
@@ -1985,6 +2206,30 @@
           "missing"
         ]
       },
+      "TakeNoticeRequestContent": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "受け取る者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by"
+        ]
+      },
+      "TakeNoticeResponseContent": {
+        "type": "object",
+        "properties": {
+          "taken": {
+            "type": "boolean",
+            "description": "この呼びで受け取った（もう受け取ってあった・知らない番号なら偽）。"
+          }
+        },
+        "required": [
+          "taken"
+        ]
+      },
       "UnavailableResponseContent": {
         "type": "object",
         "description": "混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。\n書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。",
@@ -2057,6 +2302,10 @@
     {
       "name": "回",
       "description": "回（命令 1 度の流し）を始めてよいかの判じと、心拍・終わり。"
+    },
+    {
+      "name": "知らせ",
+      "description": "環境の受け持ちに見てほしい出来事。"
     }
   ]
 }

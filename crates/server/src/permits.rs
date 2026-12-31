@@ -5,17 +5,20 @@
 use std::sync::Arc;
 
 use aws_smithy_types::DateTime;
+use resource_scheduler_core::lines::Lines;
 use resource_scheduler_core::permit::{Ask, Kind, Placed, Slot, place};
-use resource_scheduler_core::run::Held;
+use resource_scheduler_core::run::{Held, Past, held_until};
 use resource_scheduler_sdk::error::{ListPermitsError, PlacePermitError, RemovePermitError};
 use resource_scheduler_sdk::input::{ListPermitsInput, PlacePermitInput, RemovePermitInput};
 use resource_scheduler_sdk::model::{self, PlaceOutcome, RemoveHow};
 use resource_scheduler_sdk::output::{ListPermitsOutput, PlacePermitOutput, RemovePermitOutput};
-use sqlx::{Row, Sqlite};
+use sqlx::{Row, Sqlite, SqliteConnection};
 
 use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::lines;
+use crate::notices;
+use crate::runs;
 
 /// 名（`by`・`project`）の長さの上限。
 const NAME_MAX: usize = 200;
@@ -37,6 +40,8 @@ pub(crate) struct Stored {
     kinds: Vec<Kind>,
     runs: Option<i64>,
     per30: Option<i64>,
+    /// いつまでの後も、流れている回が在るので空けない時刻（DB の欄でなく、読んだ後に計算して入れる）。
+    held_until: Option<i64>,
 }
 
 /// 読む欄の並び（SQL の字に埋める。SQL は字の定数だけで組む）。
@@ -62,6 +67,7 @@ impl Stored {
             kinds: kinds.split(',').filter_map(Kind::parse).collect(),
             runs: row.try_get("runs")?,
             per30: row.try_get("per30")?,
+            held_until: None,
         })
     }
 
@@ -72,6 +78,7 @@ impl Stored {
             from: self.from,
             until: self.until,
             light: self.light,
+            held_until: self.held_until,
         }
     }
 
@@ -86,6 +93,7 @@ impl Stored {
             kinds: self.kinds.clone(),
             runs: self.runs,
             per30: self.per30,
+            held_until: self.held_until,
         }
     }
 
@@ -104,6 +112,7 @@ impl Stored {
             kinds: self.kinds.iter().map(|kind| kind_model(*kind)).collect(),
             runs: count(self.runs),
             per30: count(self.per30),
+            held_until: self.held_until.map(DateTime::from_secs),
         }
     }
 }
@@ -185,6 +194,59 @@ where
         .map_err(|e| Failure::db(operation, e))
 }
 
+/// 空けていない割り当て（始まりの順）: [`live`] の物と、いつまでを過ぎても、流れている回が在るので空けない物
+/// （[`held_until`]。回の長さの上限まで）。線の値をまだ覚えていなければ（`lines` が無ければ）、[`live`] と同じ。
+pub(crate) async fn holding(
+    conn: &mut SqliteConnection,
+    now_ms: i64,
+    lines: Option<&Lines>,
+    operation: &str,
+) -> Result<Vec<Stored>, Failure> {
+    let now = now_ms / 1000;
+    let Some(lines) = lines else {
+        return live(conn, now, operation).await;
+    };
+    let rows = sqlx::query(concat!(
+        "select ",
+        columns!(),
+        " from permits
+          where removed_at is null
+            and (until_at > ? or id in (
+              select permit_id from runs
+              where mode = 'permit' and permit_id is not null and (ended_ms is null or stuck = 1)))
+          order by from_at, id"
+    ))
+    .bind(now)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    let mut permits: Vec<Stored> = rows
+        .iter()
+        .map(Stored::read)
+        .collect::<Result<_, _>>()
+        .map_err(|e| Failure::db(operation, e))?;
+    let open: Vec<Past> = runs::open_in_permits(conn, operation)
+        .await?
+        .iter()
+        .map(runs::Stored::past)
+        .collect();
+    for permit in &mut permits {
+        permit.held_until =
+            held_until(now_ms, permit.id, &open, lines).filter(|held| *held > permit.until);
+    }
+    permits.retain(|permit| permit.until > now || permit.held_until.is_some());
+    Ok(permits)
+}
+
+/// 番号の割り当てを、API の形で読む（消した物・過ぎた物も）。
+pub(crate) async fn model_of(
+    conn: &mut SqliteConnection,
+    id: i64,
+    operation: &str,
+) -> Result<Option<model::Permit>, Failure> {
+    Ok(find(conn, id, operation).await?.as_ref().map(Stored::model))
+}
+
 pub async fn place_permit(
     db: Arc<Db>,
     input: PlacePermitInput,
@@ -216,8 +278,11 @@ pub async fn place_permit(
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
     lines::agree(&mut tx, &lines, &by, OP).await?;
     // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で判じない）。
-    let now = db::now_secs();
-    let held = live(&mut *tx, now, OP).await?;
+    let now_ms = db::now_millis();
+    let now = now_ms / 1000;
+    // 回の長さの上限を越えた回は、先に知らせを控える（その回の割り当ては、もう空いている物として読む）。
+    notices::sweep(&mut tx, now_ms, &lines, OP).await?;
+    let held = holding(&mut tx, now_ms, Some(&lines), OP).await?;
     let slots: Vec<Slot> = held.iter().map(Stored::slot).collect();
     let placed = place(now, &slots, &ask, &lines).map_err(|refused| Failure::invalid(refused.0))?;
     let pick = |ids: &[i64]| -> Vec<model::Permit> {
@@ -268,6 +333,7 @@ pub async fn place_permit(
                 kinds: ask.kinds.clone(),
                 runs: ask.runs,
                 per30: ask.per30,
+                held_until: None,
             };
             tracing::info!(
                 id,
@@ -301,7 +367,7 @@ pub async fn place_permit(
             now: DateTime::from_secs(now),
         },
     };
-    // 置かなかった時も commit する（初めて受けた線の値の組を覚えるため）。
+    // 置かなかった時も commit する（初めて受けた線の値の組の覚えと、控えた知らせを残すため）。
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     Ok(output)
 }
@@ -310,11 +376,14 @@ pub async fn list_permits(
     db: Arc<Db>,
     _input: ListPermitsInput,
 ) -> Result<ListPermitsOutput, ListPermitsError> {
-    let now = db::now_secs();
-    let held = live(db.read(), now, "ListPermits").await?;
+    const OP: &str = "ListPermits";
+    let mut conn = db.read().acquire().await.map_err(|e| Failure::db(OP, e))?;
+    let now_ms = db::now_millis();
+    let lines = lines::stored(&mut *conn, OP).await?;
+    let held = holding(&mut conn, now_ms, lines.as_ref(), OP).await?;
     Ok(ListPermitsOutput {
         permits: held.iter().map(Stored::model).collect(),
-        now: DateTime::from_secs(now),
+        now: DateTime::from_secs(now_ms / 1000),
     })
 }
 
@@ -331,38 +400,37 @@ pub async fn remove_permit(
         RemoveHow::Cancel => "cancel",
     };
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
-    let now = db::now_secs();
+    let now_ms = db::now_millis();
+    let now = now_ms / 1000;
+    // 消せるのは、空けていない割り当て（いつまでが今より後か、流れている回が在って空けていない物）だけ。
     // end は始まった割り当て（始まりが今以前）だけ、cancel はまだ始まっていない割り当てだけ。
-    // いつまでを過ぎた割り当ては消さない（効いている割り当ての中からだけ消す。今の roster と同じ）。
+    let lines = lines::stored(&mut *tx, OP).await?;
+    let held = holding(&mut tx, now_ms, lines.as_ref(), OP).await?;
     let started = how == "end";
-    let rows = sqlx::query(concat!(
-        "update permits set removed_at = ?, removed_how = ?, removed_by = ?
-         where removed_at is null and until_at > ? and key = ? and from_at = ? and (from_at <= ?) = ?
-         returning ",
-        columns!()
-    ))
-    .bind(db::now())
-    .bind(how)
-    .bind(&by)
-    .bind(now)
-    .bind(&key)
-    .bind(from)
-    .bind(now)
-    .bind(started)
-    .fetch_all(&mut *tx)
-    .await
-    .map_err(|e| Failure::db(OP, e))?;
-    let removed = rows
-        .first()
-        .map(Stored::read)
-        .transpose()
-        .map_err(|e| Failure::db(OP, e))?;
+    let hit = held
+        .iter()
+        .find(|stored| stored.key == key && stored.from == from && (stored.from <= now) == started);
+    let removed = match hit {
+        None => None,
+        Some(stored) => {
+            sqlx::query(
+                "update permits set removed_at = ?, removed_how = ?, removed_by = ?
+                 where id = ? and removed_at is null",
+            )
+            .bind(db::now())
+            .bind(how)
+            .bind(&by)
+            .bind(stored.id)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| Failure::db(OP, e))?;
+            Some(stored.clone())
+        }
+    };
     let others = if removed.is_some() {
         Vec::new()
     } else {
-        live(&mut *tx, now, OP)
-            .await?
-            .iter()
+        held.iter()
             .filter(|stored| stored.key == key)
             .map(Stored::model)
             .collect()
