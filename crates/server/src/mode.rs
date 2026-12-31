@@ -17,6 +17,23 @@ use crate::permits::one_line;
 /// settings の名。
 const NAME: &str = "manual";
 
+/// settings の名: 「手の道の間」を最後に外した時刻（ミリ秒の数の字）。見回りが、回の心拍の欠けを数え始める
+/// 時刻に使う（手の道の間は心拍を受けないので、その間の欠けを数えない）。
+const OFF_AT: &str = "manualOffMs";
+
+/// 「手の道の間」を最後に外した時刻（ミリ秒）。外した事が無ければ `None`。
+pub(crate) async fn off_ms(
+    conn: &mut SqliteConnection,
+    operation: &str,
+) -> Result<Option<i64>, Failure> {
+    let value: Option<String> = sqlx::query_scalar("select value from settings where name = ?")
+        .bind(OFF_AT)
+        .fetch_optional(conn)
+        .await
+        .map_err(|e| Failure::db(operation, e))?;
+    Ok(value.and_then(|text| text.parse().ok()))
+}
+
 /// 「手の道の間」か。
 pub(crate) async fn is_manual<'e, E>(executor: E, operation: &str) -> Result<bool, Failure>
 where
@@ -70,6 +87,20 @@ pub async fn set_manual(
     .execute(&mut *tx)
     .await
     .map_err(|e| Failure::db(OP, e))?;
+    if !input.on {
+        sqlx::query(
+            "insert into settings (name, value, updated_at, updated_by) values (?, ?, ?, ?)
+             on conflict (name) do update set value = excluded.value,
+               updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+        )
+        .bind(OFF_AT)
+        .bind(db::now_millis().to_string())
+        .bind(db::now())
+        .bind(&by)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| Failure::db(OP, e))?;
+    }
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     tracing::info!(by, on = input.on, was, "手の道の間を替えた");
     Ok(SetManualOutput {

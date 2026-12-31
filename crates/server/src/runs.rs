@@ -347,7 +347,7 @@ pub(crate) async fn past_their_permit(
 pub(crate) async fn mark_unknown(
     conn: &mut SqliteConnection,
     now_ms: i64,
-    up_ms: i64,
+    since_ms: i64,
     operation: &str,
 ) -> Result<usize, Failure> {
     let rows = sqlx::query(
@@ -362,7 +362,7 @@ pub(crate) async fn mark_unknown(
     for row in &rows {
         let get = |e| Failure::db(operation, e);
         let last_ms: i64 = row.try_get("last_ms").map_err(get)?;
-        if !beat_lost(now_ms, last_ms, up_ms) {
+        if !beat_lost(now_ms, last_ms, since_ms) {
             continue;
         }
         let id: String = row.try_get("id").map_err(get)?;

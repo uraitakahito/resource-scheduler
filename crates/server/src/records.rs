@@ -444,7 +444,8 @@ async fn put_run(
         sqlx::query(
             "update runs set pid = coalesce(?, pid), pid_started = coalesce(?, pid_started),
                idle = ?, beat_ms = ?, ended_ms = ?, ended_how = ?, seconds = ?, status = ?,
-               signal = ?, stopped = ?, stuck = ?, built = ?, ended_by = ?
+               signal = ?, stopped = ?, stuck = ?, built = ?, ended_by = ?,
+               unknown_ms = case when ? then null else unknown_ms end
              where id = ? and ended_ms is null",
         )
         .bind(run.pid)
@@ -461,6 +462,8 @@ async fn put_run(
         .bind(end.is_some_and(|end| end.stuck))
         .bind(end.and_then(|end| end.built))
         .bind(end.map(|_| by))
+        // 前より新しい心拍が届いたら、「分からない」の印を消す（心拍の操作と同じ扱い）。
+        .bind(run.beat_ms > old.beat_ms())
         .bind(&run.id)
         .execute(&mut *conn)
         .await

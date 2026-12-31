@@ -96,7 +96,12 @@ async fn sweep(db: &Db, patrol: &Patrol, now_ms: i64) -> Result<Swept, Failure> 
         None => 0,
     };
     queue::sweep(&mut tx, now_ms, OP).await?;
-    let unknown = runs::mark_unknown(&mut tx, now_ms, patrol.up_ms, OP).await?;
+    // 心拍の欠けを数え始める時刻: 起きた時刻と、「手の道の間」を最後に外した時刻の、後の方
+    // （手の道の間は心拍を受けないので、その間の欠けを数えない）。
+    let since_ms = mode::off_ms(&mut tx, OP)
+        .await?
+        .map_or(patrol.up_ms, |off| off.max(patrol.up_ms));
+    let unknown = runs::mark_unknown(&mut tx, now_ms, since_ms, OP).await?;
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     Ok(Swept {
         manual: false,

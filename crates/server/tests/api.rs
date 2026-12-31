@@ -2654,6 +2654,49 @@ async fn the_patrol_writes_nothing_while_manual() {
 }
 
 #[tokio::test]
+async fn the_patrol_does_not_count_beats_missed_while_manual() {
+    // 1 時間前に起きた server。10 分前に始まった回の心拍は、「手の道の間」の間、届いていない。
+    let now = now_ms();
+    let app = App::with_patrol(
+        Metrics::new("http://127.0.0.1:1"),
+        Patrol::new(now - 3_600_000),
+    )
+    .await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    assert_eq!(placed["outcome"], "placed");
+    app.begin("run-0001", "member-a", json!({})).await;
+    sqlx::query("update runs set at_ms = at_ms - 600000")
+        .execute(app.db.write())
+        .await
+        .expect("回をずらす");
+    app.manual(true).await;
+    app.manual(false).await;
+    // 外した後の 30 秒を除いて、180 秒に届かない間は、印を付けない。
+    let swept = patrol::once(&app.db, &app.patrol, now + 200_000)
+        .await
+        .expect("見回り");
+    assert_eq!(swept.unknown, 0);
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+    // 届けば、付ける。
+    let swept = patrol::once(&app.db, &app.patrol, now_ms() + 215_000)
+        .await
+        .expect("見回り");
+    assert_eq!(swept.unknown, 1);
+    // 判じないで入れた記録の心拍が、前より新しければ、印は消える。
+    assert!(
+        app.get("/runs").await["runs"][0]["unknown"]
+            .as_str()
+            .is_some()
+    );
+    app.manual(true).await;
+    let mut beaten = run_record("run-0001", "member-a", now / 1000 - 600, now / 1000);
+    beaten["beat"] = json!(rfc3339(now / 1000 + 300));
+    app.import(json!({ "runs": [beaten], "by": "devops-a" }))
+        .await;
+    assert!(app.get("/runs").await["runs"][0]["unknown"].is_null());
+}
+
+#[tokio::test]
 async fn a_stale_patrol_shows_in_healthz_and_stops_auto_permits() {
     // 61 秒前に起きて、見回りが 1 度も済んでいない。
     let at = unix_now();
