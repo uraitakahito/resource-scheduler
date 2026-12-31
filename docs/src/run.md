@@ -111,12 +111,12 @@ container stop resource-scheduler.box
 mkdir -p -m 700 ~/resource-scheduler-backups
 container run --rm \
   -v resource-scheduler-data-v1:/data:ro -v "$HOME/resource-scheduler-backups:/out" \
-  public.ecr.aws/docker/library/rust:1.100.0-alpine \
+  public.ecr.aws/docker/library/rust:1.100.0-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 \
   sh -c 'umask 077 && cp /data/resource-scheduler.db "/out/resource-scheduler-$(date +%Y%m%d-%H%M).db"'
 container start resource-scheduler.box
 ```
 
-- 動かす image は空で `cp` も無いので、file を写す時だけ、shell のある image を借りる（上は `Containerfile` の build の段と同じ物。何でもよい）。
+- 動かす image は空で `cp` も無いので、file を写す時だけ、shell のある image を借りる（上は `Containerfile` の build の段と同じ物を、同じ digest で名指している。tag だけで名指さない: この container は、記録の入った DB を読み、控えの folder に書ける）。
 - 止める合図で閉じた DB は、書きかけ（`-wal`）を本体に入れ終えている。`/data` に `resource-scheduler.db-wal` が残っていたら（止める合図でなく落ちた後）、1 度起こして止め直してから写す。
 - 置き場は `~/resource-scheduler-backups/`（本人だけが入れる 700）。file は本人だけが読める 600 にする（中身は、メンバーの名・命令の字・worktree の path）。
 - 控えは、repo・CI・共有の folder に置かない。
@@ -129,7 +129,7 @@ volume を失った・DB が壊れた時。
 container stop resource-scheduler.box
 container run --rm \
   -v resource-scheduler-data-v1:/data -v "$HOME/resource-scheduler-backups:/in:ro" \
-  public.ecr.aws/docker/library/rust:1.100.0-alpine \
+  public.ecr.aws/docker/library/rust:1.100.0-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 \
   sh -c 'rm -f /data/resource-scheduler.db-wal /data/resource-scheduler.db-shm && cp /in/resource-scheduler-<日時>.db /data/resource-scheduler.db'
 container start resource-scheduler.box
 ```
