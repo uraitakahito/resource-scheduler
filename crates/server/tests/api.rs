@@ -2049,3 +2049,19 @@ async fn manual_can_be_turned_without_a_server() {
         json!({ "manual": true })
     );
 }
+
+#[tokio::test]
+async fn the_offline_door_does_not_make_a_missing_db() {
+    let dir = TempDir::new();
+    let path = dir.0.join("missing.db");
+    // 無い DB は、作らずに断る（volume の付け忘れで、空の DB を「手の道の間」にしない）。
+    match Db::open_existing(&path).await {
+        Err(e) => assert!(e.to_string().contains("DB の file が無い"), "{e}"),
+        Ok(_) => panic!("無い DB を開けた"),
+    }
+    assert!(!path.exists());
+    // 在る DB は開く。
+    Db::open(&path).await.expect("作る").close().await;
+    let db = Db::open_existing(&path).await.expect("在る DB を開く");
+    db.close().await;
+}

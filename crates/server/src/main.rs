@@ -3,7 +3,8 @@
 //! - 計測（machine-metrics の Prometheus）の聞く先は `RESOURCE_SCHEDULER_METRICS`（既定 `http://machine-metrics.box:9090`）。読むだけ。
 //! - 止める合図（SIGTERM・SIGINT）で新しい問い合わせを断り、走っている物を終えてから閉じる。
 //! - 副命令 `manual on|off|show --by <名>` は、server を起こさずに、DB の「手の道の間」を替える・読む
-//!   （止めた container の volume の DB に打つ。同じ DB を開いた server が動いている間は打たない）。
+//!   （止めた container の volume の DB に打つ。同じ DB を開いた server が動いている間は打たない。DB の file が
+//!   無ければ、作らずに 1 で終わる）。
 //! - 外から届かないのは、container の口を host の 127.0.0.1 にだけ出すから（`-p 127.0.0.1:8812:8080`）。守りの層の `Host` の照らしは、
 //!   browser の中のページからの要求を断るための物で、網の上の相手は止めない。container の外で起こす時は
 //!   `RESOURCE_SCHEDULER_LISTEN=127.0.0.1:8812` と書く。
@@ -67,7 +68,8 @@ async fn run_offline(method: Method, path: &str, body: Option<String>) -> ExitCo
     let db_path = std::env::var("RESOURCE_SCHEDULER_DB")
         .unwrap_or_else(|_| "/data/resource-scheduler.db".to_owned());
     let answer = async {
-        let db = Arc::new(Db::open(Path::new(&db_path)).await?);
+        // 無い DB は作らない（空の DB を「手の道の間」にして、済んだと答えないため）。
+        let db = Arc::new(Db::open_existing(Path::new(&db_path)).await?);
         let answer = offline::call(db.clone(), method, path, body).await;
         db.close().await;
         answer
