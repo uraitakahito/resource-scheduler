@@ -2,6 +2,11 @@
 
 ## 未公開
 
+- 撮り（共有の口を開く Chrome）を始めてよいかを判じて記す操作を足した（`BeginShot`。`POST /shots`。種の字は `shot`。心拍と終わりは `BeatRun`・`EndRun`）。
+- `BeginRun`・`BeginShot` は、始めない時も、判じに使った自分の割り当てを `permit` に返す。
+- `EndRun` に、回が終わった時刻（`ended`）を足した（終わりを遅れて送る時に添える）。
+- `ImportRecords` は、「手の道の間」でなくても、素で打つ印の割り当てで守りが通した回（`mode` が `raw`）だけの呼びを受ける（push の確かめの回と同じ）。
+
 ## 0.2.0
 
 - 手の道の頼みと答えの記録を、判じないで入れる操作を足した（`ImportHandAsks`。`POST /records/asks`。割り当ての判じには使わない）。

@@ -787,6 +787,129 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeginRunE
     }
 }
 
+/// Error type for the `BeginShot` operation.
+/// Each variant represents an error that can occur for the `BeginShot` operation.
+#[derive(::std::fmt::Debug)]
+pub enum BeginShotError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    LinesMismatch(crate::error::LinesMismatch),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for BeginShotError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            BeginShotError::ValidationException(_inner) => _inner.fmt(f),
+            BeginShotError::LinesMismatch(_inner) => _inner.fmt(f),
+            BeginShotError::ManualMode(_inner) => _inner.fmt(f),
+            BeginShotError::Forbidden(_inner) => _inner.fmt(f),
+            BeginShotError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            BeginShotError::InternalError(_inner) => _inner.fmt(f),
+            BeginShotError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl BeginShotError {
+    /// Returns `true` if the error kind is `BeginShotError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, BeginShotError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `BeginShotError::LinesMismatch`.
+    pub fn is_lines_mismatch(&self) -> bool {
+        matches!(&self, BeginShotError::LinesMismatch(_))
+    }
+    /// Returns `true` if the error kind is `BeginShotError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, BeginShotError::ManualMode(_))
+    }
+    /// Returns `true` if the error kind is `BeginShotError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, BeginShotError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `BeginShotError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, BeginShotError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `BeginShotError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, BeginShotError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `BeginShotError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, BeginShotError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            BeginShotError::ValidationException(_inner) => _inner.name(),
+            BeginShotError::LinesMismatch(_inner) => _inner.name(),
+            BeginShotError::ManualMode(_inner) => _inner.name(),
+            BeginShotError::Forbidden(_inner) => _inner.name(),
+            BeginShotError::PayloadTooLarge(_inner) => _inner.name(),
+            BeginShotError::InternalError(_inner) => _inner.name(),
+            BeginShotError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for BeginShotError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            BeginShotError::ValidationException(_inner) => Some(_inner),
+            BeginShotError::LinesMismatch(_inner) => Some(_inner),
+            BeginShotError::ManualMode(_inner) => Some(_inner),
+            BeginShotError::Forbidden(_inner) => Some(_inner),
+            BeginShotError::PayloadTooLarge(_inner) => Some(_inner),
+            BeginShotError::InternalError(_inner) => Some(_inner),
+            BeginShotError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::BeginShotError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::BeginShotError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::LinesMismatch> for crate::error::BeginShotError {
+    fn from(variant: crate::error::LinesMismatch) -> crate::error::BeginShotError {
+        Self::LinesMismatch(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::BeginShotError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::BeginShotError {
+        Self::ManualMode(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::BeginShotError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::BeginShotError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::BeginShotError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::BeginShotError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::BeginShotError {
+    fn from(variant: crate::error::InternalError) -> crate::error::BeginShotError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeginShotError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::BeginShotError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// Error type for the `BeatRun` operation.
 /// Each variant represents an error that can occur for the `BeatRun` operation.
 #[derive(::std::fmt::Debug)]

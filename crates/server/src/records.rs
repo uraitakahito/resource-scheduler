@@ -557,11 +557,14 @@ pub async fn import_records(
 
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
     let manual = mode::is_manual(&mut *tx, OP).await?;
-    // サービスの道の間は、割り当てを取らない push の確かめの回だけを受ける（判じを通らない割り当てと回を、
-    // 正の DB に混ぜない）。
-    let only_pushes =
-        new_permits.is_empty() && !replace && new_runs.iter().all(|run| run.mode == Mode::Push);
-    if !manual && !only_pushes {
+    // サービスの道の間は、host が判じて流した回だけを受ける: push の確かめの回と、素で打つ印の割り当てで守りが
+    // 通した回（判じを通らない割り当てと、流れている回・長さの覚えに効く回を、正の DB に混ぜない）。
+    let only_host_judged = new_permits.is_empty()
+        && !replace
+        && new_runs
+            .iter()
+            .all(|run| matches!(run.mode, Mode::Push | Mode::Raw));
+    if !manual && !only_host_judged {
         return Err(Failure::NotManual.into());
     }
     let now_ms = db::now_millis();

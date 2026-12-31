@@ -311,6 +311,14 @@ pub(crate) fn de_end_run(
                             builder = builder.set_by(v);
                         }
                     }
+                    "ended" => {
+                        builder = builder.set_ended(
+                            ::aws_smithy_json::deserialize::token::expect_timestamp_or_null(
+                                tokens.next(),
+                                ::aws_smithy_types::date_time::Format::DateTime,
+                            )?,
+                        );
+                    }
                     "seconds" => {
                         if let Some(v) =
                             ::aws_smithy_json::deserialize::token::expect_number_or_null(

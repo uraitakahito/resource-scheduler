@@ -1015,6 +1015,228 @@ async fn a_run_in_the_own_permit_goes_and_holds_the_same_kind() {
     assert_eq!(short["run"]["permit"], Value::Null);
 }
 
+impl App {
+    /// 撮りを始める。`extra` の欄を、既定の頼み（共有の口 1 つ・load 3）に重ねる。
+    async fn shot(&self, id: &str, key: &str, extra: Value) -> Value {
+        let mut body = json!({
+            "id": id, "key": key, "project": "project-a", "role": "software-engineer",
+            "command": "roster chrome run --screenshot=a.png http://127.0.0.1:8803/",
+            "worktree": "/work/project-a", "shape": "chrome 8803", "load1": 3.0,
+            "pid": 4343, "pidStarted": "Thu Dec 31 12:00:00 2026", "lines": lines(), "by": "member"
+        });
+        for (name, value) in extra.as_object().expect("欄の表") {
+            body[name] = value.clone();
+        }
+        let (status, _, body) = self.json(Method::POST, "/shots", body).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body
+    }
+}
+
+#[tokio::test]
+async fn a_shot_outside_a_permit_is_a_short_run_of_kind_shot() {
+    let app = App::new().await;
+    // 前の回の長さを知らなくても、撮りは短い物として始まる（手で流す命令なら「長さを知らない」で断る）。
+    let first = app.shot("shot-0001", "member-a", json!({})).await;
+    assert_eq!(first["outcome"], "go", "{first}");
+    assert_eq!(first["replayed"], false);
+    assert_eq!(first["run"]["kind"], "shot");
+    assert_eq!(first["run"]["mode"], "short");
+    assert_eq!(first["run"]["shape"], "chrome 8803");
+    assert_eq!(first["run"]["permit"], Value::Null);
+    assert_eq!(app.running_ids().await, ["shot-0001"]);
+    // 判じる操作なので、線の値の組を覚える。
+    assert_eq!(app.get("/lines").await["lines"], lines());
+    // 同じ id の送り直しは、同じ回（2 度は数えない）。
+    let again = app.shot("shot-0001", "member-a", json!({})).await;
+    assert_eq!(
+        (&again["outcome"], &again["replayed"]),
+        (&json!("go"), &json!(true))
+    );
+    // 終わりと心拍は、ほかの回と同じ口。
+    let (_, _, beat) = app.beat("shot-0001", json!({})).await;
+    assert_eq!(beat["known"], true);
+    assert_eq!(app.end("shot-0001", 4.0).await["ended"], true);
+    assert_eq!(app.running_ids().await, Vec::<String>::new());
+
+    // 短い物の数は、撮りと手で流す命令を合わせて数える: 撮り 2 つの後、3 つ目の短い物で線に届く。
+    assert_eq!(
+        app.shot("shot-0002", "member-a", json!({})).await["outcome"],
+        "go"
+    );
+    app.end("shot-0002", 4.0).await;
+    assert_eq!(
+        app.shot("shot-0003", "member-a", json!({})).await["outcome"],
+        "go"
+    );
+    app.end("shot-0003", 4.0).await;
+    let fourth = app.shot("shot-0004", "member-a", json!({})).await;
+    assert_eq!(fourth["outcome"], "no");
+    assert_eq!(fourth["refusal"]["code"], "noPermit");
+    assert_eq!(fourth["refusal"]["reason"], "notShort");
+    assert_eq!(fourth["refusal"]["short"], json!(["count"]));
+    assert_eq!(fourth["refusal"]["shortCount"], 3);
+    assert_eq!(fourth["permit"], Value::Null);
+    // ほかの Key は数えない。load が短い物の線以上なら、待てば流れる断り。
+    let busy = app
+        .shot("shot-0005", "member-b", json!({ "load1": 20.0 }))
+        .await;
+    assert_eq!(busy["refusal"]["code"], "busy");
+    assert_eq!(busy["refusal"]["short"], json!(["load"]));
+    assert_eq!(
+        app.shot("shot-0006", "member-b", json!({})).await["outcome"],
+        "go"
+    );
+}
+
+#[tokio::test]
+async fn a_shot_in_the_own_permit_ignores_kinds_and_does_not_use_up_runs() {
+    let app = App::new().await;
+    // 種が cargo だけ・回数 1 の割り当て。
+    let (_, _, placed) = app
+        .place("member-a", json!({ "kinds": ["cargo"], "runs": 1 }))
+        .await;
+    assert_eq!(placed["outcome"], "placed", "{placed}");
+    let first = app.shot("shot-0001", "member-a", json!({})).await;
+    assert_eq!(first["outcome"], "go", "{first}");
+    assert_eq!(first["run"]["mode"], "permit");
+    assert_eq!(first["permit"]["id"], placed["permit"]["id"]);
+    app.end("shot-0001", 4.0).await;
+    // 撮りは割り当ての回数に数えないので、撮りの後も、割り当ての内の命令が 1 回流せる。
+    let run = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(run["outcome"], "go", "{run}");
+    app.end("run-0001", 5.0).await;
+    // 回数を使い切った後: 命令は断り（判じに使った自分の割り当てを返す）、撮りは通る。
+    let spent = app.begin("run-0002", "member-a", json!({})).await;
+    assert_eq!(spent["refusal"]["reason"], "runsSpent");
+    assert_eq!(spent["permit"]["id"], placed["permit"]["id"]);
+    assert_eq!(
+        app.shot("shot-0002", "member-a", json!({})).await["outcome"],
+        "go"
+    );
+    app.end("shot-0002", 4.0).await;
+    // 割り当ての内でも、load が線以上なら始めない（判じに使った自分の割り当てを返す）。
+    let over = app
+        .shot("shot-0003", "member-a", json!({ "load1": 50.0 }))
+        .await;
+    assert_eq!(over["refusal"]["reason"], "loadLimit");
+    assert_eq!(over["refusal"]["wait"], false);
+    assert_eq!(over["permit"]["id"], placed["permit"]["id"]);
+}
+
+#[tokio::test]
+async fn shots_in_light_permits_run_one_at_a_time() {
+    let app = App::new().await;
+    let light = json!({ "light": true, "kinds": ["cargo"], "load1": 3.0 });
+    let (_, _, a) = app.place("member-a", light.clone()).await;
+    assert_eq!(a["outcome"], "placed", "{a}");
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    let (_, _, b) = app.place("member-b", light).await;
+    assert_eq!(b["outcome"], "placed", "{b}");
+    // 裏で動き続ける Chrome は、軽い割り当ての内では起こさない。
+    let start = app
+        .shot(
+            "shot-0000",
+            "member-a",
+            json!({ "lightProblem": "roster chrome start" }),
+        )
+        .await;
+    assert_eq!(start["refusal"]["reason"], "lightShape");
+    assert_eq!(start["refusal"]["problem"], "roster chrome start");
+    // 重なる間は、load が線以上なら待たせる。
+    let loaded = app
+        .shot("shot-0001", "member-a", json!({ "load1": 20.0 }))
+        .await;
+    assert_eq!(loaded["refusal"]["reason"], "lightLoad");
+    assert_eq!(loaded["refusal"]["wait"], true);
+    assert_eq!(loaded["refusal"]["partner"]["key"], "member-b");
+    // 1 つ目は通り、相手の割り当ての撮りは、それが終わるまで待たせる。
+    let first = app.shot("shot-0002", "member-a", json!({})).await;
+    assert_eq!(first["outcome"], "go", "{first}");
+    assert_eq!(first["run"]["light"], true);
+    let second = app
+        .shot("shot-0003", "member-b", json!({ "pid": 4444 }))
+        .await;
+    assert_eq!(second["refusal"]["reason"], "busyKind");
+    assert_eq!(second["refusal"]["wait"], true);
+    assert_eq!(second["refusal"]["busyRuns"][0]["id"], "shot-0002");
+    // host が「居ない」と確かめた撮りは、判じの前に終わった回になる。
+    let after = app
+        .shot(
+            "shot-0003",
+            "member-b",
+            json!({ "pid": 4444, "gone": [{
+                "id": "shot-0002", "pid": 4343, "pidStarted": "Thu Dec 31 12:00:00 2026"
+            }] }),
+        )
+        .await;
+    assert_eq!(after["outcome"], "go", "{after}");
+    // 軽い割り当てが 2 つ重なる間は、割り当ての外の撮りを流さない。
+    let outside = app.shot("shot-0004", "member-c", json!({})).await;
+    assert_eq!(outside["refusal"]["reason"], "lightPair");
+}
+
+#[tokio::test]
+async fn a_shot_is_not_begun_while_manual_or_with_different_lines() {
+    let app = App::new().await;
+    assert_eq!(
+        app.shot("shot-0001", "member-a", json!({})).await["outcome"],
+        "go"
+    );
+    let mut other = lines();
+    other["shortCount"] = json!(9);
+    let body = json!({
+        "id": "shot-0002", "key": "member-a", "project": "project-a",
+        "command": "roster chrome run", "worktree": "/work/project-a", "shape": "chrome 8803",
+        "load1": 3.0, "lines": other, "by": "member"
+    });
+    let (status, kind, _) = app.json(Method::POST, "/shots", body.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("LinesMismatch"));
+    app.manual(true).await;
+    let mut same = body;
+    same["lines"] = lines();
+    let (status, kind, _) = app.json(Method::POST, "/shots", same).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("ManualMode"));
+}
+
+#[tokio::test]
+async fn a_late_end_carries_the_time_the_run_ended() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    let at = secs_of(&begun["run"]["at"]);
+    tokio::time::sleep(Duration::from_millis(2100)).await;
+    // 終わりを遅れて送る時は、終わった時刻を添える。今より後の時刻は今に、始まりより前の時刻は始まりにする。
+    let end = |id: &'static str, ended: i64| {
+        let app = &app;
+        async move {
+            let (status, _, body) = app
+                .json(
+                    Method::POST,
+                    &format!("/runs/{id}/end"),
+                    json!({ "seconds": 1.0, "status": 0, "ended": rfc3339(ended), "by": "member" }),
+                )
+                .await;
+            assert_eq!(status, StatusCode::OK, "{body}");
+            body
+        }
+    };
+    let late = end("run-0001", at + 1).await;
+    assert_eq!(late["ended"], true);
+    assert_eq!(secs_of(&late["run"]["ended"]), at + 1);
+    app.begin("run-0002", "member-a", json!({})).await;
+    let future = end("run-0002", at + 86_400).await;
+    assert!(secs_of(&future["run"]["ended"]) <= secs_of(&future["now"]));
+    let third = app.begin("run-0003", "member-a", json!({})).await;
+    let early = end("run-0003", at - 3600).await;
+    assert_eq!(
+        secs_of(&early["run"]["ended"]),
+        secs_of(&third["run"]["at"])
+    );
+}
+
 #[tokio::test]
 async fn short_runs_are_counted_across_kinds_in_the_window() {
     let app = App::new().await;
@@ -2205,6 +2427,60 @@ impl App {
             .await;
         assert_eq!(status, StatusCode::OK);
     }
+}
+
+#[tokio::test]
+async fn raw_runs_go_in_while_the_service_judges() {
+    let app = App::new().await;
+    let now = unix_now() as i64;
+    // 素で打つ印の割り当てで守りが通した回（host が数えて通した回）も、いつでも受ける。割り当ての回数に数わる。
+    let (_, _, raw_permit) = app
+        .place(
+            "member-d",
+            json!({ "raw": true, "kinds": ["cargo"], "runs": 1 }),
+        )
+        .await;
+    assert_eq!(raw_permit["outcome"], "placed", "{raw_permit}");
+    let raw = app
+        .import(json!({
+            "runs": [{
+                "id": "raw-00001", "key": "member-d", "project": "project-a", "kind": "cargo",
+                "mode": "raw", "at": rfc3339(now), "permitFrom": raw_permit["permit"]["from"],
+                "worktree": "/work/tree-d", "dir": ".", "shape": "cargo test",
+                "command": "cargo test"
+            }],
+            "by": "member"
+        }))
+        .await;
+    assert_eq!(
+        (&raw["manual"], &raw["runsAdded"]),
+        (&json!(false), &json!(1))
+    );
+    let spent = app.begin("run-0009", "member-d", json!({})).await;
+    assert_eq!(spent["refusal"]["reason"], "runsSpent", "{spent}");
+    // 素の回は、流れている回に数えない。
+    assert_eq!(app.running_ids().await, Vec::<String>::new());
+    // 素でも push でもない回が 1 つでも混じれば、サービスの道の間は受けない。
+    let (status, kind, _) = app
+        .json(
+            Method::POST,
+            "/records",
+            json!({
+                "runs": [
+                    { "id": "raw-00002", "key": "member-d", "project": "project-a", "kind": "cargo",
+                      "mode": "raw", "at": rfc3339(now),
+                      "permitFrom": raw_permit["permit"]["from"], "worktree": "/work/tree-d", "dir": ".",
+                      "shape": "cargo test", "command": "cargo test" },
+                    { "id": "short-001", "key": "member-d", "project": "project-a", "kind": "cargo",
+                      "mode": "short", "at": rfc3339(now), "worktree": "/work/tree-d", "dir": ".",
+                      "shape": "cargo test", "command": "cargo test" }
+                ],
+                "by": "member"
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("NotManualMode"));
 }
 
 #[tokio::test]

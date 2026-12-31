@@ -185,6 +185,7 @@
 //!        .ask_permit(ask_permit)
 //!        .beat_run(beat_run)
 //!        .begin_run(begin_run)
+//!        .begin_shot(begin_shot)
 //!        .end_run(end_run)
 //!        .export_records(export_records)
 //!        .get_health(get_health)
@@ -234,6 +235,10 @@
 //! }
 //!
 //! async fn begin_run(input: input::BeginRunInput) -> Result<output::BeginRunOutput, error::BeginRunError> {
+//!     todo!()
+//! }
+//!
+//! async fn begin_shot(input: input::BeginShotInput) -> Result<output::BeginShotOutput, error::BeginShotError> {
 //!     todo!()
 //! }
 //!
