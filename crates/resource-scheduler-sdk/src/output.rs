@@ -777,6 +777,116 @@ impl ImportRecordsOutput {
         crate::output::import_records_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ImportHandAsksOutput {
+    /// 新しく足した頼みの数。
+    pub asks_added: i32,
+    /// 前から在った頼みの数。
+    pub asks_known: i32,
+    /// 新しく足した答えの数。
+    pub answers_added: i32,
+    /// 前から在った答えの数。
+    pub answers_known: i32,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ImportHandAsksOutput {
+    /// 新しく足した頼みの数。
+    pub fn asks_added(&self) -> i32 {
+        self.asks_added
+    }
+    /// 前から在った頼みの数。
+    pub fn asks_known(&self) -> i32 {
+        self.asks_known
+    }
+    /// 新しく足した答えの数。
+    pub fn answers_added(&self) -> i32 {
+        self.answers_added
+    }
+    /// 前から在った答えの数。
+    pub fn answers_known(&self) -> i32 {
+        self.answers_known
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ImportHandAsksOutput {
+    /// Creates a new builder-style object to manufacture [`ImportHandAsksOutput`](crate::output::ImportHandAsksOutput).
+    pub fn builder() -> crate::output::import_hand_asks_output::Builder {
+        crate::output::import_hand_asks_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ListHistoryOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub permits: ::std::vec::Vec<crate::model::PermitRecord>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub runs: ::std::vec::Vec<crate::model::RunRecord>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ListHistoryOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn permits(&self) -> &[crate::model::PermitRecord] {
+        use std::ops::Deref;
+        self.permits.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn runs(&self) -> &[crate::model::RunRecord] {
+        use std::ops::Deref;
+        self.runs.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ListHistoryOutput {
+    /// Creates a new builder-style object to manufacture [`ListHistoryOutput`](crate::output::ListHistoryOutput).
+    pub fn builder() -> crate::output::list_history_output::Builder {
+        crate::output::list_history_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ReplayHandAsksOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub items: ::std::vec::Vec<crate::model::HandReplay>,
+    /// 判じに使った範囲。
+    pub scope: crate::model::Scope,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ReplayHandAsksOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn items(&self) -> &[crate::model::HandReplay] {
+        use std::ops::Deref;
+        self.items.deref()
+    }
+    /// 判じに使った範囲。
+    pub fn scope(&self) -> &crate::model::Scope {
+        &self.scope
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ReplayHandAsksOutput {
+    /// Creates a new builder-style object to manufacture [`ReplayHandAsksOutput`](crate::output::ReplayHandAsksOutput).
+    pub fn builder() -> crate::output::replay_hand_asks_output::Builder {
+        crate::output::replay_hand_asks_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -2496,6 +2606,250 @@ pub mod import_records_output {
                 runs_known: self
                     .runs_known
                     .ok_or(ConstraintViolation::MissingRunsKnown)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ImportHandAsksOutput`](crate::output::ImportHandAsksOutput).
+pub mod import_hand_asks_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `asks_added` was not provided but it is required when building `ImportHandAsksOutput`.
+        MissingAsksAdded,
+        /// `asks_known` was not provided but it is required when building `ImportHandAsksOutput`.
+        MissingAsksKnown,
+        /// `answers_added` was not provided but it is required when building `ImportHandAsksOutput`.
+        MissingAnswersAdded,
+        /// `answers_known` was not provided but it is required when building `ImportHandAsksOutput`.
+        MissingAnswersKnown,
+        /// `now` was not provided but it is required when building `ImportHandAsksOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingAsksAdded => write!(f, "`asks_added` was not provided but it is required when building `ImportHandAsksOutput`"),
+                ConstraintViolation::MissingAsksKnown => write!(f, "`asks_known` was not provided but it is required when building `ImportHandAsksOutput`"),
+                ConstraintViolation::MissingAnswersAdded => write!(f, "`answers_added` was not provided but it is required when building `ImportHandAsksOutput`"),
+                ConstraintViolation::MissingAnswersKnown => write!(f, "`answers_known` was not provided but it is required when building `ImportHandAsksOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ImportHandAsksOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ImportHandAsksOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ImportHandAsksOutput`](crate::output::ImportHandAsksOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) asks_added: ::std::option::Option<i32>,
+        pub(crate) asks_known: ::std::option::Option<i32>,
+        pub(crate) answers_added: ::std::option::Option<i32>,
+        pub(crate) answers_known: ::std::option::Option<i32>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 新しく足した頼みの数。
+        pub fn asks_added(mut self, input: i32) -> Self {
+            self.asks_added = Some(input);
+            self
+        }
+        /// 前から在った頼みの数。
+        pub fn asks_known(mut self, input: i32) -> Self {
+            self.asks_known = Some(input);
+            self
+        }
+        /// 新しく足した答えの数。
+        pub fn answers_added(mut self, input: i32) -> Self {
+            self.answers_added = Some(input);
+            self
+        }
+        /// 前から在った答えの数。
+        pub fn answers_known(mut self, input: i32) -> Self {
+            self.answers_known = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ImportHandAsksOutput`](crate::output::ImportHandAsksOutput).
+        ///
+        /// The builder fails to construct a [`ImportHandAsksOutput`](crate::output::ImportHandAsksOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ImportHandAsksOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ImportHandAsksOutput, ConstraintViolation> {
+            Ok(crate::output::ImportHandAsksOutput {
+                asks_added: self
+                    .asks_added
+                    .ok_or(ConstraintViolation::MissingAsksAdded)?,
+                asks_known: self
+                    .asks_known
+                    .ok_or(ConstraintViolation::MissingAsksKnown)?,
+                answers_added: self
+                    .answers_added
+                    .ok_or(ConstraintViolation::MissingAnswersAdded)?,
+                answers_known: self
+                    .answers_known
+                    .ok_or(ConstraintViolation::MissingAnswersKnown)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ListHistoryOutput`](crate::output::ListHistoryOutput).
+pub mod list_history_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `permits` was not provided but it is required when building `ListHistoryOutput`.
+        MissingPermits,
+        /// `runs` was not provided but it is required when building `ListHistoryOutput`.
+        MissingRuns,
+        /// `now` was not provided but it is required when building `ListHistoryOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingPermits => write!(f, "`permits` was not provided but it is required when building `ListHistoryOutput`"),
+                ConstraintViolation::MissingRuns => write!(f, "`runs` was not provided but it is required when building `ListHistoryOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ListHistoryOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ListHistoryOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListHistoryOutput`](crate::output::ListHistoryOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) permits: ::std::option::Option<::std::vec::Vec<crate::model::PermitRecord>>,
+        pub(crate) runs: ::std::option::Option<::std::vec::Vec<crate::model::RunRecord>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn permits(mut self, input: ::std::vec::Vec<crate::model::PermitRecord>) -> Self {
+            self.permits = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn runs(mut self, input: ::std::vec::Vec<crate::model::RunRecord>) -> Self {
+            self.runs = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ListHistoryOutput`](crate::output::ListHistoryOutput).
+        ///
+        /// The builder fails to construct a [`ListHistoryOutput`](crate::output::ListHistoryOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ListHistoryOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ListHistoryOutput, ConstraintViolation> {
+            Ok(crate::output::ListHistoryOutput {
+                permits: self.permits.ok_or(ConstraintViolation::MissingPermits)?,
+                runs: self.runs.ok_or(ConstraintViolation::MissingRuns)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ReplayHandAsksOutput`](crate::output::ReplayHandAsksOutput).
+pub mod replay_hand_asks_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `items` was not provided but it is required when building `ReplayHandAsksOutput`.
+        MissingItems,
+        /// `scope` was not provided but it is required when building `ReplayHandAsksOutput`.
+        MissingScope,
+        /// `now` was not provided but it is required when building `ReplayHandAsksOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingItems => write!(f, "`items` was not provided but it is required when building `ReplayHandAsksOutput`"),
+                ConstraintViolation::MissingScope => write!(f, "`scope` was not provided but it is required when building `ReplayHandAsksOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ReplayHandAsksOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ReplayHandAsksOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ReplayHandAsksOutput`](crate::output::ReplayHandAsksOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) items: ::std::option::Option<::std::vec::Vec<crate::model::HandReplay>>,
+        pub(crate) scope: ::std::option::Option<crate::model::Scope>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn items(mut self, input: ::std::vec::Vec<crate::model::HandReplay>) -> Self {
+            self.items = Some(input);
+            self
+        }
+        /// 判じに使った範囲。
+        pub fn scope(mut self, input: crate::model::Scope) -> Self {
+            self.scope = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ReplayHandAsksOutput`](crate::output::ReplayHandAsksOutput).
+        ///
+        /// The builder fails to construct a [`ReplayHandAsksOutput`](crate::output::ReplayHandAsksOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ReplayHandAsksOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ReplayHandAsksOutput, ConstraintViolation> {
+            Ok(crate::output::ReplayHandAsksOutput {
+                items: self.items.ok_or(ConstraintViolation::MissingItems)?,
+                scope: self.scope.ok_or(ConstraintViolation::MissingScope)?,
                 now: self.now.ok_or(ConstraintViolation::MissingNow)?,
             })
         }

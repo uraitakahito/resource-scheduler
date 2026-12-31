@@ -873,3 +873,117 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Imp
         ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
     }
 }
+
+/// 手の道の頼みと答えの記録を、判じないで入れる（host の file の仕組みが残した物）。 - 割り当ての判じには使わない（割り当てと回の表には触れない）ので、「手の道の間」でなくても受ける。 - 同じ記録を 2 度入れても、行は増えない（頼みは `id`、答えは Key・時刻・形）。同じ `id` で Key の違う頼みは 400。 - `asks` を先に、`answers` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。 - 答えの `ask` は、入っていない頼みの id でもよい（頼みの行が刈られた後の答え）。
+pub struct ImportHandAsks;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ImportHandAsks {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ImportHandAsks",
+            "dev.resourcescheduler",
+            "ImportHandAsks",
+        );
+
+    type Input = crate::input::ImportHandAsksInput;
+    type Output = crate::output::ImportHandAsksOutput;
+    type Error = crate::error::ImportHandAsksError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ImportHandAsks {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 過ぎた記録も含めて、割り当てと回を読む（消した割り当て・終わった回も出す）。 - 割り当ては、始まりからいつまでの間が、`from` から `until` の間と重なる物（消した物は、`removed`・`removedHow` が付く）。 - 回は、始まりが `from` 以上・`until` より前の物。 - `from` から `until` は 24 時間まで（越えれば 400）。長い間を読む時は、分けて呼ぶ。 - 形は `ImportRecords` に入れる記録と同じ（host の file の記録と、行ごとに突き合わせるため）。
+pub struct ListHistory;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ListHistory {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ListHistory",
+            "dev.resourcescheduler",
+            "ListHistory",
+        );
+
+    type Input = crate::input::ListHistoryInput;
+    type Output = crate::output::ListHistoryOutput;
+    type Error = crate::error::ListHistoryError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListHistory {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 入れてある手の道の頼みに、自動の判じ（範囲の門と、割り当ての重なり）を流し直して、自動なら何と答えたかを出す。何も書かない。 - 頼んだ時刻が `from` 以上・`until` より前の頼みを、頼んだ順に出す（24 時間まで。越えれば 400）。 - 頼みの形（軽い割り当てか・種・回数）は、結んだ答えが置いた割り当ての形を使う。割り当てを置いた答えが無い頼みは、 軽い割り当てで流せる形と確かめられないので、範囲の外（`notLight`）にする。 - 判じに使う物: 頼んだ時の load（記録の `load1`。無ければ `metrics` で待たせる）・今の範囲・渡された線の値・ 頼んだ時に空けていなかった割り当て（置いた時刻が頼んだ時刻より前で、その時に消していない・いつまでが過ぎていない物。 置いた時刻は、Key と始まりの合う手の道の答えの時刻。答えが入っていない割り当ては、DB に書いた時刻）。 - 記録から決まらない物は、次のように置く（結果を読む時に差し引く）: 自動は効いている・見回りは新しい・列の前には誰も居ない・ いつまでの後に空けない時刻は見ない。
+pub struct ReplayHandAsks;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ReplayHandAsks {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ReplayHandAsks",
+            "dev.resourcescheduler",
+            "ReplayHandAsks",
+        );
+
+    type Input = crate::input::ReplayHandAsksInput;
+    type Output = crate::output::ReplayHandAsksOutput;
+    type Error = crate::error::ReplayHandAsksError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ReplayHandAsks {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}

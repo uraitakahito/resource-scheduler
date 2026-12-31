@@ -19,9 +19,13 @@ pub(crate) mod shape_get_scope;
 
 pub(crate) mod shape_get_state;
 
+pub(crate) mod shape_import_hand_asks;
+
 pub(crate) mod shape_import_records;
 
 pub(crate) mod shape_list_asks;
+
+pub(crate) mod shape_list_history;
 
 pub(crate) mod shape_list_notices;
 
@@ -36,6 +40,8 @@ pub(crate) mod shape_put_lines;
 pub(crate) mod shape_put_scope;
 
 pub(crate) mod shape_remove_permit;
+
+pub(crate) mod shape_replay_hand_asks;
 
 pub(crate) mod shape_set_auto;
 
@@ -79,6 +85,8 @@ pub(crate) mod shape_get_scope_output;
 
 pub(crate) mod shape_get_state_output;
 
+pub(crate) mod shape_import_hand_asks_output;
+
 pub(crate) mod shape_import_records_output;
 
 pub(crate) mod shape_internal_error;
@@ -86,6 +94,10 @@ pub(crate) mod shape_internal_error;
 pub(crate) mod shape_lines_mismatch;
 
 pub(crate) mod shape_list_asks_output;
+
+pub(crate) mod shape_list_history_input;
+
+pub(crate) mod shape_list_history_output;
 
 pub(crate) mod shape_list_notices_output;
 
@@ -107,6 +119,8 @@ pub(crate) mod shape_put_scope_output;
 
 pub(crate) mod shape_remove_permit_output;
 
+pub(crate) mod shape_replay_hand_asks_output;
+
 pub(crate) mod shape_set_auto_output;
 
 pub(crate) mod shape_set_manual_output;
@@ -125,6 +139,10 @@ pub(crate) mod shape_withdraw_ask_output;
 
 pub(crate) mod shape_gone_runs;
 
+pub(crate) mod shape_hand_answers;
+
+pub(crate) mod shape_hand_asks;
+
 pub(crate) mod shape_host_processes;
 
 pub(crate) mod shape_kinds;
@@ -140,6 +158,12 @@ pub(crate) mod shape_scope;
 pub(crate) mod shape_ask;
 
 pub(crate) mod shape_gone_run;
+
+pub(crate) mod shape_hand_answer;
+
+pub(crate) mod shape_hand_ask;
+
+pub(crate) mod shape_hand_replay;
 
 pub(crate) mod shape_host_process;
 

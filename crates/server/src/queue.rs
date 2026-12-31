@@ -219,7 +219,7 @@ fn scope_from_json(text: &str) -> Option<Scope> {
     })
 }
 
-fn scope_model(scope: &Scope) -> model::Scope {
+pub(crate) fn scope_model(scope: &Scope) -> model::Scope {
     let number = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
     model::Scope {
         kinds: scope.kinds.iter().map(|kind| kind_model(*kind)).collect(),
@@ -286,7 +286,7 @@ async fn store_setting(
 }
 
 /// 置いてある範囲。まだ置いていなければ、初めの値。置いた字が読めなければ、中の失敗（黙って初めの値に戻さない）。
-async fn scope_stored<'e, E>(executor: E, operation: &str) -> Result<Scope, Failure>
+pub(crate) async fn scope_stored<'e, E>(executor: E, operation: &str) -> Result<Scope, Failure>
 where
     E: sqlx::Executor<'e, Database = Sqlite>,
 {

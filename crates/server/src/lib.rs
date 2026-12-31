@@ -9,6 +9,7 @@ pub mod db;
 mod errors;
 mod generated;
 mod guard;
+mod hand;
 mod lines;
 pub mod metrics;
 mod mode;
@@ -106,6 +107,9 @@ pub fn app_with(
         .set_manual(with_db_write!(mode::set_manual))
         .export_records(with_db!(records::export_records))
         .import_records(with_db_write!(records::import_records))
+        .import_hand_asks(with_db_write!(hand::import_hand_asks))
+        .list_history(with_db!(hand::list_history))
+        .replay_hand_asks(with_db!(hand::replay_hand_asks))
         .build()
         .expect("どの操作にも handler がある");
     Router::new()

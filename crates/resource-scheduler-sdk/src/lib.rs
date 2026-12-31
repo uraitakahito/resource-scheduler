@@ -192,8 +192,10 @@
 //!        .get_manual(get_manual)
 //!        .get_scope(get_scope)
 //!        .get_state(get_state)
+//!        .import_hand_asks(import_hand_asks)
 //!        .import_records(import_records)
 //!        .list_asks(list_asks)
+//!        .list_history(list_history)
 //!        .list_notices(list_notices)
 //!        .list_permits(list_permits)
 //!        .list_runs(list_runs)
@@ -201,6 +203,7 @@
 //!        .put_lines(put_lines)
 //!        .put_scope(put_scope)
 //!        .remove_permit(remove_permit)
+//!        .replay_hand_asks(replay_hand_asks)
 //!        .set_auto(set_auto)
 //!        .set_manual(set_manual)
 //!        .take_notice(take_notice)
@@ -262,11 +265,19 @@
 //!     todo!()
 //! }
 //!
+//! async fn import_hand_asks(input: input::ImportHandAsksInput) -> Result<output::ImportHandAsksOutput, error::ImportHandAsksError> {
+//!     todo!()
+//! }
+//!
 //! async fn import_records(input: input::ImportRecordsInput) -> Result<output::ImportRecordsOutput, error::ImportRecordsError> {
 //!     todo!()
 //! }
 //!
 //! async fn list_asks(input: input::ListAsksInput) -> Result<output::ListAsksOutput, error::ListAsksError> {
+//!     todo!()
+//! }
+//!
+//! async fn list_history(input: input::ListHistoryInput) -> Result<output::ListHistoryOutput, error::ListHistoryError> {
 //!     todo!()
 //! }
 //!
@@ -295,6 +306,10 @@
 //! }
 //!
 //! async fn remove_permit(input: input::RemovePermitInput) -> Result<output::RemovePermitOutput, error::RemovePermitError> {
+//!     todo!()
+//! }
+//!
+//! async fn replay_hand_asks(input: input::ReplayHandAsksInput) -> Result<output::ReplayHandAsksOutput, error::ReplayHandAsksError> {
 //!     todo!()
 //! }
 //!

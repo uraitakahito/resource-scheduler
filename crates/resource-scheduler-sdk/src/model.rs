@@ -2444,6 +2444,256 @@ impl RunRecord {
     }
 }
 
+/// 手の道の頼みの記録（host の頼む命令が残した 1 行）。同じ `id` の頼みを、同じ頼みと見る。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct HandAsk {
+    /// 頼みの id（英数字と `-` の 8 字から 64 字）。
+    pub id: ::std::string::String,
+    /// 頼んだ時刻。
+    pub at: ::aws_smithy_types::DateTime,
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub project: ::std::string::String,
+    /// 何を流すか（頼んだ者の字。1 行）。
+    pub what: ::std::string::String,
+    /// 頼んだ長さ（分）。
+    pub minutes: i32,
+    /// 頼んだ時の 1 分の load。
+    pub load1: ::std::option::Option<f64>,
+}
+impl HandAsk {
+    /// 頼みの id（英数字と `-` の 8 字から 64 字）。
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    /// 頼んだ時刻。
+    pub fn at(&self) -> &::aws_smithy_types::DateTime {
+        &self.at
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn project(&self) -> &str {
+        use std::ops::Deref;
+        self.project.deref()
+    }
+    /// 何を流すか（頼んだ者の字。1 行）。
+    pub fn what(&self) -> &str {
+        use std::ops::Deref;
+        self.what.deref()
+    }
+    /// 頼んだ長さ（分）。
+    pub fn minutes(&self) -> i32 {
+        self.minutes
+    }
+    /// 頼んだ時の 1 分の load。
+    pub fn load1(&self) -> ::std::option::Option<f64> {
+        self.load1
+    }
+}
+impl crate::constrained::Constrained for crate::model::HandAsk {
+    type Unconstrained = crate::model::hand_ask_internal::Builder;
+}
+impl HandAsk {
+    /// Creates a new builder-style object to manufacture [`HandAsk`](crate::model::HandAsk).
+    pub fn builder() -> crate::model::hand_ask::Builder {
+        crate::model::hand_ask::Builder::default()
+    }
+}
+
+/// 手の道の答えの記録（host の命令が残した 1 行）。同じ Key・同じ時刻（ミリ秒まで）・同じ形の答えを、同じ答えと見る。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct HandAnswer {
+    /// 答えた時刻。
+    pub at: ::aws_smithy_types::DateTime,
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub project: ::std::string::String,
+    /// 手の道の答えの形（環境の受け持ちが、host の命令で出した答え）。
+    pub how: crate::model::HandAnswerHow,
+    /// 結んだ頼みの id（頼まれずに置いた割り当ての答えには無い）。
+    pub ask: ::std::option::Option<::std::string::String>,
+    /// 何を流すか（答えた者の字。1 行）。
+    pub what: ::std::string::String,
+    /// 答えた時の 1 分の load。
+    pub load1: ::std::option::Option<f64>,
+    /// 置いた・置こうとした長さ（分）。
+    pub minutes: ::std::option::Option<i32>,
+    /// 置いた割り当ての始まり（`permit`・`ahead`）。`permitUntil` と一緒に書く。
+    pub permit_from: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 置いた割り当てのいつまで。
+    pub permit_until: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 置いた割り当てが、軽い割り当てか。
+    pub light: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub raw: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub holds_pushes: ::std::option::Option<bool>,
+    /// 置いた割り当ての種。
+    pub kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub runs: ::std::option::Option<i32>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub per30: ::std::option::Option<i32>,
+    /// 頼み直す時刻（`hold`・`busy`・`load`）。
+    pub retry: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 重なった割り当ての数（`busy`）。
+    pub holding: ::std::option::Option<i32>,
+}
+impl HandAnswer {
+    /// 答えた時刻。
+    pub fn at(&self) -> &::aws_smithy_types::DateTime {
+        &self.at
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn project(&self) -> &str {
+        use std::ops::Deref;
+        self.project.deref()
+    }
+    /// 手の道の答えの形（環境の受け持ちが、host の命令で出した答え）。
+    pub fn how(&self) -> &crate::model::HandAnswerHow {
+        &self.how
+    }
+    /// 結んだ頼みの id（頼まれずに置いた割り当ての答えには無い）。
+    pub fn ask(&self) -> ::std::option::Option<&str> {
+        self.ask.as_deref()
+    }
+    /// 何を流すか（答えた者の字。1 行）。
+    pub fn what(&self) -> &str {
+        use std::ops::Deref;
+        self.what.deref()
+    }
+    /// 答えた時の 1 分の load。
+    pub fn load1(&self) -> ::std::option::Option<f64> {
+        self.load1
+    }
+    /// 置いた・置こうとした長さ（分）。
+    pub fn minutes(&self) -> ::std::option::Option<i32> {
+        self.minutes
+    }
+    /// 置いた割り当ての始まり（`permit`・`ahead`）。`permitUntil` と一緒に書く。
+    pub fn permit_from(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.permit_from.as_ref()
+    }
+    /// 置いた割り当てのいつまで。
+    pub fn permit_until(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.permit_until.as_ref()
+    }
+    /// 置いた割り当てが、軽い割り当てか。
+    pub fn light(&self) -> ::std::option::Option<bool> {
+        self.light
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn raw(&self) -> ::std::option::Option<bool> {
+        self.raw
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn holds_pushes(&self) -> ::std::option::Option<bool> {
+        self.holds_pushes
+    }
+    /// 置いた割り当ての種。
+    pub fn kinds(&self) -> ::std::option::Option<&[crate::model::Kind]> {
+        self.kinds.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn runs(&self) -> ::std::option::Option<i32> {
+        self.runs
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn per30(&self) -> ::std::option::Option<i32> {
+        self.per30
+    }
+    /// 頼み直す時刻（`hold`・`busy`・`load`）。
+    pub fn retry(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.retry.as_ref()
+    }
+    /// 重なった割り当ての数（`busy`）。
+    pub fn holding(&self) -> ::std::option::Option<i32> {
+        self.holding
+    }
+}
+impl crate::constrained::Constrained for crate::model::HandAnswer {
+    type Unconstrained = crate::model::hand_answer_internal::Builder;
+}
+impl HandAnswer {
+    /// Creates a new builder-style object to manufacture [`HandAnswer`](crate::model::HandAnswer).
+    pub fn builder() -> crate::model::hand_answer::Builder {
+        crate::model::hand_answer::Builder::default()
+    }
+}
+
+/// 手の道の頼み 1 つに、自動の判じを流し直した結果。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct HandReplay {
+    /// 手の道の頼みの記録（host の頼む命令が残した 1 行）。同じ `id` の頼みを、同じ頼みと見る。
+    pub ask: crate::model::HandAsk,
+    /// 結んだ手の道の答え（割り当てを置いた答えが在ればそれ、無ければいちばん新しい答え）。無ければ、まだ答えが入っていない。
+    pub answer: ::std::option::Option<crate::model::HandAnswer>,
+    /// 自動の判じ。`placed` は置けた・`waiting` は列で待たせた・`keeper` は環境の受け持ちの判じへ回した。
+    pub outcome: crate::model::AskOutcome,
+    /// 置かなかった訳。
+    pub hold: ::std::option::Option<crate::model::HoldReason>,
+    /// 範囲の外になる訳。
+    pub outside: ::std::option::Option<::std::vec::Vec<crate::model::OutsideReason>>,
+    /// 自動が置いた割り当ての始まり（`placed`）。
+    pub from: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 自動が置いた割り当てのいつまで。
+    pub until: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 判じに使った、頼んだ時に空けていなかった割り当ての数。
+    pub holding: i32,
+}
+impl HandReplay {
+    /// 手の道の頼みの記録（host の頼む命令が残した 1 行）。同じ `id` の頼みを、同じ頼みと見る。
+    pub fn ask(&self) -> &crate::model::HandAsk {
+        &self.ask
+    }
+    /// 結んだ手の道の答え（割り当てを置いた答えが在ればそれ、無ければいちばん新しい答え）。無ければ、まだ答えが入っていない。
+    pub fn answer(&self) -> ::std::option::Option<&crate::model::HandAnswer> {
+        self.answer.as_ref()
+    }
+    /// 自動の判じ。`placed` は置けた・`waiting` は列で待たせた・`keeper` は環境の受け持ちの判じへ回した。
+    pub fn outcome(&self) -> &crate::model::AskOutcome {
+        &self.outcome
+    }
+    /// 置かなかった訳。
+    pub fn hold(&self) -> ::std::option::Option<&crate::model::HoldReason> {
+        self.hold.as_ref()
+    }
+    /// 範囲の外になる訳。
+    pub fn outside(&self) -> ::std::option::Option<&[crate::model::OutsideReason]> {
+        self.outside.as_deref()
+    }
+    /// 自動が置いた割り当ての始まり（`placed`）。
+    pub fn from(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.from.as_ref()
+    }
+    /// 自動が置いた割り当てのいつまで。
+    pub fn until(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.until.as_ref()
+    }
+    /// 判じに使った、頼んだ時に空けていなかった割り当ての数。
+    pub fn holding(&self) -> i32 {
+        self.holding
+    }
+}
+impl HandReplay {
+    /// Creates a new builder-style object to manufacture [`HandReplay`](crate::model::HandReplay).
+    pub fn builder() -> crate::model::hand_replay::Builder {
+        crate::model::hand_replay::Builder::default()
+    }
+}
+
 /// 値の出どころが、判じに使えるほど新しいか。
 #[derive(
     ::std::clone::Clone,
@@ -2838,6 +3088,123 @@ impl crate::constrained::Constrained for OutsideReason {
 
 impl ::std::convert::From<::std::string::String>
     for crate::constrained::MaybeConstrained<crate::model::OutsideReason>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 手の道の答えの形（環境の受け持ちが、host の命令で出した答え）。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum HandAnswerHow {
+    /// 先の割り当てを置いた。
+    Ahead,
+    /// 時刻の重なる割り当てが在って、置かなかった。
+    Busy,
+    /// 待たせた（割り当てを置かない。頼み直す時刻を答えた）。
+    Hold,
+    /// load が高くて、置かなかった。
+    Load,
+    /// 今からの割り当てを置いた。
+    Permit,
+}
+pub(crate) mod hand_answer_how_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#HandAnswerHow' failed to satisfy constraint: Member must satisfy enum value set: [permit, ahead, hold, busy, load]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            crate::model::ValidationExceptionField {
+                message: format!(
+                    r#"Value at '{}' failed to satisfy constraint: Member must satisfy enum value set: [permit, ahead, hold, busy, load]"#,
+                    &path
+                ),
+                path,
+            }
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for HandAnswerHow {
+    type Error = crate::model::hand_answer_how_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "ahead" => Ok(HandAnswerHow::Ahead),
+            "busy" => Ok(HandAnswerHow::Busy),
+            "hold" => Ok(HandAnswerHow::Hold),
+            "load" => Ok(HandAnswerHow::Load),
+            "permit" => Ok(HandAnswerHow::Permit),
+            _ => Err(crate::model::hand_answer_how_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for HandAnswerHow {
+    type Error = crate::model::hand_answer_how_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for HandAnswerHow {
+    type Err = crate::model::hand_answer_how_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl HandAnswerHow {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            HandAnswerHow::Ahead => "ahead",
+            HandAnswerHow::Busy => "busy",
+            HandAnswerHow::Hold => "hold",
+            HandAnswerHow::Load => "load",
+            HandAnswerHow::Permit => "permit",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["ahead", "busy", "hold", "load", "permit"]
+    }
+}
+impl ::std::convert::AsRef<str> for HandAnswerHow {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for HandAnswerHow {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::HandAnswerHow>
 {
     fn from(value: ::std::string::String) -> Self {
         Self::Unconstrained(value)
@@ -4919,6 +5286,83 @@ pub(crate) mod run_records_internal {
         }
     }
 }
+pub(crate) mod hand_asks_internal {
+
+    #[allow(clippy::enum_variant_names)]
+    #[derive(Debug, PartialEq)]
+    pub(crate) enum ConstraintViolation {
+        /// Constraint violation error when an element doesn't satisfy its own constraints.
+        /// The first component of the tuple is the index in the collection where the
+        /// first constraint violation was found.
+        #[doc(hidden)]
+        Member(usize, crate::model::hand_ask_internal::ConstraintViolation),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Member(index, failing_member) => format!(
+                    "Value at index {index} failed to satisfy constraint. {}",
+                    failing_member
+                ),
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                Self::Member(index, member_constraint_violation) => member_constraint_violation
+                    .as_validation_exception_field(path + "/" + &index.to_string()),
+            }
+        }
+    }
+}
+pub(crate) mod hand_answers_internal {
+
+    #[allow(clippy::enum_variant_names)]
+    #[derive(Debug, PartialEq)]
+    pub(crate) enum ConstraintViolation {
+        /// Constraint violation error when an element doesn't satisfy its own constraints.
+        /// The first component of the tuple is the index in the collection where the
+        /// first constraint violation was found.
+        #[doc(hidden)]
+        Member(
+            usize,
+            crate::model::hand_answer_internal::ConstraintViolation,
+        ),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Member(index, failing_member) => format!(
+                    "Value at index {index} failed to satisfy constraint. {}",
+                    failing_member
+                ),
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                Self::Member(index, member_constraint_violation) => member_constraint_violation
+                    .as_validation_exception_field(path + "/" + &index.to_string()),
+            }
+        }
+    }
+}
 /// See [`Source`](crate::model::Source).
 pub mod source {
 
@@ -6728,6 +7172,934 @@ pub mod run_record {
                 stopped: self.stopped,
                 stuck: self.stuck,
                 built: self.built,
+            })
+        }
+    }
+}
+/// See [`HandAsk`](crate::model::HandAsk).
+pub(crate) mod hand_ask_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `HandAsk`.
+        MissingId,
+        /// `at` was not provided but it is required when building `HandAsk`.
+        MissingAt,
+        /// `key` was not provided but it is required when building `HandAsk`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `HandAsk`.
+        MissingProject,
+        /// `what` was not provided but it is required when building `HandAsk`.
+        MissingWhat,
+        /// `minutes` was not provided but it is required when building `HandAsk`.
+        MissingMinutes,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingAt => write!(
+                    f,
+                    "`at` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingProject => write!(
+                    f,
+                    "`project` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingWhat => write!(
+                    f,
+                    "`what` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingMinutes => write!(
+                    f,
+                    "`minutes` was not provided but it is required when building `HandAsk`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+            ConstraintViolation::MissingId => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/id' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/id",
+                                            },
+            ConstraintViolation::MissingAt => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/at' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/at",
+                                            },
+            ConstraintViolation::MissingKey => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/key' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/key",
+                                            },
+            ConstraintViolation::MissingProject => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/project' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/project",
+                                            },
+            ConstraintViolation::MissingWhat => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/what' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/what",
+                                            },
+            ConstraintViolation::MissingMinutes => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/minutes' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/minutes",
+                                            },
+        }
+        }
+    }
+    impl ::std::convert::From<Builder> for crate::constrained::MaybeConstrained<crate::model::HandAsk> {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::model::HandAsk {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HandAsk`](crate::model::HandAsk).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) load1: ::std::option::Option<f64>,
+    }
+    impl Builder {
+        /// 頼みの id（英数字と `-` の 8 字から 64 字）。
+        pub(crate) fn set_id(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.id = Some(input.into());
+            self
+        }
+        /// 頼んだ時刻。
+        pub(crate) fn set_at(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.at = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_key(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.key = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_project(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.project = Some(input.into());
+            self
+        }
+        /// 何を流すか（頼んだ者の字。1 行）。
+        pub(crate) fn set_what(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.what = Some(input.into());
+            self
+        }
+        /// 頼んだ長さ（分）。
+        pub(crate) fn set_minutes(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.minutes = Some(input.into());
+            self
+        }
+        /// 頼んだ時の 1 分の load。
+        pub(crate) fn set_load1(mut self, input: Option<impl ::std::convert::Into<f64>>) -> Self {
+            self.load1 = input.map(|v| v.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`HandAsk`](crate::model::HandAsk).
+        ///
+        /// The builder fails to construct a [`HandAsk`](crate::model::HandAsk) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::model::HandAsk, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::model::HandAsk, ConstraintViolation> {
+            Ok(crate::model::HandAsk {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                at: self.at.ok_or(ConstraintViolation::MissingAt)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
+                load1: self.load1,
+            })
+        }
+    }
+}
+/// See [`HandAsk`](crate::model::HandAsk).
+pub mod hand_ask {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `HandAsk`.
+        MissingId,
+        /// `at` was not provided but it is required when building `HandAsk`.
+        MissingAt,
+        /// `key` was not provided but it is required when building `HandAsk`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `HandAsk`.
+        MissingProject,
+        /// `what` was not provided but it is required when building `HandAsk`.
+        MissingWhat,
+        /// `minutes` was not provided but it is required when building `HandAsk`.
+        MissingMinutes,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingAt => write!(
+                    f,
+                    "`at` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingProject => write!(
+                    f,
+                    "`project` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingWhat => write!(
+                    f,
+                    "`what` was not provided but it is required when building `HandAsk`"
+                ),
+                ConstraintViolation::MissingMinutes => write!(
+                    f,
+                    "`minutes` was not provided but it is required when building `HandAsk`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::HandAsk {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HandAsk`](crate::model::HandAsk).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) load1: ::std::option::Option<f64>,
+    }
+    impl Builder {
+        /// 頼みの id（英数字と `-` の 8 字から 64 字）。
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        /// 頼んだ時刻。
+        pub fn at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.at = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn project(mut self, input: ::std::string::String) -> Self {
+            self.project = Some(input);
+            self
+        }
+        /// 何を流すか（頼んだ者の字。1 行）。
+        pub fn what(mut self, input: ::std::string::String) -> Self {
+            self.what = Some(input);
+            self
+        }
+        /// 頼んだ長さ（分）。
+        pub fn minutes(mut self, input: i32) -> Self {
+            self.minutes = Some(input);
+            self
+        }
+        /// 頼んだ時の 1 分の load。
+        pub fn load1(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load1 = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`HandAsk`](crate::model::HandAsk).
+        ///
+        /// The builder fails to construct a [`HandAsk`](crate::model::HandAsk) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::HandAsk, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::HandAsk, ConstraintViolation> {
+            Ok(crate::model::HandAsk {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                at: self.at.ok_or(ConstraintViolation::MissingAt)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
+                load1: self.load1,
+            })
+        }
+    }
+}
+/// See [`HandAnswer`](crate::model::HandAnswer).
+pub(crate) mod hand_answer_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `at` was not provided but it is required when building `HandAnswer`.
+        MissingAt,
+        /// `key` was not provided but it is required when building `HandAnswer`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `HandAnswer`.
+        MissingProject,
+        /// `how` was not provided but it is required when building `HandAnswer`.
+        MissingHow,
+        /// Constraint violation occurred building member `how` when building `HandAnswer`.
+        #[doc(hidden)]
+        How(crate::model::hand_answer_how_internal::ConstraintViolation),
+        /// `what` was not provided but it is required when building `HandAnswer`.
+        MissingWhat,
+        /// Constraint violation occurred building member `kinds` when building `HandAnswer`.
+        #[doc(hidden)]
+        Kinds(crate::model::kinds_internal::ConstraintViolation),
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingAt => write!(f, "`at` was not provided but it is required when building `HandAnswer`"),
+                ConstraintViolation::MissingKey => write!(f, "`key` was not provided but it is required when building `HandAnswer`"),
+                ConstraintViolation::MissingProject => write!(f, "`project` was not provided but it is required when building `HandAnswer`"),
+                ConstraintViolation::MissingHow => write!(f, "`how` was not provided but it is required when building `HandAnswer`"),
+                ConstraintViolation::How(_) => write!(f, "constraint violation occurred building member `how` when building `HandAnswer`"),
+                ConstraintViolation::MissingWhat => write!(f, "`what` was not provided but it is required when building `HandAnswer`"),
+                ConstraintViolation::Kinds(_) => write!(f, "constraint violation occurred building member `kinds` when building `HandAnswer`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+            ConstraintViolation::MissingAt => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/at' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/at",
+                                            },
+            ConstraintViolation::MissingKey => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/key' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/key",
+                                            },
+            ConstraintViolation::MissingProject => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/project' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/project",
+                                            },
+            ConstraintViolation::MissingHow => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/how' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/how",
+                                            },
+            ConstraintViolation::How(inner) => inner.as_validation_exception_field(path + "/how"),
+            ConstraintViolation::MissingWhat => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/what' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/what",
+                                            },
+            ConstraintViolation::Kinds(inner) => inner.as_validation_exception_field(path + "/kinds"),
+        }
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::model::HandAnswer>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::model::HandAnswer {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HandAnswer`](crate::model::HandAnswer).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) how: ::std::option::Option<
+            crate::constrained::MaybeConstrained<crate::model::HandAnswerHow>,
+        >,
+        pub(crate) ask: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) permit_from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) permit_until: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) raw: ::std::option::Option<bool>,
+        pub(crate) holds_pushes: ::std::option::Option<bool>,
+        pub(crate) kinds: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::kinds_constrained::KindsConstrained,
+            >,
+        >,
+        pub(crate) runs: ::std::option::Option<i32>,
+        pub(crate) per30: ::std::option::Option<i32>,
+        pub(crate) retry: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) holding: ::std::option::Option<i32>,
+    }
+    impl Builder {
+        /// 答えた時刻。
+        pub(crate) fn set_at(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.at = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_key(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.key = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_project(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.project = Some(input.into());
+            self
+        }
+        /// 手の道の答えの形（環境の受け持ちが、host の命令で出した答え）。
+        pub(crate) fn set_how(
+            mut self,
+            input: impl ::std::convert::Into<
+                crate::constrained::MaybeConstrained<crate::model::HandAnswerHow>,
+            >,
+        ) -> Self {
+            self.how = Some(input.into());
+            self
+        }
+        /// 結んだ頼みの id（頼まれずに置いた割り当ての答えには無い）。
+        pub(crate) fn set_ask(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.ask = input.map(|v| v.into());
+            self
+        }
+        /// 何を流すか（答えた者の字。1 行）。
+        pub(crate) fn set_what(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.what = Some(input.into());
+            self
+        }
+        /// 答えた時の 1 分の load。
+        pub(crate) fn set_load1(mut self, input: Option<impl ::std::convert::Into<f64>>) -> Self {
+            self.load1 = input.map(|v| v.into());
+            self
+        }
+        /// 置いた・置こうとした長さ（分）。
+        pub(crate) fn set_minutes(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.minutes = input.map(|v| v.into());
+            self
+        }
+        /// 置いた割り当ての始まり（`permit`・`ahead`）。`permitUntil` と一緒に書く。
+        pub(crate) fn set_permit_from(
+            mut self,
+            input: Option<impl ::std::convert::Into<::aws_smithy_types::DateTime>>,
+        ) -> Self {
+            self.permit_from = input.map(|v| v.into());
+            self
+        }
+        /// 置いた割り当てのいつまで。
+        pub(crate) fn set_permit_until(
+            mut self,
+            input: Option<impl ::std::convert::Into<::aws_smithy_types::DateTime>>,
+        ) -> Self {
+            self.permit_until = input.map(|v| v.into());
+            self
+        }
+        /// 置いた割り当てが、軽い割り当てか。
+        pub(crate) fn set_light(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.light = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_raw(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.raw = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_holds_pushes(
+            mut self,
+            input: Option<impl ::std::convert::Into<bool>>,
+        ) -> Self {
+            self.holds_pushes = input.map(|v| v.into());
+            self
+        }
+        /// 置いた割り当ての種。
+        pub(crate) fn set_kinds(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::kinds_constrained::KindsConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.kinds = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_runs(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.runs = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_per30(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.per30 = input.map(|v| v.into());
+            self
+        }
+        /// 頼み直す時刻（`hold`・`busy`・`load`）。
+        pub(crate) fn set_retry(
+            mut self,
+            input: Option<impl ::std::convert::Into<::aws_smithy_types::DateTime>>,
+        ) -> Self {
+            self.retry = input.map(|v| v.into());
+            self
+        }
+        /// 重なった割り当ての数（`busy`）。
+        pub(crate) fn set_holding(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.holding = input.map(|v| v.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`HandAnswer`](crate::model::HandAnswer).
+        ///
+        /// The builder fails to construct a [`HandAnswer`](crate::model::HandAnswer) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::model::HandAnswer, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::model::HandAnswer, ConstraintViolation> {
+            Ok(crate::model::HandAnswer {
+                at: self.at.ok_or(ConstraintViolation::MissingAt)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                how: self
+                    .how
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::How))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingHow)?,
+                ask: self.ask,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                load1: self.load1,
+                minutes: self.minutes,
+                permit_from: self.permit_from,
+                permit_until: self.permit_until,
+                light: self.light,
+                raw: self.raw,
+                holds_pushes: self.holds_pushes,
+                kinds: self
+                    .kinds
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Kinds))
+                    .transpose()?,
+                runs: self.runs,
+                per30: self.per30,
+                retry: self.retry,
+                holding: self.holding,
+            })
+        }
+    }
+}
+/// See [`HandAnswer`](crate::model::HandAnswer).
+pub mod hand_answer {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `at` was not provided but it is required when building `HandAnswer`.
+        MissingAt,
+        /// `key` was not provided but it is required when building `HandAnswer`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `HandAnswer`.
+        MissingProject,
+        /// `how` was not provided but it is required when building `HandAnswer`.
+        MissingHow,
+        /// `what` was not provided but it is required when building `HandAnswer`.
+        MissingWhat,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingAt => write!(
+                    f,
+                    "`at` was not provided but it is required when building `HandAnswer`"
+                ),
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `HandAnswer`"
+                ),
+                ConstraintViolation::MissingProject => write!(
+                    f,
+                    "`project` was not provided but it is required when building `HandAnswer`"
+                ),
+                ConstraintViolation::MissingHow => write!(
+                    f,
+                    "`how` was not provided but it is required when building `HandAnswer`"
+                ),
+                ConstraintViolation::MissingWhat => write!(
+                    f,
+                    "`what` was not provided but it is required when building `HandAnswer`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::HandAnswer {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HandAnswer`](crate::model::HandAnswer).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) how: ::std::option::Option<crate::model::HandAnswerHow>,
+        pub(crate) ask: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) permit_from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) permit_until: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) raw: ::std::option::Option<bool>,
+        pub(crate) holds_pushes: ::std::option::Option<bool>,
+        pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+        pub(crate) runs: ::std::option::Option<i32>,
+        pub(crate) per30: ::std::option::Option<i32>,
+        pub(crate) retry: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) holding: ::std::option::Option<i32>,
+    }
+    impl Builder {
+        /// 答えた時刻。
+        pub fn at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.at = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn project(mut self, input: ::std::string::String) -> Self {
+            self.project = Some(input);
+            self
+        }
+        /// 手の道の答えの形（環境の受け持ちが、host の命令で出した答え）。
+        pub fn how(mut self, input: crate::model::HandAnswerHow) -> Self {
+            self.how = Some(input);
+            self
+        }
+        /// 結んだ頼みの id（頼まれずに置いた割り当ての答えには無い）。
+        pub fn ask(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.ask = input;
+            self
+        }
+        /// 何を流すか（答えた者の字。1 行）。
+        pub fn what(mut self, input: ::std::string::String) -> Self {
+            self.what = Some(input);
+            self
+        }
+        /// 答えた時の 1 分の load。
+        pub fn load1(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load1 = input;
+            self
+        }
+        /// 置いた・置こうとした長さ（分）。
+        pub fn minutes(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.minutes = input;
+            self
+        }
+        /// 置いた割り当ての始まり（`permit`・`ahead`）。`permitUntil` と一緒に書く。
+        pub fn permit_from(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.permit_from = input;
+            self
+        }
+        /// 置いた割り当てのいつまで。
+        pub fn permit_until(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.permit_until = input;
+            self
+        }
+        /// 置いた割り当てが、軽い割り当てか。
+        pub fn light(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.light = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn raw(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.raw = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn holds_pushes(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.holds_pushes = input;
+            self
+        }
+        /// 置いた割り当ての種。
+        pub fn kinds(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+        ) -> Self {
+            self.kinds = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn runs(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.runs = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn per30(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.per30 = input;
+            self
+        }
+        /// 頼み直す時刻（`hold`・`busy`・`load`）。
+        pub fn retry(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.retry = input;
+            self
+        }
+        /// 重なった割り当ての数（`busy`）。
+        pub fn holding(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.holding = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`HandAnswer`](crate::model::HandAnswer).
+        ///
+        /// The builder fails to construct a [`HandAnswer`](crate::model::HandAnswer) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::HandAnswer, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::HandAnswer, ConstraintViolation> {
+            Ok(crate::model::HandAnswer {
+                at: self.at.ok_or(ConstraintViolation::MissingAt)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                how: self.how.ok_or(ConstraintViolation::MissingHow)?,
+                ask: self.ask,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                load1: self.load1,
+                minutes: self.minutes,
+                permit_from: self.permit_from,
+                permit_until: self.permit_until,
+                light: self.light,
+                raw: self.raw,
+                holds_pushes: self.holds_pushes,
+                kinds: self.kinds,
+                runs: self.runs,
+                per30: self.per30,
+                retry: self.retry,
+                holding: self.holding,
+            })
+        }
+    }
+}
+/// See [`HandReplay`](crate::model::HandReplay).
+pub mod hand_replay {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `ask` was not provided but it is required when building `HandReplay`.
+        MissingAsk,
+        /// `outcome` was not provided but it is required when building `HandReplay`.
+        MissingOutcome,
+        /// `holding` was not provided but it is required when building `HandReplay`.
+        MissingHolding,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingAsk => write!(
+                    f,
+                    "`ask` was not provided but it is required when building `HandReplay`"
+                ),
+                ConstraintViolation::MissingOutcome => write!(
+                    f,
+                    "`outcome` was not provided but it is required when building `HandReplay`"
+                ),
+                ConstraintViolation::MissingHolding => write!(
+                    f,
+                    "`holding` was not provided but it is required when building `HandReplay`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::HandReplay {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HandReplay`](crate::model::HandReplay).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) ask: ::std::option::Option<crate::model::HandAsk>,
+        pub(crate) answer: ::std::option::Option<crate::model::HandAnswer>,
+        pub(crate) outcome: ::std::option::Option<crate::model::AskOutcome>,
+        pub(crate) hold: ::std::option::Option<crate::model::HoldReason>,
+        pub(crate) outside: ::std::option::Option<::std::vec::Vec<crate::model::OutsideReason>>,
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) holding: ::std::option::Option<i32>,
+    }
+    impl Builder {
+        /// 手の道の頼みの記録（host の頼む命令が残した 1 行）。同じ `id` の頼みを、同じ頼みと見る。
+        pub fn ask(mut self, input: crate::model::HandAsk) -> Self {
+            self.ask = Some(input);
+            self
+        }
+        /// 結んだ手の道の答え（割り当てを置いた答えが在ればそれ、無ければいちばん新しい答え）。無ければ、まだ答えが入っていない。
+        pub fn answer(mut self, input: ::std::option::Option<crate::model::HandAnswer>) -> Self {
+            self.answer = input;
+            self
+        }
+        /// 自動の判じ。`placed` は置けた・`waiting` は列で待たせた・`keeper` は環境の受け持ちの判じへ回した。
+        pub fn outcome(mut self, input: crate::model::AskOutcome) -> Self {
+            self.outcome = Some(input);
+            self
+        }
+        /// 置かなかった訳。
+        pub fn hold(mut self, input: ::std::option::Option<crate::model::HoldReason>) -> Self {
+            self.hold = input;
+            self
+        }
+        /// 範囲の外になる訳。
+        pub fn outside(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::OutsideReason>>,
+        ) -> Self {
+            self.outside = input;
+            self
+        }
+        /// 自動が置いた割り当ての始まり（`placed`）。
+        pub fn from(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.from = input;
+            self
+        }
+        /// 自動が置いた割り当てのいつまで。
+        pub fn until(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.until = input;
+            self
+        }
+        /// 判じに使った、頼んだ時に空けていなかった割り当ての数。
+        pub fn holding(mut self, input: i32) -> Self {
+            self.holding = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`HandReplay`](crate::model::HandReplay).
+        ///
+        /// The builder fails to construct a [`HandReplay`](crate::model::HandReplay) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::HandReplay, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::HandReplay, ConstraintViolation> {
+            Ok(crate::model::HandReplay {
+                ask: self.ask.ok_or(ConstraintViolation::MissingAsk)?,
+                answer: self.answer,
+                outcome: self.outcome.ok_or(ConstraintViolation::MissingOutcome)?,
+                hold: self.hold,
+                outside: self.outside,
+                from: self.from,
+                until: self.until,
+                holding: self.holding.ok_or(ConstraintViolation::MissingHolding)?,
             })
         }
     }

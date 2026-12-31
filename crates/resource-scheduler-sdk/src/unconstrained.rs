@@ -207,3 +207,86 @@ pub(crate) mod run_records_unconstrained {
         }
     }
 }
+pub(crate) mod hand_asks_unconstrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct HandAsksUnconstrained(
+        pub(crate) std::vec::Vec<crate::model::hand_ask_internal::Builder>,
+    );
+
+    impl From<HandAsksUnconstrained>
+        for crate::constrained::MaybeConstrained<
+            crate::constrained::hand_asks_constrained::HandAsksConstrained,
+        >
+    {
+        fn from(value: HandAsksUnconstrained) -> Self {
+            Self::Unconstrained(value)
+        }
+    }
+    impl std::convert::TryFrom<HandAsksUnconstrained>
+        for crate::constrained::hand_asks_constrained::HandAsksConstrained
+    {
+        type Error = crate::model::hand_asks_internal::ConstraintViolation;
+        fn try_from(value: HandAsksUnconstrained) -> std::result::Result<Self, Self::Error> {
+            let res: ::std::result::Result<
+                ::std::vec::Vec<crate::model::HandAsk>,
+                (usize, crate::model::hand_ask_internal::ConstraintViolation),
+            > = value
+                .0
+                .into_iter()
+                .enumerate()
+                .map(|(idx, inner)| {
+                    inner
+                        .try_into()
+                        .map_err(|inner_violation| (idx, inner_violation))
+                })
+                .collect();
+            let inner =
+                res.map_err(|(idx, inner_violation)| Self::Error::Member(idx, inner_violation))?;
+            Ok(Self(inner))
+        }
+    }
+}
+pub(crate) mod hand_answers_unconstrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct HandAnswersUnconstrained(
+        pub(crate) std::vec::Vec<crate::model::hand_answer_internal::Builder>,
+    );
+
+    impl From<HandAnswersUnconstrained>
+        for crate::constrained::MaybeConstrained<
+            crate::constrained::hand_answers_constrained::HandAnswersConstrained,
+        >
+    {
+        fn from(value: HandAnswersUnconstrained) -> Self {
+            Self::Unconstrained(value)
+        }
+    }
+    impl std::convert::TryFrom<HandAnswersUnconstrained>
+        for crate::constrained::hand_answers_constrained::HandAnswersConstrained
+    {
+        type Error = crate::model::hand_answers_internal::ConstraintViolation;
+        fn try_from(value: HandAnswersUnconstrained) -> std::result::Result<Self, Self::Error> {
+            let res: ::std::result::Result<
+                ::std::vec::Vec<crate::model::HandAnswer>,
+                (
+                    usize,
+                    crate::model::hand_answer_internal::ConstraintViolation,
+                ),
+            > = value
+                .0
+                .into_iter()
+                .enumerate()
+                .map(|(idx, inner)| {
+                    inner
+                        .try_into()
+                        .map_err(|inner_violation| (idx, inner_violation))
+                })
+                .collect();
+            let inner =
+                res.map_err(|(idx, inner_violation)| Self::Error::Member(idx, inner_violation))?;
+            Ok(Self(inner))
+        }
+    }
+}
