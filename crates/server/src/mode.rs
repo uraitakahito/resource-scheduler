@@ -17,7 +17,8 @@ use crate::permits::one_line;
 /// settings の名。
 const NAME: &str = "manual";
 
-async fn stored<'e, E>(executor: E, operation: &str) -> Result<bool, Failure>
+/// 「手の道の間」か。
+pub(crate) async fn is_manual<'e, E>(executor: E, operation: &str) -> Result<bool, Failure>
 where
     E: sqlx::Executor<'e, Database = Sqlite>,
 {
@@ -34,7 +35,7 @@ pub(crate) async fn ensure_service(
     conn: &mut SqliteConnection,
     operation: &str,
 ) -> Result<(), Failure> {
-    if stored(conn, operation).await? {
+    if is_manual(conn, operation).await? {
         return Err(Failure::Manual);
     }
     Ok(())
@@ -45,7 +46,7 @@ pub async fn get_manual(
     _input: GetManualInput,
 ) -> Result<GetManualOutput, GetManualError> {
     Ok(GetManualOutput {
-        manual: stored(db.read(), "GetManual").await?,
+        manual: is_manual(db.read(), "GetManual").await?,
     })
 }
 
@@ -56,7 +57,7 @@ pub async fn set_manual(
     const OP: &str = "SetManual";
     let by = one_line("by", &input.by)?;
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
-    let was = stored(&mut *tx, OP).await?;
+    let was = is_manual(&mut *tx, OP).await?;
     sqlx::query(
         "insert into settings (name, value, updated_at, updated_by) values (?, ?, ?, ?)
          on conflict (name) do update set value = excluded.value,

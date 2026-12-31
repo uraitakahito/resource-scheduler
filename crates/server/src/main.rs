@@ -2,7 +2,8 @@
 //! - DB の path は `RESOURCE_SCHEDULER_DB`（既定 `/data/resource-scheduler.db`）、待ち受ける所は `RESOURCE_SCHEDULER_LISTEN`（既定 `0.0.0.0:8080`）。
 //! - 計測（machine-metrics の Prometheus）の聞く先は `RESOURCE_SCHEDULER_METRICS`（既定 `http://machine-metrics.box:9090`）。読むだけ。
 //! - 止める合図（SIGTERM・SIGINT）で新しい問い合わせを断り、走っている物を終えてから閉じる。
-//! - 副命令 `manual on|off|show --by <名>` は、server を起こさずに、DB の「手の道の間」を替える・読む
+//! - 副命令 `manual on|off|show --by <名>`・`export`・`import <file>` は、server を起こさずに、DB の「手の道の間」を
+//!   替える・読む、記録をまとめて出す・判じないで入れる
 //!   （止めた container の volume の DB に打つ。同じ DB を開いた server が動いている間は打たない。DB の file が
 //!   無ければ、作らずに 1 で終わる）。
 //! - 外から届かないのは、container の口を host の 127.0.0.1 にだけ出すから（`-p 127.0.0.1:8812:8080`）。守りの層の `Host` の照らしは、
@@ -23,11 +24,22 @@ async fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if !args.is_empty() {
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        return match offline_call(&words) {
+        // 入れる記録は、file から読む（中身は ImportRecords の入力の JSON）。
+        let call = match words.as_slice() {
+            ["import", file] => match tokio::fs::read_to_string(file).await {
+                Ok(text) => Some((Method::POST, "/records", Some(text))),
+                Err(e) => {
+                    eprintln!("resource-scheduler: {file} を読めない: {e}");
+                    return ExitCode::FAILURE;
+                }
+            },
+            other => offline_call(other),
+        };
+        return match call {
             Some((method, path, body)) => run_offline(method, path, body).await,
             None => {
                 eprintln!(
-                    "使い方: resource-scheduler-server（引数無しで server を起こす。RESOURCE_SCHEDULER_DB・RESOURCE_SCHEDULER_LISTEN・RESOURCE_SCHEDULER_METRICS で決める）\n        resource-scheduler-server manual on|off --by <名>（server を起こさずに、DB の「手の道の間」を替える）\n        resource-scheduler-server manual show"
+                    "使い方: resource-scheduler-server（引数無しで server を起こす。RESOURCE_SCHEDULER_DB・RESOURCE_SCHEDULER_LISTEN・RESOURCE_SCHEDULER_METRICS で決める）\n        resource-scheduler-server manual on|off --by <名>（server を起こさずに、DB の「手の道の間」を替える）\n        resource-scheduler-server manual show\n        resource-scheduler-server export（今効いている割り当てと流れている回を、JSON で出す）\n        resource-scheduler-server import <file>（file の JSON の記録を、判じないで入れる）"
                 );
                 ExitCode::from(2)
             }
@@ -54,6 +66,7 @@ async fn main() -> ExitCode {
 fn offline_call(words: &[&str]) -> Option<(Method, &'static str, Option<String>)> {
     match words {
         ["manual", "show"] => Some((Method::GET, "/manual", None)),
+        ["export"] => Some((Method::GET, "/records", None)),
         ["manual", turn @ ("on" | "off"), "--by", by] => Some((
             Method::PUT,
             "/manual",
@@ -135,6 +148,10 @@ mod tests {
         assert_eq!(
             offline_call(&["manual", "show"]),
             Some((Method::GET, "/manual", None))
+        );
+        assert_eq!(
+            offline_call(&["export"]),
+            Some((Method::GET, "/records", None))
         );
         let (method, path, body) =
             offline_call(&["manual", "on", "--by", "devops-a"]).expect("読める");

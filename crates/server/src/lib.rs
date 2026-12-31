@@ -4,7 +4,7 @@
 //! 画面は持たない。
 //! 今ある操作は、動いているか（healthz）・今の状態（[`state`]。計測 [`metrics`] を読む）・線の値（[`lines`]）・
 //! 割り当て（[`permits`]）・回（[`runs`]）・知らせ（[`notices`]）・頼みの列（[`queue`]）・
-//! 「手の道の間」（[`mode`]）。server を起こさずに操作を打つ口は [`offline`]。
+//! 「手の道の間」（[`mode`]）・記録をまとめて出す・判じないで入れる（[`records`]）。server を起こさずに操作を打つ口は [`offline`]。
 pub mod db;
 mod errors;
 mod generated;
@@ -16,6 +16,7 @@ mod notices;
 pub mod offline;
 mod permits;
 mod queue;
+mod records;
 mod runs;
 mod state;
 
@@ -88,6 +89,8 @@ pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router
         .set_auto(with_db_write!(queue::set_auto))
         .get_manual(with_db!(mode::get_manual))
         .set_manual(with_db_write!(mode::set_manual))
+        .export_records(with_db!(records::export_records))
+        .import_records(with_db_write!(records::import_records))
         .build()
         .expect("どの操作にも handler がある");
     Router::new()

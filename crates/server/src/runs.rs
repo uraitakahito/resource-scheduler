@@ -43,6 +43,8 @@ pub(crate) struct Stored {
     mode: Mode,
     at_ms: i64,
     permit_id: Option<i64>,
+    /// 割り当ての始まり（秒）。DB の欄でなく、割り当ての行から読む。
+    permit_from: Option<i64>,
     light: bool,
     worktree: String,
     real_worktree: String,
@@ -73,7 +75,8 @@ macro_rules! columns {
         "id, key, project, role, kind, mode, at_ms, permit_id, light, worktree, real_worktree, repo, dir,
          shape, print,
          target, command, load1, pid, pid_started, idle, beat_ms, ended_ms, ended_how, seconds, status,
-         signal, stopped, stuck, built"
+         signal, stopped, stuck, built,
+         (select from_at from permits where permits.id = runs.permit_id) as permit_from"
     };
 }
 
@@ -93,6 +96,7 @@ impl Stored {
             })?,
             at_ms: row.try_get("at_ms")?,
             permit_id: row.try_get("permit_id")?,
+            permit_from: row.try_get("permit_from")?,
             light: row.try_get("light")?,
             worktree: row.try_get("worktree")?,
             real_worktree: row.try_get("real_worktree")?,
@@ -128,6 +132,18 @@ impl Stored {
 
     pub(crate) fn permit_id(&self) -> Option<i64> {
         self.permit_id
+    }
+
+    pub(crate) fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    pub(crate) fn ended(&self) -> bool {
+        self.ended_ms.is_some()
+    }
+
+    pub(crate) fn beat_ms(&self) -> Option<i64> {
+        self.beat_ms
     }
 
     /// 判じに使う形。host が「居ない」と確かめただけの回は、長さの覚えにしない（止めた回と同じ扱い）。
@@ -173,6 +189,7 @@ impl Stored {
             },
             at: DateTime::from_millis(self.at_ms),
             permit: self.permit_id,
+            permit_from: self.permit_from.map(DateTime::from_secs),
             light: self.light,
             worktree: self.worktree.clone(),
             real_worktree: self.real_worktree.clone(),
@@ -225,7 +242,7 @@ pub(crate) fn run_id(text: &str) -> Result<String, Failure> {
 }
 
 /// 改行を含まない、[`TEXT_MAX`] 字までの 1 行（`empty` が真なら、空でもよい）。
-fn line(name: &str, text: &str, empty: bool) -> Result<String, Failure> {
+pub(crate) fn line(name: &str, text: &str, empty: bool) -> Result<String, Failure> {
     let text = text.trim();
     if (text.is_empty() && !empty) || text.contains(['\n', '\r']) || text.chars().count() > TEXT_MAX
     {
@@ -236,12 +253,12 @@ fn line(name: &str, text: &str, empty: bool) -> Result<String, Failure> {
     Ok(text.to_owned())
 }
 
-fn optional(name: &str, text: Option<&str>) -> Result<Option<String>, Failure> {
+pub(crate) fn optional(name: &str, text: Option<&str>) -> Result<Option<String>, Failure> {
     text.map(|text| line(name, text, false)).transpose()
 }
 
 /// 0 以上の、数として読める値。
-fn amount(name: &str, value: f64) -> Result<f64, Failure> {
+pub(crate) fn amount(name: &str, value: f64) -> Result<f64, Failure> {
     if value.is_finite() && value >= 0.0 {
         Ok(value)
     } else {
@@ -250,7 +267,11 @@ fn amount(name: &str, value: f64) -> Result<f64, Failure> {
 }
 
 /// id で 1 行読む。
-async fn find<'e, E>(executor: E, id: &str, operation: &str) -> Result<Option<Stored>, Failure>
+pub(crate) async fn find<'e, E>(
+    executor: E,
+    id: &str,
+    operation: &str,
+) -> Result<Option<Stored>, Failure>
 where
     E: sqlx::Executor<'e, Database = Sqlite>,
 {
@@ -608,6 +629,10 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
                 mode,
                 at_ms: now_ms,
                 permit_id: permit,
+                permit_from: held
+                    .iter()
+                    .find(|stored| Some(stored.id) == permit)
+                    .map(permits::Stored::starts),
                 light,
                 worktree: begin.worktree.clone(),
                 real_worktree: begin.real_worktree.clone(),
@@ -834,33 +859,39 @@ pub async fn end_run(db: Arc<Db>, input: EndRunInput) -> Result<EndRunOutput, En
     })
 }
 
+/// 流れている回（と、止めきれなかった process が残る回）を、API の形で読む。
+pub(crate) async fn running(
+    conn: &mut SqliteConnection,
+    now_ms: i64,
+    lines: Option<&Lines>,
+    operation: &str,
+) -> Result<Vec<model::Run>, Failure> {
+    let rows = sqlx::query(concat!(
+        "select ",
+        columns!(),
+        " from runs where ended_ms is null or stuck = 1 order by at_ms, rowid"
+    ))
+    .fetch_all(conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    Ok(read_all(&rows, operation)?
+        .iter()
+        // 線の値をまだ覚えていなければ、長さでは落とさない。
+        .filter(|stored| lines.is_none_or(|lines| stored.past().running(now_ms, lines)))
+        .map(Stored::model)
+        .collect())
+}
+
 pub async fn list_runs(
     db: Arc<Db>,
     _input: ListRunsInput,
 ) -> Result<ListRunsOutput, ListRunsError> {
     const OP: &str = "ListRuns";
     let now_ms = db::now_millis();
-    let rows = sqlx::query(concat!(
-        "select ",
-        columns!(),
-        " from runs where ended_ms is null or stuck = 1 order by at_ms, rowid"
-    ))
-    .fetch_all(db.read())
-    .await
-    .map_err(|e| Failure::db(OP, e))?;
-    let runs = read_all(&rows, OP)?;
-    // 線の値をまだ覚えていなければ、長さでは落とさない。
-    let lines = lines::stored(db.read(), OP).await?;
+    let mut conn = db.read().acquire().await.map_err(|e| Failure::db(OP, e))?;
+    let lines = lines::stored(&mut *conn, OP).await?;
     Ok(ListRunsOutput {
-        runs: runs
-            .iter()
-            .filter(|stored| {
-                lines
-                    .as_ref()
-                    .is_none_or(|lines| stored.past().running(now_ms, lines))
-            })
-            .map(Stored::model)
-            .collect(),
+        runs: running(&mut conn, now_ms, lines.as_ref(), OP).await?,
         now: DateTime::from_millis(now_ms),
     })
 }

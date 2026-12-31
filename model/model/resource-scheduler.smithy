@@ -43,6 +43,8 @@ service ResourceScheduler {
         SetAuto
         GetManual
         SetManual
+        ExportRecords
+        ImportRecords
     ]
     errors: [
         Forbidden
@@ -108,6 +110,14 @@ structure LinesMismatch {
 @error("client")
 @httpError(409)
 structure ManualMode {
+    @required
+    message: String
+}
+
+/// 「手の道の間」でないので、判じないで入れる記録は受けない（割り当てと回は、判じる操作で書く）。
+@error("client")
+@httpError(409)
+structure NotManualMode {
     @required
     message: String
 }
@@ -688,6 +698,9 @@ structure Run {
 
     /// 割り当ての内の回なら、その割り当ての番号。
     permit: Long
+
+    /// 割り当ての内の回なら、その割り当ての始まり（Key と始まりで、割り当てを名指せる）。
+    permitFrom: DateTime
 
     /// 軽い割り当ての内の回。
     @required
@@ -1630,7 +1643,8 @@ operation GetManual {
 /// 「手の道の間」にする・外す（環境の受け持ちの操作）。
 ///
 /// - 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は
-///   割り当ても回も頼みも書かない: 書く操作は、この操作のほか全て 409 `ManualMode` で断る。読む操作は応える。
+///   割り当ても回も頼みも書かない: 書く操作は、この操作と、判じないで入れる `ImportRecords` のほか全て 409 `ManualMode` で
+///   断る。読む操作は応える。
 /// - 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。
 /// - 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。
 @idempotent
@@ -1658,5 +1672,226 @@ operation SetManual {
 
     errors: [
         ValidationException
+    ]
+}
+
+// ---- 記録をまとめて出す・判じないで入れる ----
+
+/// 判じないで入れる割り当ての記録（host の file の仕組みが書いた割り当て）。
+/// 同じ Key・同じ始まり（秒まで）の割り当てを、同じ割り当てと見る。
+structure PermitRecord {
+    @required
+    key: String
+
+    @required
+    project: String
+
+    @required
+    what: String
+
+    @required
+    from: DateTime
+
+    @required
+    until: DateTime
+
+    light: Boolean
+
+    raw: Boolean
+
+    holdsPushes: Boolean
+
+    kinds: Kinds
+
+    runs: Integer
+
+    per30: Integer
+
+    /// 消した時刻（消した割り当ての記録）。`removedHow` と一緒に書く。
+    removed: DateTime
+
+    removedHow: RemoveHow
+}
+
+list PermitRecords {
+    member: PermitRecord
+}
+
+/// 判じないで入れる回の記録（host の file の仕組みが書いた回）。同じ `id` の回を、同じ回と見る。
+structure RunRecord {
+    /// 回の id（英数字と `-` の 8 字から 64 字）。
+    @required
+    id: String
+
+    @required
+    key: String
+
+    @required
+    project: String
+
+    role: String
+
+    /// 種（cargo・vitest などのほか、撮りの `shot` も書ける）。
+    @required
+    kind: String
+
+    @required
+    mode: RunMode
+
+    /// 始まり。
+    @required
+    at: DateTime
+
+    /// 割り当ての始まり。`mode` が `permit`・`raw` の回に要る（Key と始まりの合う割り当てに結ぶ）。
+    permitFrom: DateTime
+
+    light: Boolean
+
+    @required
+    worktree: String
+
+    /// 無ければ `worktree` と同じ。
+    realWorktree: String
+
+    repo: String
+
+    @required
+    dir: String
+
+    @required
+    shape: String
+
+    /// 無ければ空。
+    print: String
+
+    target: String
+
+    @required
+    command: String
+
+    /// 無ければ 0。
+    load1: Double
+
+    pid: Long
+
+    pidStarted: String
+
+    idle: Boolean
+
+    /// 最後の心拍。
+    beat: DateTime
+
+    /// 終わり（終わった回の記録）。
+    ended: DateTime
+
+    /// 無ければ `end`。
+    endedHow: RunEndedHow
+
+    seconds: Double
+
+    status: Integer
+
+    signal: String
+
+    stopped: String
+
+    stuck: Boolean
+
+    built: Double
+}
+
+list RunRecords {
+    member: RunRecord
+}
+
+/// 今効いている・先の割り当てと、流れている回を、同じ時点で読む。
+///
+/// 手の道へ切り替える時に、host の file に置く元（`SetManual` で「手の道の間」にした後に読む）。
+/// 中身は `ListPermits`・`ListRuns` と同じ。
+@readonly
+@http(method: "GET", uri: "/records")
+@tags(["記録"])
+operation ExportRecords {
+    input := {}
+
+    output := {
+        /// 「手の道の間」か。
+        @required
+        manual: Boolean
+
+        @required
+        permits: Permits
+
+        @required
+        runs: Runs
+
+        @required
+        now: DateTime
+    }
+}
+
+/// 割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。
+///
+/// - 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。
+///   ただし、割り当てを取らない push の確かめの回（`mode` が `push`）だけの呼びは、いつでも受ける
+///   （server が応えない間に流した確かめの回を、後から入れるため）。
+/// - 重なり・回数・load は見ない。線の値の組も照らさない。
+/// - 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に
+///   替える（消した時刻が在れば、消した事にする）。消した記録は、消した時刻も同じ行が在れば、もう入っている。
+///   始まる前に取り消した（`cancel`）後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。始まってから終えた
+///   （`end`）割り当てと同じ Key・同じ始まりの記録は、遅れて届いた古い記録として受け流す。
+///   回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。Key か `mode` の違う同じ `id` は 400
+///   （push の回の記録で、割り当ての内の回を替えさせない）。
+/// - `replacePermits` が真なら、`permits` を「`ExportRecords` が出す割り当ての全て」（今効いている・先の割り当てと、
+///   いつまでを過ぎても空けていない割り当て）として扱い、並べなかった割り当てを消した事にする
+///   （始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。
+/// - `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。
+@http(method: "POST", uri: "/records")
+@tags(["記録"])
+operation ImportRecords {
+    input := {
+        permits: PermitRecords
+
+        replacePermits: Boolean
+
+        runs: RunRecords
+
+        /// 入れる者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        /// 入れた時に「手の道の間」だったか。
+        @required
+        manual: Boolean
+
+        /// 新しく足した割り当ての数。
+        @required
+        permitsAdded: Integer
+
+        /// 前から在った割り当ての数（中身は記録に合わせた）。
+        @required
+        permitsKnown: Integer
+
+        /// `replacePermits` で消した事にした割り当ての数。
+        @required
+        permitsRemoved: Integer
+
+        /// 新しく足した回の数。
+        @required
+        runsAdded: Integer
+
+        /// 前から在った回の数。
+        @required
+        runsKnown: Integer
+
+        @required
+        now: DateTime
+    }
+
+    errors: [
+        ValidationException
+        NotManualMode
     ]
 }

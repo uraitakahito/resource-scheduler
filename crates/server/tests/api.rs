@@ -2158,3 +2158,388 @@ async fn the_offline_door_does_not_make_a_missing_db() {
     let db = Db::open_existing(&path).await.expect("在る DB を開く");
     db.close().await;
 }
+
+// ---- 記録をまとめて出す・判じないで入れる ----
+
+/// 入れる割り当ての記録。
+fn permit_record(key: &str, from: i64, minutes: i64) -> Value {
+    json!({
+        "key": key, "project": "project-a", "what": "image の build",
+        "from": rfc3339(from), "until": rfc3339(from + minutes * 60), "kinds": ["image"]
+    })
+}
+
+/// 入れる回の記録（割り当ての内の回）。
+fn run_record(id: &str, key: &str, at: i64, permit_from: i64) -> Value {
+    json!({
+        "id": id, "key": key, "project": "project-a", "kind": "image", "mode": "permit",
+        "at": rfc3339(at), "permitFrom": rfc3339(permit_from), "worktree": "/work/tree-a",
+        "dir": ".", "shape": "container build", "command": "container build -t x .",
+        "pid": 4242
+    })
+}
+
+impl App {
+    async fn import(&self, body: Value) -> Value {
+        let (status, _, answer) = self.json(Method::POST, "/records", body).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        answer
+    }
+
+    async fn manual(&self, on: bool) {
+        let (status, _, _) = self
+            .json(
+                Method::PUT,
+                "/manual",
+                json!({ "on": on, "by": "devops-a" }),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK);
+    }
+}
+
+#[tokio::test]
+async fn records_go_in_without_judging_only_while_manual() {
+    let app = App::new().await;
+    let now = unix_now() as i64;
+    // 時刻の重なる重い割り当て 2 つと、その 1 つの内の回（判じる操作なら、2 つ目は置けない）。
+    let both = json!({
+        "permits": [permit_record("member-a", now - 60, 30), permit_record("member-b", now - 30, 30)],
+        "runs": [run_record("run-0001", "member-a", now - 20, now - 60)],
+        "by": "devops-a"
+    });
+    // サービスの道の間は、受けない。
+    let (status, kind, _) = app.json(Method::POST, "/records", both.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("NotManualMode"));
+    assert_eq!(app.get("/records").await["permits"], json!([]));
+    // 割り当てを取らない push の確かめの回だけなら、いつでも受ける。
+    let pushed = app
+        .import(json!({
+            "runs": [{
+                "id": "push-0001", "key": "member-c", "project": "project-a", "kind": "cargo",
+                "mode": "push", "at": rfc3339(now - 90), "worktree": "/work/tree-c", "dir": ".",
+                "shape": "cargo test", "command": "cargo test", "ended": rfc3339(now - 60),
+                "seconds": 30.0, "status": 0
+            }],
+            "by": "member"
+        }))
+        .await;
+    assert_eq!(pushed["manual"], false);
+    assert_eq!(pushed["runsAdded"], 1);
+
+    // 「手の道の間」は、判じないで入る。
+    app.manual(true).await;
+    let put = app.import(both.clone()).await;
+    assert_eq!(put["manual"], true);
+    assert_eq!(
+        (&put["permitsAdded"], &put["runsAdded"]),
+        (&json!(2), &json!(1))
+    );
+    let out = app.get("/records").await;
+    assert_eq!(out["manual"], true);
+    let keys: Vec<&str> = out["permits"]
+        .as_array()
+        .expect("並び")
+        .iter()
+        .filter_map(|permit| permit["key"].as_str())
+        .collect();
+    assert_eq!(keys, ["member-a", "member-b"]);
+    assert_eq!(out["runs"].as_array().map(Vec::len), Some(1));
+    // 回は、Key と始まりの合う割り当てに結ばれる。
+    assert_eq!(out["runs"][0]["permit"], out["permits"][0]["id"]);
+    assert_eq!(out["runs"][0]["permitFrom"], out["permits"][0]["from"]);
+    // 同じ記録をもう 1 度入れても、行は増えない。
+    let again = app.import(both).await;
+    assert_eq!(
+        (&again["permitsAdded"], &again["permitsKnown"]),
+        (&json!(0), &json!(2))
+    );
+    assert_eq!(
+        (&again["runsAdded"], &again["runsKnown"]),
+        (&json!(0), &json!(1))
+    );
+    assert_eq!(
+        app.get("/records").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+
+    // 回の終わりを足す。終わった回は、遅れて届いた古い記録（終わりの無い物）で戻らない。
+    let mut ended = run_record("run-0001", "member-a", now - 20, now - 60);
+    ended["ended"] = json!(rfc3339(now - 5));
+    ended["seconds"] = json!(15.0);
+    ended["status"] = json!(0);
+    app.import(json!({ "runs": [ended], "by": "devops-a" }))
+        .await;
+    assert_eq!(app.get("/records").await["runs"], json!([]));
+    app.import(json!({
+        "runs": [run_record("run-0001", "member-a", now - 20, now - 60)], "by": "devops-a"
+    }))
+    .await;
+    assert_eq!(app.get("/records").await["runs"], json!([]));
+
+    // 消した割り当ての記録。始まってから終えた割り当ては、消す前の古い記録が遅れて届いても、生き返らない。
+    let mut removed = permit_record("member-a", now - 60, 30);
+    removed["removed"] = json!(rfc3339(now - 2));
+    removed["removedHow"] = json!("end");
+    let gone = app
+        .import(json!({ "permits": [removed], "by": "devops-a" }))
+        .await;
+    assert_eq!(
+        (&gone["permitsAdded"], &gone["permitsKnown"]),
+        (&json!(0), &json!(1))
+    );
+    assert_eq!(
+        app.get("/records").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    let stale = app
+        .import(json!({ "permits": [permit_record("member-a", now - 60, 30)], "by": "devops-a" }))
+        .await;
+    assert_eq!(
+        (&stale["permitsAdded"], &stale["permitsKnown"]),
+        (&json!(0), &json!(1))
+    );
+    assert_eq!(
+        app.get("/records").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    // replacePermits: 並べなかった割り当てを、消した事にする。
+    let later = app
+        .import(json!({ "permits": [permit_record("member-c", now + 600, 30)], "by": "devops-a" }))
+        .await;
+    assert_eq!(later["permitsAdded"], 1);
+    let only = app
+        .import(json!({
+            "permits": [permit_record("member-b", now - 30, 30)], "replacePermits": true,
+            "by": "devops-a"
+        }))
+        .await;
+    assert_eq!(
+        (&only["permitsKnown"], &only["permitsRemoved"]),
+        (&json!(1), &json!(1))
+    );
+    let left = app.get("/records").await["permits"].clone();
+    assert_eq!(left.as_array().map(Vec::len), Some(1), "{left}");
+    assert_eq!(left[0]["key"], "member-b");
+}
+
+/// DB の割り当ての行の数（消した行も）。
+async fn permit_rows(app: &App) -> i64 {
+    sqlx::query_scalar("select count(*) from permits")
+        .fetch_one(app.db.read())
+        .await
+        .expect("数えられる")
+}
+
+#[tokio::test]
+async fn a_cancelled_and_replaced_permit_does_not_grow_when_sent_twice() {
+    let app = App::new().await;
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    // 始まる前に取り消した割り当てと、同じ Key・同じ始まりで置き直した割り当て（file に書かれた順）。
+    let mut cancelled = permit_record("member-a", now + 600, 30);
+    cancelled["removed"] = json!(rfc3339(now - 30));
+    cancelled["removedHow"] = json!("cancel");
+    let file = json!({
+        "permits": [cancelled, permit_record("member-a", now + 600, 30)], "by": "devops-a"
+    });
+    let first = app.import(file.clone()).await;
+    assert_eq!(first["permitsAdded"], 2);
+    assert_eq!(permit_rows(&app).await, 2);
+    // もう 1 度入れても、行は増えず、置き直した割り当ては生きたまま。
+    let again = app.import(file).await;
+    assert_eq!(
+        (&again["permitsAdded"], &again["permitsKnown"]),
+        (&json!(0), &json!(2))
+    );
+    assert_eq!(permit_rows(&app).await, 2);
+    let out = app.get("/records").await["permits"].clone();
+    assert_eq!(out.as_array().map(Vec::len), Some(1), "{out}");
+}
+
+#[tokio::test]
+async fn a_push_record_cannot_touch_a_run_inside_a_permit() {
+    let app = App::new().await;
+    let now = unix_now() as i64;
+    // 「手の道の間」に、割り当てと、その内の流れている回を入れる。
+    app.manual(true).await;
+    app.import(json!({
+        "permits": [permit_record("member-a", now - 60, 30)],
+        "runs": [run_record("run-0001", "member-a", now - 20, now - 60)],
+        "by": "devops-a"
+    }))
+    .await;
+    app.manual(false).await;
+    // サービスの道の間に、push の回の記録で、同じ id の回を終わった事にはできない。
+    let (status, kind, answer) = app
+        .json(
+            Method::POST,
+            "/records",
+            json!({
+                "runs": [{
+                    "id": "run-0001", "key": "member-a", "project": "project-a", "kind": "image",
+                    "mode": "push", "at": rfc3339(now - 20), "worktree": "/work/tree-a",
+                    "dir": ".", "shape": "container build", "command": "container build -t x .",
+                    "ended": rfc3339(now - 5), "seconds": 15.0, "status": 0
+                }],
+                "by": "member"
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    let out = app.get("/records").await;
+    assert_eq!(out["runs"].as_array().map(Vec::len), Some(1), "{out}");
+    assert_eq!(out["runs"][0]["id"], "run-0001");
+}
+
+#[tokio::test]
+async fn replace_permits_drops_a_held_over_permit_that_is_not_listed() {
+    let app = App::new().await;
+    // 判じる操作を 1 度呼んで、線の値の組を覚えさせる（空けない時刻は、回の長さの上限から出す）。
+    let (status, _, _) = app.place("member-z", json!({})).await;
+    assert_eq!(status, StatusCode::OK);
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    // いつまでは過ぎたが、流れている回が在るので空けていない割り当て。
+    app.import(json!({
+        "permits": [permit_record("member-a", now - 600, 5)],
+        "runs": [run_record("run-0001", "member-a", now - 500, now - 600)],
+        "by": "devops-a"
+    }))
+    .await;
+    let held = app.get("/records").await["permits"].clone();
+    assert_eq!(held.as_array().map(Vec::len), Some(2), "{held}");
+    assert!(
+        held.as_array()
+            .expect("並び")
+            .iter()
+            .any(|permit| permit["key"] == "member-a" && permit.get("heldUntil").is_some()),
+        "{held}"
+    );
+    // 並べずに戻すと、消した事になる（回が DB で開いたままでも）。
+    let back = app
+        .import(json!({ "permits": [], "replacePermits": true, "by": "devops-a" }))
+        .await;
+    assert_eq!(back["permitsRemoved"], 2);
+    assert_eq!(app.get("/records").await["permits"], json!([]));
+}
+
+#[tokio::test]
+async fn bad_records_put_nothing_in() {
+    let app = App::new().await;
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    let good = permit_record("member-a", now - 60, 30);
+    let mut no_from = run_record("run-0001", "member-a", now - 20, now - 60);
+    no_from
+        .as_object_mut()
+        .expect("欄の表")
+        .remove("permitFrom");
+    let mut half = permit_record("member-b", now, 30);
+    half["removed"] = json!(rfc3339(now));
+    let mut backwards = permit_record("member-b", now, 30);
+    backwards["until"] = json!(rfc3339(now - 1));
+    for (permits, runs) in [
+        // 割り当ての内の回なのに、割り当ての始まりが無い。
+        (json!([good]), json!([no_from])),
+        // Key と始まりの合う割り当てが無い。
+        (
+            json!([good]),
+            json!([run_record("run-0001", "member-a", now - 20, now - 61)]),
+        ),
+        (
+            json!([good]),
+            json!([run_record("run-0001", "member-z", now - 20, now - 60)]),
+        ),
+        // 消した時刻だけで、消し方が無い。
+        (json!([good, half]), json!([])),
+        // いつまでが始まりより前。
+        (json!([good, backwards]), json!([])),
+        // 回の id の形。
+        (
+            json!([good]),
+            json!([run_record("run 1", "member-a", now - 20, now - 60)]),
+        ),
+    ] {
+        let body = json!({ "permits": permits, "runs": runs, "by": "devops-a" });
+        let (status, _, answer) = app.json(Method::POST, "/records", body.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body} {answer}");
+        // 1 つでも入れられなければ、何も入れない。
+        assert_eq!(app.get("/records").await["permits"], json!([]), "{body}");
+    }
+}
+
+#[tokio::test]
+async fn going_manual_and_back_carries_what_happened_meanwhile() {
+    let app = App::new().await;
+    // サービスの道: 判じて、割り当てを置き、回を始める。
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    assert_eq!(placed["outcome"], "placed");
+    app.begin("run-0001", "member-a", json!({})).await;
+
+    // 手の道へ: 「手の道の間」にしてから、今の割り当てと流れている回を出す（host の file に置く元）。
+    app.manual(true).await;
+    let (status, kind, _) = app
+        .json(
+            Method::POST,
+            "/runs/run-0001/end",
+            json!({ "seconds": 3.0, "status": 0, "by": "member" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("ManualMode"));
+    let out = app.get("/records").await;
+    assert_eq!(out["permits"].as_array().map(Vec::len), Some(1));
+    assert_eq!(out["runs"].as_array().map(Vec::len), Some(1));
+    let run = &out["runs"][0];
+    assert_eq!(run["id"], "run-0001");
+    assert_eq!(run["permitFrom"], out["permits"][0]["from"]);
+
+    // 手の道の間に、file の側で: run-0001 が終わり、member-a の割り当ても終えた。
+    // member-b に割り当てが置かれ、その内で回が始まった。
+    let now = unix_now() as i64;
+    let mut ended = json!({
+        "id": run["id"], "key": run["key"], "project": run["project"], "kind": run["kind"],
+        "mode": run["mode"], "at": run["at"], "permitFrom": run["permitFrom"],
+        "worktree": run["worktree"], "dir": run["dir"], "shape": run["shape"],
+        "print": run["print"], "command": run["command"]
+    });
+    ended["ended"] = json!(rfc3339(now));
+    ended["seconds"] = json!(3.0);
+    ended["status"] = json!(0);
+    // 戻す: 手の道の間の記録を入れてから、「手の道の間」を外す。
+    let put = app
+        .import(json!({
+            "permits": [permit_record("member-b", now, 30)],
+            "replacePermits": true,
+            "runs": [ended, run_record("run-0002", "member-b", now, now)],
+            "by": "devops-a"
+        }))
+        .await;
+    assert_eq!(
+        (&put["permitsAdded"], &put["permitsRemoved"]),
+        (&json!(1), &json!(1))
+    );
+    assert_eq!(
+        (&put["runsAdded"], &put["runsKnown"]),
+        (&json!(1), &json!(1))
+    );
+    app.manual(false).await;
+
+    // DB では、前の回は終わっていて（流れたままに残らない）、割り当ては member-b だけ。
+    assert_eq!(app.running_ids().await, ["run-0002"]);
+    let permits = app.get("/permits").await["permits"].clone();
+    assert_eq!(permits.as_array().map(Vec::len), Some(1), "{permits}");
+    assert_eq!(permits[0]["key"], "member-b");
+    // サービスの道に戻ったので、また判じて書ける。
+    let done = app.end("run-0002", 5.0).await;
+    assert_eq!(done["ended"], true);
+}

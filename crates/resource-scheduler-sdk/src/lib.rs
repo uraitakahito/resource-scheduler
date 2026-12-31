@@ -186,11 +186,13 @@
 //!        .beat_run(beat_run)
 //!        .begin_run(begin_run)
 //!        .end_run(end_run)
+//!        .export_records(export_records)
 //!        .get_health(get_health)
 //!        .get_lines(get_lines)
 //!        .get_manual(get_manual)
 //!        .get_scope(get_scope)
 //!        .get_state(get_state)
+//!        .import_records(import_records)
 //!        .list_asks(list_asks)
 //!        .list_notices(list_notices)
 //!        .list_permits(list_permits)
@@ -236,6 +238,10 @@
 //!     todo!()
 //! }
 //!
+//! async fn export_records(input: input::ExportRecordsInput) -> Result<output::ExportRecordsOutput, error::ExportRecordsError> {
+//!     todo!()
+//! }
+//!
 //! async fn get_health(input: input::GetHealthInput) -> Result<output::GetHealthOutput, error::GetHealthError> {
 //!     todo!()
 //! }
@@ -253,6 +259,10 @@
 //! }
 //!
 //! async fn get_state(input: input::GetStateInput) -> Result<output::GetStateOutput, error::GetStateError> {
+//!     todo!()
+//! }
+//!
+//! async fn import_records(input: input::ImportRecordsInput) -> Result<output::ImportRecordsOutput, error::ImportRecordsError> {
 //!     todo!()
 //! }
 //!

@@ -17,16 +17,18 @@ pub fn reply(status: StatusCode, kind: &'static str, message: &str) -> Response 
 }
 
 use resource_scheduler_sdk::error::{
-    AskPermitError, BeatRunError, BeginRunError, EndRunError, GetLinesError, GetManualError,
-    GetScopeError, InternalError, LinesMismatch, ListAsksError, ListNoticesError, ListPermitsError,
-    ListRunsError, ManualMode, PlacePermitError, PutLinesError, PutScopeError, RemovePermitError,
-    SetAutoError, SetManualError, TakeNoticeError, Unavailable, ValidationException,
-    WithdrawAskError,
+    AskPermitError, BeatRunError, BeginRunError, EndRunError, ExportRecordsError, GetLinesError,
+    GetManualError, GetScopeError, ImportRecordsError, InternalError, LinesMismatch, ListAsksError,
+    ListNoticesError, ListPermitsError, ListRunsError, ManualMode, NotManualMode, PlacePermitError,
+    PutLinesError, PutScopeError, RemovePermitError, SetAutoError, SetManualError, TakeNoticeError,
+    Unavailable, ValidationException, WithdrawAskError,
 };
 
 /// 「手の道の間」の字。
 const MANUAL: &str =
     "手の道の間です。resource-scheduler は書きません（判じは、host の file の仕組みでします）";
+/// 「手の道の間」でない時に、判じないで入れる記録を断る字。
+const NOT_MANUAL: &str = "手の道の間ではありません。判じないで入れる記録は受けません（受けるのは、push の確かめの回だけ）";
 /// 混んでいる時の字。
 const BUSY: &str = "混んでいます。少し待って送り直してください";
 /// server の中の失敗の字（訳は記録にだけ書く）。
@@ -45,6 +47,8 @@ pub enum Failure {
     Lines(String),
     /// 「手の道の間」なので、書かない（409）。
     Manual,
+    /// 「手の道の間」でないので、判じないで入れる記録は受けない（409）。
+    NotManual,
 }
 
 impl Failure {
@@ -106,9 +110,10 @@ macro_rules! from_failure_plain {
                 match failure {
                     Failure::Busy => $error::Unavailable(Failure::busy()),
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
-                    other @ (Failure::Invalid(_) | Failure::Lines(_) | Failure::Manual) => {
-                        $error::InternalError(other.unexpected())
-                    }
+                    other @ (Failure::Invalid(_)
+                    | Failure::Lines(_)
+                    | Failure::Manual
+                    | Failure::NotManual) => $error::InternalError(other.unexpected()),
                 }
             }
         }
@@ -124,7 +129,7 @@ macro_rules! from_failure_always {
                     Failure::Busy => $error::Unavailable(Failure::busy()),
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
-                    other @ (Failure::Lines(_) | Failure::Manual) => {
+                    other @ (Failure::Lines(_) | Failure::Manual | Failure::NotManual) => {
                         $error::InternalError(other.unexpected())
                     }
                 }
@@ -143,7 +148,9 @@ macro_rules! from_failure_invalid {
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
                     Failure::Manual => $error::ManualMode(Failure::manual()),
-                    other @ Failure::Lines(_) => $error::InternalError(other.unexpected()),
+                    other @ (Failure::Lines(_) | Failure::NotManual) => {
+                        $error::InternalError(other.unexpected())
+                    }
                 }
             }
         }
@@ -161,6 +168,7 @@ macro_rules! from_failure_judged {
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
                     Failure::Lines(message) => $error::LinesMismatch(LinesMismatch { message }),
                     Failure::Manual => $error::ManualMode(Failure::manual()),
+                    other @ Failure::NotManual => $error::InternalError(other.unexpected()),
                 }
             }
         }
@@ -174,7 +182,8 @@ from_failure_plain!(
     ListNoticesError,
     ListAsksError,
     GetScopeError,
-    GetManualError
+    GetManualError,
+    ExportRecordsError
 );
 from_failure_invalid!(
     PutLinesError,
@@ -188,3 +197,20 @@ from_failure_invalid!(
 );
 from_failure_judged!(PlacePermitError, BeginRunError, AskPermitError);
 from_failure_always!(SetManualError);
+
+/// 判じないで入れる操作（「手の道の間」でなければ断る）。
+impl From<Failure> for ImportRecordsError {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::Busy => ImportRecordsError::Unavailable(Failure::busy()),
+            Failure::Internal => ImportRecordsError::InternalError(Failure::internal_error()),
+            Failure::Invalid(m) => ImportRecordsError::ValidationException(Failure::validation(m)),
+            Failure::NotManual => ImportRecordsError::NotManualMode(NotManualMode {
+                message: NOT_MANUAL.to_owned(),
+            }),
+            other @ (Failure::Lines(_) | Failure::Manual) => {
+                ImportRecordsError::InternalError(other.unexpected())
+            }
+        }
+    }
+}

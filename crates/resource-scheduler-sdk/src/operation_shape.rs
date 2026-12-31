@@ -760,7 +760,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
     }
 }
 
-/// 「手の道の間」にする・外す（環境の受け持ちの操作）。 - 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は 割り当ても回も頼みも書かない: 書く操作は、この操作のほか全て 409 `ManualMode` で断る。読む操作は応える。 - 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。 - 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。
+/// 「手の道の間」にする・外す（環境の受け持ちの操作）。 - 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は 割り当ても回も頼みも書かない: 書く操作は、この操作と、判じないで入れる `ImportRecords` のほか全て 409 `ManualMode` で 断る。読む操作は応える。 - 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。 - 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。
 pub struct SetManual;
 
 impl ::aws_smithy_http_server::operation::OperationShape for SetManual {
@@ -777,6 +777,82 @@ impl ::aws_smithy_http_server::operation::OperationShape for SetManual {
 }
 
 impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for SetManual {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 今効いている・先の割り当てと、流れている回を、同じ時点で読む。 手の道へ切り替える時に、host の file に置く元（`SetManual` で「手の道の間」にした後に読む）。 中身は `ListPermits`・`ListRuns` と同じ。
+pub struct ExportRecords;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ExportRecords {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ExportRecords",
+            "dev.resourcescheduler",
+            "ExportRecords",
+        );
+
+    type Input = crate::input::ExportRecordsInput;
+    type Output = crate::output::ExportRecordsOutput;
+    type Error = crate::error::ExportRecordsError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ExportRecords {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。 - 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。 ただし、割り当てを取らない push の確かめの回（`mode` が `push`）だけの呼びは、いつでも受ける （server が応えない間に流した確かめの回を、後から入れるため）。 - 重なり・回数・load は見ない。線の値の組も照らさない。 - 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に 替える（消した時刻が在れば、消した事にする）。消した記録は、消した時刻も同じ行が在れば、もう入っている。 始まる前に取り消した（`cancel`）後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。始まってから終えた （`end`）割り当てと同じ Key・同じ始まりの記録は、遅れて届いた古い記録として受け流す。 回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。Key か `mode` の違う同じ `id` は 400 （push の回の記録で、割り当ての内の回を替えさせない）。 - `replacePermits` が真なら、`permits` を「`ExportRecords` が出す割り当ての全て」（今効いている・先の割り当てと、 いつまでを過ぎても空けていない割り当て）として扱い、並べなかった割り当てを消した事にする （始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。 - `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。
+pub struct ImportRecords;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ImportRecords {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ImportRecords",
+            "dev.resourcescheduler",
+            "ImportRecords",
+        );
+
+    type Input = crate::input::ImportRecordsInput;
+    type Output = crate::output::ImportRecordsOutput;
+    type Error = crate::error::ImportRecordsError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ImportRecords {
     type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
         ::aws_smithy_http_server::instrumentation::MakeIdentity,
         ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<

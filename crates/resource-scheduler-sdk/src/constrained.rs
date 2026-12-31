@@ -43,6 +43,40 @@ pub(crate) mod gone_runs_constrained {
         }
     }
 }
+pub(crate) mod permit_records_constrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct PermitRecordsConstrained(
+        pub(crate) std::vec::Vec<crate::model::PermitRecord>,
+    );
+
+    impl crate::constrained::Constrained for PermitRecordsConstrained {
+        type Unconstrained =
+            crate::unconstrained::permit_records_unconstrained::PermitRecordsUnconstrained;
+    }
+    impl ::std::convert::From<PermitRecordsConstrained>
+        for ::std::vec::Vec<crate::model::PermitRecord>
+    {
+        fn from(v: PermitRecordsConstrained) -> Self {
+            v.0
+        }
+    }
+}
+pub(crate) mod run_records_constrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct RunRecordsConstrained(pub(crate) std::vec::Vec<crate::model::RunRecord>);
+
+    impl crate::constrained::Constrained for RunRecordsConstrained {
+        type Unconstrained =
+            crate::unconstrained::run_records_unconstrained::RunRecordsUnconstrained;
+    }
+    impl ::std::convert::From<RunRecordsConstrained> for ::std::vec::Vec<crate::model::RunRecord> {
+        fn from(v: RunRecordsConstrained) -> Self {
+            v.0
+        }
+    }
+}
 
 /*
  * Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.

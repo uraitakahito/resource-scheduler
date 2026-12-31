@@ -7,6 +7,8 @@ pub(crate) mod shape_begin_run;
 
 pub(crate) mod shape_end_run;
 
+pub(crate) mod shape_export_records;
+
 pub(crate) mod shape_get_health;
 
 pub(crate) mod shape_get_lines;
@@ -16,6 +18,8 @@ pub(crate) mod shape_get_manual;
 pub(crate) mod shape_get_scope;
 
 pub(crate) mod shape_get_state;
+
+pub(crate) mod shape_import_records;
 
 pub(crate) mod shape_list_asks;
 
@@ -61,6 +65,8 @@ pub(crate) mod shape_end_run_input;
 
 pub(crate) mod shape_end_run_output;
 
+pub(crate) mod shape_export_records_output;
+
 pub(crate) mod shape_forbidden;
 
 pub(crate) mod shape_get_health_output;
@@ -72,6 +78,8 @@ pub(crate) mod shape_get_manual_output;
 pub(crate) mod shape_get_scope_output;
 
 pub(crate) mod shape_get_state_output;
+
+pub(crate) mod shape_import_records_output;
 
 pub(crate) mod shape_internal_error;
 
@@ -86,6 +94,8 @@ pub(crate) mod shape_list_permits_output;
 pub(crate) mod shape_list_runs_output;
 
 pub(crate) mod shape_manual_mode;
+
+pub(crate) mod shape_not_manual_mode;
 
 pub(crate) mod shape_payload_too_large;
 
@@ -121,6 +131,10 @@ pub(crate) mod shape_kinds;
 
 pub(crate) mod shape_lines;
 
+pub(crate) mod shape_permit_records;
+
+pub(crate) mod shape_run_records;
+
 pub(crate) mod shape_scope;
 
 pub(crate) mod shape_ask;
@@ -135,9 +149,13 @@ pub(crate) mod shape_notice;
 
 pub(crate) mod shape_permit;
 
+pub(crate) mod shape_permit_record;
+
 pub(crate) mod shape_refusal;
 
 pub(crate) mod shape_run;
+
+pub(crate) mod shape_run_record;
 
 pub(crate) mod shape_source;
 

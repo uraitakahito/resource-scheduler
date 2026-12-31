@@ -7,11 +7,13 @@ pub struct ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
     beat_run: Option<::aws_smithy_http_server::routing::Route<Body>>,
     begin_run: Option<::aws_smithy_http_server::routing::Route<Body>>,
     end_run: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    export_records: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_health: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_lines: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_manual: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_scope: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_state: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    import_records: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_asks: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_notices: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_permits: Option<::aws_smithy_http_server::routing::Route<Body>>,
@@ -723,6 +725,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         S::Future: Send + 'static,
     {
         self.end_run = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`ExportRecords`](crate::operation_shape::ExportRecords) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ExportRecordsInput) -> Result<output::ExportRecordsOutput, error::ExportRecordsError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .export_records(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn export_records<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::ExportRecords, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ExportRecords,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::ExportRecords, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ExportRecords,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ExportRecords,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ExportRecords,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ExportRecords::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ExportRecords",
+                        "dev.resourcescheduler",
+                        "ExportRecords",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ExportRecords",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.export_records_custom(svc)
+    }
+
+    /// Sets the [`ExportRecords`](crate::operation_shape::ExportRecords) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ExportRecordsInput) -> Result<output::ExportRecordsOutput, error::ExportRecordsError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .export_records_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn export_records_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::ExportRecords, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ExportRecords,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::ExportRecords, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ExportRecords,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ExportRecords,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ExportRecords,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ExportRecords::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ExportRecords",
+                        "dev.resourcescheduler",
+                        "ExportRecords",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ExportRecords",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.export_records_custom(svc)
+    }
+
+    /// Sets the [`ExportRecords`](crate::operation_shape::ExportRecords) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn export_records_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.export_records = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
 
@@ -1593,6 +1769,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         S::Future: Send + 'static,
     {
         self.get_state = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`ImportRecords`](crate::operation_shape::ImportRecords) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ImportRecordsInput) -> Result<output::ImportRecordsOutput, error::ImportRecordsError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .import_records(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn import_records<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::ImportRecords, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ImportRecords,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::ImportRecords, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ImportRecords,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ImportRecords,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ImportRecords,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ImportRecords::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ImportRecords",
+                        "dev.resourcescheduler",
+                        "ImportRecords",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ImportRecords",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.import_records_custom(svc)
+    }
+
+    /// Sets the [`ImportRecords`](crate::operation_shape::ImportRecords) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ImportRecordsInput) -> Result<output::ImportRecordsOutput, error::ImportRecordsError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .import_records_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn import_records_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::ImportRecords, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ImportRecords,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::ImportRecords, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ImportRecords,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ImportRecords,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ImportRecords,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ImportRecords::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ImportRecords",
+                        "dev.resourcescheduler",
+                        "ImportRecords",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ImportRecords",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.import_records_custom(svc)
+    }
+
+    /// Sets the [`ImportRecords`](crate::operation_shape::ImportRecords) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn import_records_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.import_records = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
 
@@ -3723,6 +4073,12 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             if self.end_run.is_none() {
                 missing_operation_names.insert(crate::operation_shape::EndRun::ID, ".end_run()");
             }
+            if self.export_records.is_none() {
+                missing_operation_names.insert(
+                    crate::operation_shape::ExportRecords::ID,
+                    ".export_records()",
+                );
+            }
             if self.get_health.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::GetHealth::ID, ".get_health()");
@@ -3742,6 +4098,12 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             if self.get_state.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::GetState::ID, ".get_state()");
+            }
+            if self.import_records.is_none() {
+                missing_operation_names.insert(
+                    crate::operation_shape::ImportRecords::ID,
+                    ".import_records()",
+                );
             }
             if self.list_asks.is_none() {
                 missing_operation_names
@@ -3815,6 +4177,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                     self.end_run.expect(unexpected_error_msg),
                 ),
                 (
+                    request_specs::export_records(),
+                    self.export_records.expect(unexpected_error_msg),
+                ),
+                (
                     request_specs::get_health(),
                     self.get_health.expect(unexpected_error_msg),
                 ),
@@ -3833,6 +4199,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 (
                     request_specs::get_state(),
                     self.get_state.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::import_records(),
+                    self.import_records.expect(unexpected_error_msg),
                 ),
                 (
                     request_specs::list_asks(),
@@ -3944,6 +4314,15 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 }),
             ),
             (
+                request_specs::export_records(),
+                self.export_records.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
                 request_specs::get_health(),
                 self.get_health.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
@@ -3982,6 +4361,15 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             (
                 request_specs::get_state(),
                 self.get_state.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::import_records(),
+                self.import_records.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
                         ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
                     >::default();
@@ -4196,6 +4584,20 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn export_records() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("records")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
     pub(super) fn get_health() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::GET,
@@ -4259,6 +4661,20 @@ mod request_specs {
                         ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
                             ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("state")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn import_records() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("records")),
 ]),
                             ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
 ])
@@ -4474,11 +4890,13 @@ impl ResourceScheduler<()> {
             beat_run: None,
             begin_run: None,
             end_run: None,
+            export_records: None,
             get_health: None,
             get_lines: None,
             get_manual: None,
             get_scope: None,
             get_state: None,
+            import_records: None,
             list_asks: None,
             list_notices: None,
             list_permits: None,
@@ -4522,11 +4940,13 @@ impl ResourceScheduler<()> {
             beat_run: None,
             begin_run: None,
             end_run: None,
+            export_records: None,
             get_health: None,
             get_lines: None,
             get_manual: None,
             get_scope: None,
             get_state: None,
+            import_records: None,
             list_asks: None,
             list_notices: None,
             list_permits: None,
@@ -4665,11 +5085,13 @@ pub enum Operation {
     BeatRun,
     BeginRun,
     EndRun,
+    ExportRecords,
     GetHealth,
     GetLines,
     GetManual,
     GetScope,
     GetState,
+    ImportRecords,
     ListAsks,
     ListNotices,
     ListPermits,
@@ -4708,6 +5130,11 @@ impl Operation {
                 "dev.resourcescheduler",
                 "EndRun",
             ),
+            Operation::ExportRecords => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#ExportRecords",
+                "dev.resourcescheduler",
+                "ExportRecords",
+            ),
             Operation::GetHealth => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#GetHealth",
                 "dev.resourcescheduler",
@@ -4732,6 +5159,11 @@ impl Operation {
                 "dev.resourcescheduler#GetState",
                 "dev.resourcescheduler",
                 "GetState",
+            ),
+            Operation::ImportRecords => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#ImportRecords",
+                "dev.resourcescheduler",
+                "ImportRecords",
             ),
             Operation::ListAsks => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#ListAsks",
@@ -4816,6 +5248,11 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
 {
     const VALUE: Operation = Operation::EndRun;
 }
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ExportRecords>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::ExportRecords;
+}
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetHealth>
     for ResourceScheduler<L>
 {
@@ -4840,6 +5277,11 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
     for ResourceScheduler<L>
 {
     const VALUE: Operation = Operation::GetState;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ImportRecords>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::ImportRecords;
 }
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ListAsks>
     for ResourceScheduler<L>
@@ -5131,6 +5573,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (EndRun $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // ExportRecords match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (ExportRecords $($ member: ident)*) ($($ temp: ident)*) (ExportRecords $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // ExportRecords match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (ExportRecords $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (ExportRecords $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                         // GetHealth match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (GetHealth $($ member: ident)*) ($($ temp: ident)*) (GetHealth $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -5174,6 +5625,15 @@ macro_rules! scope {
                         // GetState match not found, pop from `not_member` into `temp` stack
                         (@ $ name: ident, $ contains: ident (GetState $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains (GetState $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // ImportRecords match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (ImportRecords $($ member: ident)*) ($($ temp: ident)*) (ImportRecords $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // ImportRecords match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (ImportRecords $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (ImportRecords $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
                         // ListAsks match found, pop from both `member` and `not_member`
@@ -5298,7 +5758,7 @@ macro_rules! scope {
                                 excludes: []
                             }
                         }
-                        scope! { @ $ name, False ($($ include)*) () (AskPermit BeatRun BeginRun EndRun GetHealth GetLines GetManual GetScope GetState ListAsks ListNotices ListPermits ListRuns PlacePermit PutLines PutScope RemovePermit SetAuto SetManual TakeNotice WithdrawAsk) }
+                        scope! { @ $ name, False ($($ include)*) () (AskPermit BeatRun BeginRun EndRun ExportRecords GetHealth GetLines GetManual GetScope GetState ImportRecords ListAsks ListNotices ListPermits ListRuns PlacePermit PutLines PutScope RemovePermit SetAuto SetManual TakeNotice WithdrawAsk) }
                     };
                     (
                         $(#[$ attrs:meta])*
@@ -5315,6 +5775,6 @@ macro_rules! scope {
                                 excludes: [$($ exclude),*]
                             }
                         }
-                        scope! { @ $ name, True ($($ exclude)*) () (AskPermit BeatRun BeginRun EndRun GetHealth GetLines GetManual GetScope GetState ListAsks ListNotices ListPermits ListRuns PlacePermit PutLines PutScope RemovePermit SetAuto SetManual TakeNotice WithdrawAsk) }
+                        scope! { @ $ name, True ($($ exclude)*) () (AskPermit BeatRun BeginRun EndRun ExportRecords GetHealth GetLines GetManual GetScope GetState ImportRecords ListAsks ListNotices ListPermits ListRuns PlacePermit PutLines PutScope RemovePermit SetAuto SetManual TakeNotice WithdrawAsk) }
                     };
                 }
