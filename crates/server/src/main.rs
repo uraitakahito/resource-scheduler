@@ -1,6 +1,9 @@
 //! resource-scheduler の server を起こす binary（image の中の /resource-scheduler-server）。
 //! - DB の path は `RESOURCE_SCHEDULER_DB`（既定 `/data/resource-scheduler.db`）、待ち受ける所は `RESOURCE_SCHEDULER_LISTEN`（既定 `0.0.0.0:8080`）。
 //! - 止める合図（SIGTERM・SIGINT）で新しい問い合わせを断り、走っている物を終えてから閉じる。
+//! - 外から届かないのは、container の口を host の 127.0.0.1 にだけ出すから（`-p 127.0.0.1:8812:8080`）。守りの層の `Host` の照らしは、
+//!   browser の中のページからの要求を断るための物で、網の上の相手は止めない。container の外で起こす時は
+//!   `RESOURCE_SCHEDULER_LISTEN=127.0.0.1:8812` と書く。
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Arc;

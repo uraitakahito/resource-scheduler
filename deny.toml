@@ -11,7 +11,7 @@ allow = ["MIT", "Apache-2.0", "Unicode-3.0", "Zlib", "BSD-3-Clause"]
 # minicbor（BlueOak-1.0.0）: server の実行の crate aws-smithy-http-server が、外せない依存の aws-smithy-cbor を通して持つ。
 # BlueOak-1.0.0 は MIT と同じく使う・変える・配るを許し、許しの文を残すことを求める（copyleft は無い）。
 # 許しの文は、image の /licenses に入れる（image を足す PR で、cargo-about が crate の LICENSE.md を写す）。
-# 同じ作りのほかのサーバー（local-issues など）と同じ例外。ほかの crate がこの license で入れば、また止まる。
+# 同じ作りのほかのサーバー（local-issues など）と同じ例外。この repo では、CEO にはまだ聞いていない（image を足す PR の前に聞く）。ほかの crate がこの license で入れば、また止まる。
 [[licenses.exceptions]]
 crate = "minicbor"
 allow = ["BlueOak-1.0.0"]
