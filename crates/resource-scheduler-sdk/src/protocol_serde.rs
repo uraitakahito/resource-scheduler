@@ -11,6 +11,8 @@ pub(crate) mod shape_get_lines;
 
 pub(crate) mod shape_get_state;
 
+pub(crate) mod shape_list_notices;
+
 pub(crate) mod shape_list_permits;
 
 pub(crate) mod shape_list_runs;
@@ -20,6 +22,8 @@ pub(crate) mod shape_place_permit;
 pub(crate) mod shape_put_lines;
 
 pub(crate) mod shape_remove_permit;
+
+pub(crate) mod shape_take_notice;
 
 pub(crate) fn or_empty_doc(data: &[u8]) -> &[u8] {
     if data.is_empty() {
@@ -51,6 +55,8 @@ pub(crate) mod shape_internal_error;
 
 pub(crate) mod shape_lines_mismatch;
 
+pub(crate) mod shape_list_notices_output;
+
 pub(crate) mod shape_list_permits_output;
 
 pub(crate) mod shape_list_runs_output;
@@ -62,6 +68,10 @@ pub(crate) mod shape_place_permit_output;
 pub(crate) mod shape_put_lines_output;
 
 pub(crate) mod shape_remove_permit_output;
+
+pub(crate) mod shape_take_notice_input;
+
+pub(crate) mod shape_take_notice_output;
 
 pub(crate) mod shape_unavailable;
 
@@ -80,6 +90,8 @@ pub(crate) mod shape_gone_run;
 pub(crate) mod shape_host_process;
 
 pub(crate) mod shape_named_cores;
+
+pub(crate) mod shape_notice;
 
 pub(crate) mod shape_permit;
 

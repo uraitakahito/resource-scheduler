@@ -61,9 +61,19 @@ pub struct Slot {
     pub key: String,
     /// 始まり（Unix の秒）。
     pub from: i64,
-    /// いつまで（Unix の秒）。
+    /// いつまで（Unix の秒）。新しく回を始めるのを止める時刻。
     pub until: i64,
     pub light: bool,
+    /// いつまでの後も、流れている回が在るので空けない時刻（Unix の秒）。無ければ、いつまでで空く。
+    pub held_until: Option<i64>,
+}
+
+impl Slot {
+    /// ほかの割り当てに空ける時刻: いつまでと、空けない時刻の、遅い方。
+    pub fn end(&self) -> i64 {
+        self.held_until
+            .map_or(self.until, |held| held.max(self.until))
+    }
 }
 
 /// 置きたい割り当て。
@@ -134,7 +144,7 @@ pub fn check(ask: &Ask, lines: &Lines) -> Result<(), Refused> {
     Ok(())
 }
 
-/// 今 `now` に、効いている割り当て `live`（いつまでが今より後で、消していない物）の上へ `ask` を置いてよいか。
+/// 今 `now` に、効いている割り当て `live`（消していなくて、空ける時刻（[`Slot::end`]）が今より後の物）の上へ `ask` を置いてよいか。
 pub fn place(now: i64, live: &[Slot], ask: &Ask, lines: &Lines) -> Result<Placed, Refused> {
     check(ask, lines)?;
     let start = ask.start.unwrap_or(now);
@@ -148,7 +158,7 @@ pub fn place(now: i64, live: &[Slot], ask: &Ask, lines: &Lines) -> Result<Placed
         )));
     }
     let length = ask.minutes * 60;
-    let live: Vec<&Slot> = live.iter().filter(|slot| slot.until > now).collect();
+    let live: Vec<&Slot> = live.iter().filter(|slot| slot.end() > now).collect();
     let holding = overlapping(&live, start, length);
     let ids = || holding.iter().map(|slot| slot.id).collect::<Vec<_>>();
     if holding.is_empty() {
@@ -185,7 +195,7 @@ fn yes(start: i64, length: i64) -> Placed {
 fn overlapping<'a>(live: &[&'a Slot], start: i64, length: i64) -> Vec<&'a Slot> {
     live.iter()
         .copied()
-        .filter(|slot| slot.from < start + length && slot.until > start)
+        .filter(|slot| slot.from < start + length && slot.end() > start)
         .collect()
 }
 
@@ -201,7 +211,7 @@ fn joins_light(holding: &[&Slot], key: &str, start: i64, lines: &Lines) -> bool 
 /// 同じ長さの割り当てが入る、いちばん早い始まり。候補は、効いている割り当てのいつまでと、
 /// 軽い割り当てなら、軽い割り当ての始まりの 1 秒後。どれも入らなければ `start`。
 fn next_free(live: &[&Slot], ask: &Ask, start: i64, length: i64, lines: &Lines) -> i64 {
-    let mut candidates: Vec<i64> = live.iter().map(|slot| slot.until).collect();
+    let mut candidates: Vec<i64> = live.iter().map(|slot| slot.end()).collect();
     if ask.light {
         candidates.extend(
             live.iter()
@@ -259,6 +269,7 @@ mod tests {
             from,
             until: from + minutes * 60,
             light,
+            held_until: None,
         }
     }
 
@@ -484,5 +495,26 @@ mod tests {
             assert_eq!(Kind::parse(kind.as_str()), Some(kind));
         }
         assert_eq!(Kind::parse("container"), None);
+    }
+
+    #[test]
+    fn 流れている回が在る割り当ては_いつまでの後も_空けない時刻まで重なる() {
+        // 30 分前に始まり、いつまでを過ぎた割り当て。流れている回が在るので、20 分後まで空けない。
+        let mut over = slot(1, "member-a", NOW - 3600, 30, false);
+        over.held_until = Some(NOW + 1200);
+        let live = [over.clone()];
+        assert_eq!(
+            place(NOW, &live, &ask("member-b", 10), &lines()),
+            Ok(Placed::Busy {
+                holding: vec![1],
+                free: NOW + 1200
+            })
+        );
+        // 空けない時刻が無ければ（回が終わった・上限を越えた）、いつまでで空いている。
+        over.held_until = None;
+        assert!(matches!(
+            place(NOW, &[over], &ask("member-b", 10), &lines()),
+            Ok(Placed::Yes { .. })
+        ));
     }
 }

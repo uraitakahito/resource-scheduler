@@ -188,11 +188,13 @@
 //!        .get_health(get_health)
 //!        .get_lines(get_lines)
 //!        .get_state(get_state)
+//!        .list_notices(list_notices)
 //!        .list_permits(list_permits)
 //!        .list_runs(list_runs)
 //!        .place_permit(place_permit)
 //!        .put_lines(put_lines)
 //!        .remove_permit(remove_permit)
+//!        .take_notice(take_notice)
 //!        .build()
 //!        .expect("failed to build an instance of ResourceScheduler");
 //!
@@ -234,6 +236,10 @@
 //!     todo!()
 //! }
 //!
+//! async fn list_notices(input: input::ListNoticesInput) -> Result<output::ListNoticesOutput, error::ListNoticesError> {
+//!     todo!()
+//! }
+//!
 //! async fn list_permits(input: input::ListPermitsInput) -> Result<output::ListPermitsOutput, error::ListPermitsError> {
 //!     todo!()
 //! }
@@ -251,6 +257,10 @@
 //! }
 //!
 //! async fn remove_permit(input: input::RemovePermitInput) -> Result<output::RemovePermitOutput, error::RemovePermitError> {
+//!     todo!()
+//! }
+//!
+//! async fn take_notice(input: input::TakeNoticeInput) -> Result<output::TakeNoticeOutput, error::TakeNoticeError> {
 //!     todo!()
 //! }
 //!

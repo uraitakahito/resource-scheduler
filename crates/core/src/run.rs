@@ -575,6 +575,38 @@ pub fn decide(
     no(code, Why::NotShort(whys), false)
 }
 
+/// 回 1 つの長さの上限（秒）: 軽い割り当ての内の回は `light_run_seconds`、Blender は `blender_run_seconds`、
+/// ほかは割り当ての長さの上限（`max_minutes`）。
+pub fn cap_secs(run: &Past, lines: &Lines) -> i64 {
+    if run.light {
+        i64::from(lines.light_run_seconds)
+    } else if run.kind == Kind::Blender.as_str() {
+        i64::from(lines.blender_run_seconds)
+    } else {
+        i64::from(lines.max_minutes) * 60
+    }
+}
+
+/// 割り当ての内の回で、まだ流れていると読む物（終わりが無いか、止めきれなかった process が残る）。
+fn open_in_permit(run: &Past) -> bool {
+    run.mode == Mode::Permit && run.permit.is_some() && run.end.as_ref().is_none_or(|end| end.stuck)
+}
+
+/// 割り当て `permit` を、いつまでの後も空けない時刻（Unix の秒）: その割り当ての内の流れている回の、
+/// 始まり + 上限（[`cap_secs`]）のいちばん遅い物。上限を越えた回は数えない（空ける）。無ければ `None`。
+pub fn held_until(now_ms: i64, permit: i64, runs: &[Past], lines: &Lines) -> Option<i64> {
+    runs.iter()
+        .filter(|run| run.permit == Some(permit) && open_in_permit(run))
+        .map(|run| run.at_ms / 1000 + cap_secs(run, lines))
+        .filter(|until| *until * 1000 > now_ms)
+        .max()
+}
+
+/// 割り当ての内の流れている回で、上限（[`cap_secs`]）を越えた物か（割り当てを空けて、知らせる）。
+pub fn over_cap(now_ms: i64, run: &Past, lines: &Lines) -> bool {
+    open_in_permit(run) && (run.at_ms / 1000 + cap_secs(run, lines)) * 1000 <= now_ms
+}
+
 /// 流している軽い割り当ての回を止めるか: 回の割り当て `own` が、今重なる相手より後から始まっていて、
 /// load が `light_stop_load` を越えていれば、相手の割り当ての番号を返す（先に始まった割り当ての回は止めない）。
 /// `own` は、消した後・いつまでを過ぎた後でもよい（回が流れている間は、始めた時の割り当てで見続ける）。
@@ -1462,6 +1494,64 @@ mod tests {
             light_stop(NOW, second, &permits[..1], 40.1, &lines()),
             Some(1)
         );
+    }
+
+    #[test]
+    fn 流れている回が在る間は_種ごとの上限まで割り当てを空けない() {
+        let mut heavy = past("r1", "member-a", "cargo", Mode::Permit, 40);
+        heavy.permit = Some(1);
+        // 重い割り当ての回は、始まりから 60 分まで。
+        assert_eq!(cap_secs(&heavy, &lines()), 3600);
+        assert_eq!(
+            held_until(NOW, 1, &[heavy.clone()], &lines()),
+            Some(NOW / 1000 + 20 * 60)
+        );
+        assert!(!over_cap(NOW, &heavy, &lines()));
+        // ほかの割り当ての回・終わった回・短い物は数えない。
+        assert_eq!(held_until(NOW, 2, &[heavy.clone()], &lines()), None);
+        assert_eq!(
+            held_until(NOW, 1, &[ended(heavy.clone(), 5.0, true)], &lines()),
+            None
+        );
+        let mut short = heavy.clone();
+        short.mode = Mode::Short;
+        assert_eq!(held_until(NOW, 1, &[short], &lines()), None);
+        // 上限を越えたら空ける（知らせる物になる）。
+        heavy.at_ms = NOW - 60 * MIN;
+        assert_eq!(held_until(NOW, 1, &[heavy.clone()], &lines()), None);
+        assert!(over_cap(NOW, &heavy, &lines()));
+        // 止めきれなかった process が残る回は、終わりが在っても流れている。
+        let mut stuck = ended(
+            past("r2", "member-a", "cargo", Mode::Permit, 10),
+            300.0,
+            false,
+        );
+        stuck.permit = Some(1);
+        stuck.end.as_mut().expect("終わり").stuck = true;
+        assert_eq!(
+            held_until(NOW, 1, &[stuck], &lines()),
+            Some(NOW / 1000 + 50 * 60)
+        );
+    }
+
+    #[test]
+    fn 軽い割り当ての回は五分_blender_は十分が上限() {
+        let mut light_run = past("r1", "member-a", "cargo", Mode::Permit, 4);
+        light_run.permit = Some(1);
+        light_run.light = true;
+        assert_eq!(cap_secs(&light_run, &lines()), 300);
+        assert_eq!(
+            held_until(NOW, 1, &[light_run.clone()], &lines()),
+            Some(NOW / 1000 + 60)
+        );
+        light_run.at_ms = NOW - 5 * MIN;
+        assert!(over_cap(NOW, &light_run, &lines()));
+        let mut blender = past("r2", "member-a", "blender", Mode::Permit, 9);
+        blender.permit = Some(1);
+        assert_eq!(cap_secs(&blender, &lines()), 600);
+        assert!(!over_cap(NOW, &blender, &lines()));
+        blender.at_ms = NOW - 10 * MIN;
+        assert!(over_cap(NOW, &blender, &lines()));
     }
 
     #[test]

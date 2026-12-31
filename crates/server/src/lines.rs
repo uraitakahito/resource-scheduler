@@ -51,6 +51,7 @@ pub fn from_model(lines: &model::Lines) -> Result<Lines, Failure> {
         light_run_seconds: read("lightRunSeconds", lines.light_run_seconds)?,
         max_runs: read("maxRuns", lines.max_runs)?,
         per30_minutes: read("per30Minutes", lines.per30_minutes)?,
+        blender_run_seconds: read("blenderRunSeconds", lines.blender_run_seconds)?,
     })
 }
 
@@ -73,6 +74,7 @@ pub fn to_model(lines: &Lines) -> model::Lines {
         light_run_seconds: int(lines.light_run_seconds),
         max_runs: int(lines.max_runs),
         per30_minutes: int(lines.per30_minutes),
+        blender_run_seconds: int(lines.blender_run_seconds),
     }
 }
 
@@ -104,6 +106,7 @@ fn from_json(text: &str) -> Option<Lines> {
         light_run_seconds: read("lightRunSeconds")?,
         max_runs: read("maxRuns")?,
         per30_minutes: read("per30Minutes")?,
+        blender_run_seconds: read("blenderRunSeconds")?,
     })
 }
 

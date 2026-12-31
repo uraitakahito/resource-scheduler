@@ -404,6 +404,53 @@ impl ListRunsOutput {
         crate::output::list_runs_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ListNoticesOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub notices: ::std::vec::Vec<crate::model::Notice>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ListNoticesOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn notices(&self) -> &[crate::model::Notice] {
+        use std::ops::Deref;
+        self.notices.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ListNoticesOutput {
+    /// Creates a new builder-style object to manufacture [`ListNoticesOutput`](crate::output::ListNoticesOutput).
+    pub fn builder() -> crate::output::list_notices_output::Builder {
+        crate::output::list_notices_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct TakeNoticeOutput {
+    /// この呼びで受け取った（もう受け取ってあった・知らない番号なら偽）。
+    pub taken: bool,
+}
+impl TakeNoticeOutput {
+    /// この呼びで受け取った（もう受け取ってあった・知らない番号なら偽）。
+    pub fn taken(&self) -> bool {
+        self.taken
+    }
+}
+impl TakeNoticeOutput {
+    /// Creates a new builder-style object to manufacture [`TakeNoticeOutput`](crate::output::TakeNoticeOutput).
+    pub fn builder() -> crate::output::take_notice_output::Builder {
+        crate::output::take_notice_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -1248,6 +1295,123 @@ pub mod list_runs_output {
             Ok(crate::output::ListRunsOutput {
                 runs: self.runs.ok_or(ConstraintViolation::MissingRuns)?,
                 now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ListNoticesOutput`](crate::output::ListNoticesOutput).
+pub mod list_notices_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `notices` was not provided but it is required when building `ListNoticesOutput`.
+        MissingNotices,
+        /// `now` was not provided but it is required when building `ListNoticesOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingNotices => write!(f, "`notices` was not provided but it is required when building `ListNoticesOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ListNoticesOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ListNoticesOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListNoticesOutput`](crate::output::ListNoticesOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) notices: ::std::option::Option<::std::vec::Vec<crate::model::Notice>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn notices(mut self, input: ::std::vec::Vec<crate::model::Notice>) -> Self {
+            self.notices = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ListNoticesOutput`](crate::output::ListNoticesOutput).
+        ///
+        /// The builder fails to construct a [`ListNoticesOutput`](crate::output::ListNoticesOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ListNoticesOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ListNoticesOutput, ConstraintViolation> {
+            Ok(crate::output::ListNoticesOutput {
+                notices: self.notices.ok_or(ConstraintViolation::MissingNotices)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`TakeNoticeOutput`](crate::output::TakeNoticeOutput).
+pub mod take_notice_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `taken` was not provided but it is required when building `TakeNoticeOutput`.
+        MissingTaken,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingTaken => write!(
+                    f,
+                    "`taken` was not provided but it is required when building `TakeNoticeOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::TakeNoticeOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`TakeNoticeOutput`](crate::output::TakeNoticeOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) taken: ::std::option::Option<bool>,
+    }
+    impl Builder {
+        /// この呼びで受け取った（もう受け取ってあった・知らない番号なら偽）。
+        pub fn taken(mut self, input: bool) -> Self {
+            self.taken = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`TakeNoticeOutput`](crate::output::TakeNoticeOutput).
+        ///
+        /// The builder fails to construct a [`TakeNoticeOutput`](crate::output::TakeNoticeOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::TakeNoticeOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::TakeNoticeOutput, ConstraintViolation> {
+            Ok(crate::output::TakeNoticeOutput {
+                taken: self.taken.ok_or(ConstraintViolation::MissingTaken)?,
             })
         }
     }

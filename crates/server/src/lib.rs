@@ -10,6 +10,7 @@ mod generated;
 mod guard;
 mod lines;
 pub mod metrics;
+mod notices;
 mod permits;
 mod runs;
 mod state;
@@ -68,6 +69,8 @@ pub fn app_with(db: Arc<Db>, metrics: Arc<Metrics>, timeout: Duration) -> Router
         .beat_run(with_db_write!(runs::beat_run))
         .end_run(with_db_write!(runs::end_run))
         .list_runs(with_db!(runs::list_runs))
+        .list_notices(with_db!(notices::list_notices))
+        .take_notice(with_db_write!(notices::take_notice))
         .build()
         .expect("どの操作にも handler がある");
     Router::new()

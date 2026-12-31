@@ -1002,6 +1002,182 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListRunsE
     }
 }
 
+/// Error type for the `ListNotices` operation.
+/// Each variant represents an error that can occur for the `ListNotices` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ListNoticesError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ListNoticesError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ListNoticesError::Forbidden(_inner) => _inner.fmt(f),
+            ListNoticesError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ListNoticesError::InternalError(_inner) => _inner.fmt(f),
+            ListNoticesError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ListNoticesError {
+    /// Returns `true` if the error kind is `ListNoticesError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ListNoticesError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ListNoticesError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ListNoticesError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ListNoticesError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ListNoticesError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ListNoticesError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ListNoticesError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ListNoticesError::Forbidden(_inner) => _inner.name(),
+            ListNoticesError::PayloadTooLarge(_inner) => _inner.name(),
+            ListNoticesError::InternalError(_inner) => _inner.name(),
+            ListNoticesError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ListNoticesError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ListNoticesError::Forbidden(_inner) => Some(_inner),
+            ListNoticesError::PayloadTooLarge(_inner) => Some(_inner),
+            ListNoticesError::InternalError(_inner) => Some(_inner),
+            ListNoticesError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ListNoticesError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ListNoticesError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ListNoticesError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ListNoticesError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ListNoticesError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ListNoticesError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListNoticesError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ListNoticesError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `TakeNotice` operation.
+/// Each variant represents an error that can occur for the `TakeNotice` operation.
+#[derive(::std::fmt::Debug)]
+pub enum TakeNoticeError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for TakeNoticeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            TakeNoticeError::ValidationException(_inner) => _inner.fmt(f),
+            TakeNoticeError::Forbidden(_inner) => _inner.fmt(f),
+            TakeNoticeError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            TakeNoticeError::InternalError(_inner) => _inner.fmt(f),
+            TakeNoticeError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl TakeNoticeError {
+    /// Returns `true` if the error kind is `TakeNoticeError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, TakeNoticeError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `TakeNoticeError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, TakeNoticeError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `TakeNoticeError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, TakeNoticeError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `TakeNoticeError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, TakeNoticeError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `TakeNoticeError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, TakeNoticeError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            TakeNoticeError::ValidationException(_inner) => _inner.name(),
+            TakeNoticeError::Forbidden(_inner) => _inner.name(),
+            TakeNoticeError::PayloadTooLarge(_inner) => _inner.name(),
+            TakeNoticeError::InternalError(_inner) => _inner.name(),
+            TakeNoticeError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for TakeNoticeError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            TakeNoticeError::ValidationException(_inner) => Some(_inner),
+            TakeNoticeError::Forbidden(_inner) => Some(_inner),
+            TakeNoticeError::PayloadTooLarge(_inner) => Some(_inner),
+            TakeNoticeError::InternalError(_inner) => Some(_inner),
+            TakeNoticeError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::TakeNoticeError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::TakeNoticeError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::TakeNoticeError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::TakeNoticeError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::TakeNoticeError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::TakeNoticeError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::TakeNoticeError {
+    fn from(variant: crate::error::InternalError) -> crate::error::TakeNoticeError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::TakeNoticeError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::TakeNoticeError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,

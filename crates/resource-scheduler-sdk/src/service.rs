@@ -9,11 +9,13 @@ pub struct ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
     get_health: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_lines: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_state: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    list_notices: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_permits: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_runs: Option<::aws_smithy_http_server::routing::Route<Body>>,
     place_permit: Option<::aws_smithy_http_server::routing::Route<Body>>,
     put_lines: Option<::aws_smithy_http_server::routing::Route<Body>>,
     remove_permit: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    take_notice: Option<::aws_smithy_http_server::routing::Route<Body>>,
     layer: L,
     http_plugin: HttpPl,
     model_plugin: ModelPl,
@@ -1064,6 +1066,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         self
     }
 
+    /// Sets the [`ListNotices`](crate::operation_shape::ListNotices) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ListNoticesInput) -> Result<output::ListNoticesOutput, error::ListNoticesError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .list_notices(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn list_notices<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::ListNotices, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListNotices,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::ListNotices, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListNotices,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListNotices,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ListNotices,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ListNotices::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ListNotices",
+                        "dev.resourcescheduler",
+                        "ListNotices",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ListNotices",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.list_notices_custom(svc)
+    }
+
+    /// Sets the [`ListNotices`](crate::operation_shape::ListNotices) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ListNoticesInput) -> Result<output::ListNoticesOutput, error::ListNoticesError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .list_notices_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn list_notices_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::ListNotices, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListNotices,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::ListNotices, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListNotices,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListNotices,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ListNotices,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ListNotices::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ListNotices",
+                        "dev.resourcescheduler",
+                        "ListNotices",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ListNotices",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.list_notices_custom(svc)
+    }
+
+    /// Sets the [`ListNotices`](crate::operation_shape::ListNotices) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn list_notices_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.list_notices = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
     /// Sets the [`ListPermits`](crate::operation_shape::ListPermits) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
@@ -1933,6 +2109,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         self.remove_permit = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
+
+    /// Sets the [`TakeNotice`](crate::operation_shape::TakeNotice) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::TakeNoticeInput) -> Result<output::TakeNoticeOutput, error::TakeNoticeError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .take_notice(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn take_notice<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::TakeNotice, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::TakeNotice,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::TakeNotice, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::TakeNotice,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::TakeNotice,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::TakeNotice,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::TakeNotice::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#TakeNotice",
+                        "dev.resourcescheduler",
+                        "TakeNotice",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#TakeNotice",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.take_notice_custom(svc)
+    }
+
+    /// Sets the [`TakeNotice`](crate::operation_shape::TakeNotice) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::TakeNoticeInput) -> Result<output::TakeNoticeOutput, error::TakeNoticeError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .take_notice_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn take_notice_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::TakeNotice, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::TakeNotice,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::TakeNotice, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::TakeNotice,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::TakeNotice,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::TakeNotice,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::TakeNotice::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#TakeNotice",
+                        "dev.resourcescheduler",
+                        "TakeNotice",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#TakeNotice",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.take_notice_custom(svc)
+    }
+
+    /// Sets the [`TakeNotice`](crate::operation_shape::TakeNotice) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn take_notice_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.take_notice = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
 }
 
 impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
@@ -1981,6 +2331,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 missing_operation_names
                     .insert(crate::operation_shape::GetState::ID, ".get_state()");
             }
+            if self.list_notices.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::ListNotices::ID, ".list_notices()");
+            }
             if self.list_permits.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::ListPermits::ID, ".list_permits()");
@@ -2000,6 +2354,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             if self.remove_permit.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::RemovePermit::ID, ".remove_permit()");
+            }
+            if self.take_notice.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::TakeNotice::ID, ".take_notice()");
             }
             if !missing_operation_names.is_empty() {
                 return Err(MissingOperationsError {
@@ -2034,6 +2392,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                     self.get_state.expect(unexpected_error_msg),
                 ),
                 (
+                    request_specs::list_notices(),
+                    self.list_notices.expect(unexpected_error_msg),
+                ),
+                (
                     request_specs::list_permits(),
                     self.list_permits.expect(unexpected_error_msg),
                 ),
@@ -2052,6 +2414,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 (
                     request_specs::remove_permit(),
                     self.remove_permit.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::take_notice(),
+                    self.take_notice.expect(unexpected_error_msg),
                 ),
             ])
         };
@@ -2133,6 +2499,15 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 }),
             ),
             (
+                request_specs::list_notices(),
+                self.list_notices.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
                 request_specs::list_permits(),
                 self.list_permits.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
@@ -2171,6 +2546,15 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             (
                 request_specs::remove_permit(),
                 self.remove_permit.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::take_notice(),
+                self.take_notice.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
                         ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
                     >::default();
@@ -2305,6 +2689,20 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn list_notices() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("notices")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
     pub(super) fn list_permits() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::GET,
@@ -2376,6 +2774,22 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn take_notice() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("notices")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("take")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
 }
 
 /// CPU 負荷の高い命令に資源の割り当てを出す、手元のサーバー。 - URL は `http://127.0.0.1:8812/`。 - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。 - 本文を読めない時は、どの操作も 400（型は `SerializationException`）。 - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。書く操作の 503 は、書けたか分からない（送り直す前に読んで確かめる）。 - 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{"message": …}`。
@@ -2413,11 +2827,13 @@ impl ResourceScheduler<()> {
             get_health: None,
             get_lines: None,
             get_state: None,
+            list_notices: None,
             list_permits: None,
             list_runs: None,
             place_permit: None,
             put_lines: None,
             remove_permit: None,
+            take_notice: None,
             layer: config.layers,
             http_plugin: config.http_plugins,
             model_plugin: config.model_plugins,
@@ -2451,11 +2867,13 @@ impl ResourceScheduler<()> {
             get_health: None,
             get_lines: None,
             get_state: None,
+            list_notices: None,
             list_permits: None,
             list_runs: None,
             place_permit: None,
             put_lines: None,
             remove_permit: None,
+            take_notice: None,
             layer: ::tower::layer::util::Identity::new(),
             http_plugin,
             model_plugin,
@@ -2584,11 +3002,13 @@ pub enum Operation {
     GetHealth,
     GetLines,
     GetState,
+    ListNotices,
     ListPermits,
     ListRuns,
     PlacePermit,
     PutLines,
     RemovePermit,
+    TakeNotice,
 }
 
 impl Operation {
@@ -2625,6 +3045,11 @@ impl Operation {
                 "dev.resourcescheduler",
                 "GetState",
             ),
+            Operation::ListNotices => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#ListNotices",
+                "dev.resourcescheduler",
+                "ListNotices",
+            ),
             Operation::ListPermits => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#ListPermits",
                 "dev.resourcescheduler",
@@ -2649,6 +3074,11 @@ impl Operation {
                 "dev.resourcescheduler#RemovePermit",
                 "dev.resourcescheduler",
                 "RemovePermit",
+            ),
+            Operation::TakeNotice => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#TakeNotice",
+                "dev.resourcescheduler",
+                "TakeNotice",
             ),
         }
     }
@@ -2683,6 +3113,11 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
 {
     const VALUE: Operation = Operation::GetState;
 }
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ListNotices>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::ListNotices;
+}
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ListPermits>
     for ResourceScheduler<L>
 {
@@ -2707,6 +3142,11 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
     for ResourceScheduler<L>
 {
     const VALUE: Operation = Operation::RemovePermit;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::TakeNotice>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::TakeNotice;
 }
 
 impl<S> ::aws_smithy_http_server::service::ServiceShape for ResourceScheduler<S> {
@@ -2956,6 +3396,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (GetState $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // ListNotices match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (ListNotices $($ member: ident)*) ($($ temp: ident)*) (ListNotices $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // ListNotices match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (ListNotices $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (ListNotices $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                         // ListPermits match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (ListPermits $($ member: ident)*) ($($ temp: ident)*) (ListPermits $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -3001,6 +3450,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (RemovePermit $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // TakeNotice match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (TakeNotice $($ member: ident)*) ($($ temp: ident)*) (TakeNotice $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // TakeNotice match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (TakeNotice $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (TakeNotice $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                     (
                         $(#[$ attrs:meta])*
                         $ vis:vis struct $ name:ident {
@@ -3015,7 +3473,7 @@ macro_rules! scope {
                                 excludes: []
                             }
                         }
-                        scope! { @ $ name, False ($($ include)*) () (BeatRun BeginRun EndRun GetHealth GetLines GetState ListPermits ListRuns PlacePermit PutLines RemovePermit) }
+                        scope! { @ $ name, False ($($ include)*) () (BeatRun BeginRun EndRun GetHealth GetLines GetState ListNotices ListPermits ListRuns PlacePermit PutLines RemovePermit TakeNotice) }
                     };
                     (
                         $(#[$ attrs:meta])*
@@ -3032,6 +3490,6 @@ macro_rules! scope {
                                 excludes: [$($ exclude),*]
                             }
                         }
-                        scope! { @ $ name, True ($($ exclude)*) () (BeatRun BeginRun EndRun GetHealth GetLines GetState ListPermits ListRuns PlacePermit PutLines RemovePermit) }
+                        scope! { @ $ name, True ($($ exclude)*) () (BeatRun BeginRun EndRun GetHealth GetLines GetState ListNotices ListPermits ListRuns PlacePermit PutLines RemovePermit TakeNotice) }
                     };
                 }

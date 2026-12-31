@@ -33,6 +33,8 @@ service ResourceScheduler {
         BeatRun
         EndRun
         ListRuns
+        ListNotices
+        TakeNotice
     ]
     errors: [
         Forbidden
@@ -332,6 +334,10 @@ structure Lines {
     /// `per30` の窓（分）。
     @required
     per30Minutes: Integer
+
+    /// Blender の 1 回の長さの上限（秒）。
+    @required
+    blenderRunSeconds: Integer
 }
 
 /// 覚えている線の値の組を読む。
@@ -434,6 +440,9 @@ structure Permit {
 
     /// 30 分の内の回数の上限。
     per30: Integer
+
+    /// いつまでの後も、流れている回が在るので空けない時刻。回が終わるか、回の長さの上限を越えると空く。
+    heldUntil: DateTime
 }
 
 list Permits {
@@ -533,7 +542,7 @@ operation PlacePermit {
     ]
 }
 
-/// 今効いている割り当てと、先の割り当て（いつまでが今より後で、消していない物）。始まりの順。
+/// 空けていない割り当て（消していなくて、いつまでが今より後の物と、いつまでを過ぎても流れている回が在って空けていない物）。始まりの順。
 @readonly
 @http(method: "GET", uri: "/permits")
 @tags(["割り当て"])
@@ -561,6 +570,7 @@ enum RemoveHow {
 /// 割り当てを消す。Key と始まり（秒まで）の両方が合う割り当てだけを消す。
 ///
 /// - `end` は始まった割り当てだけ、`cancel` はまだ始まっていない割り当てだけを消す。
+/// - 消せるのは、空けていない割り当てだけ（`ListPermits` が返す物）。
 /// - 合う割り当てが無ければ、何も消さずに `removed: false` を返す（遅れて届いた知らせで、後の割り当てを消さないため）。
 /// - 消した割り当ても、歴史として DB に残る。
 @http(method: "POST", uri: "/permits/remove")
@@ -1107,4 +1117,78 @@ operation ListRuns {
         @required
         now: DateTime
     }
+}
+
+// ---- 知らせ ----
+
+/// 知らせの種類。
+enum NoticeKind {
+    /// 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、割り当てを空けた。
+    RUN_OVER_CAP = "runOverCap"
+}
+
+/// 知らせ（環境の受け持ちに見てほしい出来事）。
+structure Notice {
+    @required
+    id: Long
+
+    @required
+    kind: NoticeKind
+
+    /// 控えた時刻。
+    @required
+    at: DateTime
+
+    key: String
+
+    /// 関わる回。
+    run: Run
+
+    /// 関わる割り当て。
+    permit: Permit
+}
+
+list Notices {
+    member: Notice
+}
+
+/// まだ受け取っていない知らせ。古い順。
+@readonly
+@http(method: "GET", uri: "/notices")
+@tags(["知らせ"])
+operation ListNotices {
+    input := {}
+
+    output := {
+        @required
+        notices: Notices
+
+        @required
+        now: DateTime
+    }
+}
+
+/// 知らせを受け取った事にする（`ListNotices` に出なくなる。歴史としては残る）。
+@http(method: "POST", uri: "/notices/{id}/take")
+@tags(["知らせ"])
+operation TakeNotice {
+    input := {
+        @required
+        @httpLabel
+        id: Long
+
+        /// 受け取る者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        /// この呼びで受け取った（もう受け取ってあった・知らない番号なら偽）。
+        @required
+        taken: Boolean
+    }
+
+    errors: [
+        ValidationException
+    ]
 }

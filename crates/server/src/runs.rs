@@ -15,11 +15,12 @@ use resource_scheduler_sdk::model::{
     self, BeginOutcome, RefusalCode, RefusalReason, RunEndedHow, RunMode,
 };
 use resource_scheduler_sdk::output::{BeatRunOutput, BeginRunOutput, EndRunOutput, ListRunsOutput};
-use sqlx::{Row, Sqlite};
+use sqlx::{Row, Sqlite, SqliteConnection};
 
 use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::lines;
+use crate::notices;
 use crate::permits::{self, kind_core, one_line};
 
 /// 回の id の長さ。
@@ -32,7 +33,7 @@ const LIST_MAX: usize = 200;
 
 /// DB の回の 1 行。
 #[derive(Clone, Debug)]
-struct Stored {
+pub(crate) struct Stored {
     id: String,
     key: String,
     project: String,
@@ -116,8 +117,20 @@ impl Stored {
         })
     }
 
+    pub(crate) fn id(&self) -> &str {
+        &self.id
+    }
+
+    pub(crate) fn key(&self) -> &str {
+        &self.key
+    }
+
+    pub(crate) fn permit_id(&self) -> Option<i64> {
+        self.permit_id
+    }
+
     /// 判じに使う形。host が「居ない」と確かめただけの回は、長さの覚えにしない（止めた回と同じ扱い）。
-    fn past(&self) -> Past {
+    pub(crate) fn past(&self) -> Past {
         Past {
             id: self.id.clone(),
             key: self.key.clone(),
@@ -249,6 +262,55 @@ where
         .map(Stored::read)
         .transpose()
         .map_err(|e| Failure::db(operation, e))
+}
+
+/// id の回を、API の形で読む。
+pub(crate) async fn model_of(
+    conn: &mut SqliteConnection,
+    id: &str,
+    operation: &str,
+) -> Result<Option<model::Run>, Failure> {
+    Ok(find(conn, id, operation).await?.as_ref().map(Stored::model))
+}
+
+/// 割り当ての内の、流れていると読む回（終わりが無いか、止めきれなかった process が残る）。
+pub(crate) async fn open_in_permits(
+    conn: &mut SqliteConnection,
+    operation: &str,
+) -> Result<Vec<Stored>, Failure> {
+    let rows = sqlx::query(concat!(
+        "select ",
+        columns!(),
+        " from runs
+          where mode = 'permit' and permit_id is not null and (ended_ms is null or stuck = 1)
+          order by at_ms, rowid"
+    ))
+    .fetch_all(conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    read_all(&rows, operation)
+}
+
+/// [`open_in_permits`] のうち、割り当てのいつまでを過ぎていて、上限の知らせをまだ控えていない回。
+pub(crate) async fn past_their_permit(
+    conn: &mut SqliteConnection,
+    now_ms: i64,
+    operation: &str,
+) -> Result<Vec<Stored>, Failure> {
+    let rows = sqlx::query(concat!(
+        "select ",
+        columns!(),
+        " from runs
+          where mode = 'permit' and (ended_ms is null or stuck = 1)
+            and permit_id in (select id from permits where until_at <= ?)
+            and id not in (select run_id from notices where kind = 'runOverCap' and run_id is not null)
+          order by at_ms, rowid"
+    ))
+    .bind(now_ms / 1000)
+    .fetch_all(conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    read_all(&rows, operation)
 }
 
 fn refusal_code(code: Code) -> RefusalCode {
@@ -515,6 +577,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         .map_err(|e| Failure::db(OP, e))?;
     }
 
+    notices::sweep(&mut tx, now_ms, &lines, OP).await?;
     let slots: Vec<_> = held.iter().map(permits::Stored::held).collect();
     let runs = for_judging(&mut tx, now_ms, &begin, &lines, OP).await?;
     let past: Vec<Past> = runs.iter().map(Stored::past).collect();
@@ -622,7 +685,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
             now,
         },
     };
-    // 始めなかった時も commit する（線の値の組の覚えと、居ないと確かめた回の終わりを残すため）。
+    // 始めなかった時も commit する（線の値の組の覚え・居ないと確かめた回の終わり・控えた知らせを残すため）。
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     Ok(output)
 }
