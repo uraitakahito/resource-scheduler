@@ -1,0 +1,14 @@
+# resource-scheduler の本（mdBook）。作るのは `mdbook build docs`（CI の docs.yml も同じ）。
+[book]
+title = "resource-scheduler"
+description = "CPU 負荷の高い命令に資源の割り当てを出す、手元のサーバー"
+language = "ja"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+git-repository-url = "https://github.com/uraitakahito/resource-scheduler"
+edit-url-template = "https://github.com/uraitakahito/resource-scheduler/edit/main/docs/{path}"
+site-url = "/resource-scheduler/"

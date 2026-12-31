@@ -1,12 +1,24 @@
 // この repo（とその上の folder）で、roster でメンバーを起こしたときの設定。書いていない欄は既定のまま。
 {
   // roster push が、push の前に流す確かめ（書き方は roster の docs-site の設定のページの「push の前の確かめ」）。
-  // 骨（workspace・CI）を入れるまでは、LICENSE が在る事だけを見る。cargo の確かめは、骨を入れる PR で足す。
+  // CI（ci.yml の test と docs.yml）と同じ物。弱点と license の検査（cargo deny）は CI に任せる。
   "push": {
     "checks": [
       {
-        "name": "license",
-        "run": ["test", "-f", "LICENSE"],
+        "name": "fmt",
+        "run": ["cargo", "fmt", "--all", "--check"],
+      },
+      {
+        "name": "clippy",
+        "run": ["cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings"],
+      },
+      {
+        "name": "test",
+        "run": ["cargo", "test", "--locked"],
+      },
+      {
+        "name": "docs-build",
+        "run": ["mdbook", "build", "docs"],
       },
     ],
   },

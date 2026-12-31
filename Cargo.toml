@@ -1,0 +1,19 @@
+# CPU 負荷の高い命令に資源の割り当てを出す、手元のサーバー（resource-scheduler）。
+# 判じなどの純粋な計算は crates/core。server と Smithy から作る骨は、次の PR で足す。
+[workspace]
+members = ["crates/core"]
+resolver = "3"
+
+[workspace.package]
+# 版はここだけに書く（release の workflow が、この file の初めの `version = "…"` の行を tag と突き合わせる。release の仕組みを足す段から）。
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

@@ -1,0 +1,12 @@
+# 判じなどの純粋な計算（DB も網も持たない）。server が使う。
+[package]
+name = "resource_scheduler_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints.clippy]
+await_holding_lock = "deny"
+disallowed_methods = "deny"
