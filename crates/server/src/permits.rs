@@ -238,8 +238,8 @@ pub(crate) async fn holding(
         .map(runs::Stored::past)
         .collect();
     for permit in &mut permits {
-        permit.held_until =
-            held_until(now_ms, permit.id, &open, lines).filter(|held| *held > permit.until);
+        permit.held_until = held_until(now_ms, permit.id, permit.until, &open, lines)
+            .filter(|held| *held > permit.until);
     }
     permits.retain(|permit| permit.until > now || permit.held_until.is_some());
     Ok(permits)

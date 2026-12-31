@@ -1589,6 +1589,49 @@ async fn a_permit_past_its_until_is_held_while_its_run_flows() {
 }
 
 #[tokio::test]
+async fn a_flowing_run_does_not_hold_its_permit_before_the_until() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(begun["outcome"], "go");
+    // いつまでの前: 回が流れていても、空けない時刻は付かない（いつまでで空くと読む）。
+    let listed = app.get("/permits").await;
+    assert!(listed["permits"][0].get("heldUntil").is_none(), "{listed}");
+    // いつまでの直後に続けて置く割り当ては、置ける（回が流れているだけで断らない）。
+    let until = secs_of(&placed["permit"]["until"]);
+    let (_, _, next) = app
+        .place(
+            "member-b",
+            json!({ "minutes": 20, "start": rfc3339(until) }),
+        )
+        .await;
+    assert_eq!(next["outcome"], "placed", "{next}");
+}
+
+#[tokio::test]
+async fn a_built_cargo_run_does_not_hold_its_permit_past_the_until() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    app.begin(
+        "run-0001",
+        "member-a",
+        json!({ "command": "cargo run", "shape": "cargo run" }),
+    )
+    .await;
+    // 組み終えて、自分の binary を流しているだけになった（起こしたままの server）。
+    let (status, _, _) = app.beat("run-0001", json!({ "idle": true })).await;
+    assert_eq!(status, StatusCode::OK);
+    // 40 分たった: いつまでを過ぎ、回は終わっていないが、割り当ては空く。
+    app.age(40).await;
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    let (_, _, next) = app.place("member-b", json!({})).await;
+    assert_eq!(next["outcome"], "placed", "{next}");
+    // 上限（60 分）を越えても、知らせにしない。
+    app.age(30).await;
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+}
+
+#[tokio::test]
 async fn a_run_over_its_cap_frees_the_permit_and_leaves_one_notice() {
     let app = App::new().await;
     let (_, _, placed) = app.place("member-a", json!({})).await;

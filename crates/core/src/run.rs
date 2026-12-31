@@ -753,19 +753,37 @@ fn open_in_permit(run: &Past) -> bool {
     run.mode == Mode::Permit && run.permit.is_some() && run.end.as_ref().is_none_or(|end| end.stuck)
 }
 
-/// 割り当て `permit` を、いつまでの後も空けない時刻（Unix の秒）: その割り当ての内の流れている回の、
-/// 始まり + 上限（[`cap_secs`]）のいちばん遅い物。上限を越えた回は数えない（空ける）。無ければ `None`。
-pub fn held_until(now_ms: i64, permit: i64, runs: &[Past], lines: &Lines) -> Option<i64> {
+/// 割り当て `permit`（いつまでは `until`。Unix の秒）を、いつまでの後も空けない時刻（Unix の秒）:
+/// その割り当ての内の流れている回の、始まり + 上限（[`cap_secs`]）のいちばん遅い物。
+/// 上限を越えた回は数えない（空ける）。無ければ `None`。
+///
+/// いつまでが過ぎるまでは `None`（いつまでで空くと読む）。回が流れているだけで、いつまでの直後に続けて置く
+/// 割り当てを断らないため。いつまでが過ぎた時に回がまだ流れていれば、そこから空けない。
+/// 組み終えて binary を流しているだけの cargo run（[`idle`]）は、空けない訳に数えない。
+pub fn held_until(
+    now_ms: i64,
+    permit: i64,
+    until: i64,
+    runs: &[Past],
+    lines: &Lines,
+) -> Option<i64> {
+    if until * 1000 > now_ms {
+        return None;
+    }
     runs.iter()
-        .filter(|run| run.permit == Some(permit) && open_in_permit(run))
+        .filter(|run| run.permit == Some(permit) && open_in_permit(run) && !idle(run, now_ms))
         .map(|run| run.at_ms / 1000 + cap_secs(run, lines))
         .filter(|until| *until * 1000 > now_ms)
         .max()
 }
 
 /// 割り当ての内の流れている回で、上限（[`cap_secs`]）を越えた物か（割り当てを空けて、知らせる）。
+///
+/// 組み終えて binary を流しているだけの cargo run（[`idle`]）は、初めから空けない訳に数えないので、知らせにもしない。
 pub fn over_cap(now_ms: i64, run: &Past, lines: &Lines) -> bool {
-    open_in_permit(run) && (run.at_ms / 1000 + cap_secs(run, lines)) * 1000 <= now_ms
+    open_in_permit(run)
+        && !idle(run, now_ms)
+        && (run.at_ms / 1000 + cap_secs(run, lines)) * 1000 <= now_ms
 }
 
 /// 流している軽い割り当ての回を止めるか: 回の割り当て `own` が、今重なる相手より後から始まっていて、
@@ -1658,6 +1676,54 @@ mod tests {
         );
     }
 
+    /// いつまでが過ぎた割り当ての、いつまで（Unix の秒）。
+    const PAST: i64 = NOW / 1000 - 1;
+
+    #[test]
+    fn いつまでの前は空けない時刻を付けず_過ぎた後だけ付ける() {
+        let mut heavy = past("r1", "member-a", "cargo", Mode::Permit, 40);
+        heavy.permit = Some(1);
+        // いつまでが先（今より後）なら、回が流れていても、いつまでで空くと読む。
+        assert_eq!(
+            held_until(NOW, 1, NOW / 1000 + 1, &[heavy.clone()], &lines()),
+            None
+        );
+        // いつまでちょうど・過ぎた後は、回の始まり + 上限まで空けない。
+        for until in [NOW / 1000, PAST] {
+            assert_eq!(
+                held_until(NOW, 1, until, &[heavy.clone()], &lines()),
+                Some(NOW / 1000 + 20 * 60)
+            );
+        }
+    }
+
+    #[test]
+    fn 組み終えた_cargo_run_は_割り当てを空けない訳に数えない() {
+        let mut server = past("r1", "member-a", "cargo", Mode::Permit, 10);
+        server.permit = Some(1);
+        assert_eq!(
+            held_until(NOW, 1, PAST, &[server.clone()], &lines()),
+            Some(NOW / 1000 + 50 * 60)
+        );
+        server.idle = true;
+        assert_eq!(held_until(NOW, 1, PAST, &[server.clone()], &lines()), None);
+        // 上限を越えても、知らせる物にしない。
+        server.at_ms = NOW - 61 * MIN;
+        assert!(!over_cap(NOW, &server, &lines()));
+        server.idle = false;
+        assert!(over_cap(NOW, &server, &lines()));
+        // 始まりから 30 秒の内は、組み始める前なので数える。cargo でない種の idle は見ない。
+        let mut fresh = past("r2", "member-a", "cargo", Mode::Permit, 0);
+        fresh.permit = Some(1);
+        fresh.at_ms = NOW - 29_000;
+        fresh.idle = true;
+        assert!(held_until(NOW, 1, PAST, &[fresh], &lines()).is_some());
+        let mut other = past("r3", "member-a", "vitest", Mode::Permit, 10);
+        other.permit = Some(1);
+        other.idle = true;
+        assert!(held_until(NOW, 1, PAST, &[other], &lines()).is_some());
+    }
+
     #[test]
     fn 流れている回が在る間は_種ごとの上限まで割り当てを空けない() {
         let mut heavy = past("r1", "member-a", "cargo", Mode::Permit, 40);
@@ -1665,22 +1731,22 @@ mod tests {
         // 重い割り当ての回は、始まりから 60 分まで。
         assert_eq!(cap_secs(&heavy, &lines()), 3600);
         assert_eq!(
-            held_until(NOW, 1, &[heavy.clone()], &lines()),
+            held_until(NOW, 1, PAST, &[heavy.clone()], &lines()),
             Some(NOW / 1000 + 20 * 60)
         );
         assert!(!over_cap(NOW, &heavy, &lines()));
         // ほかの割り当ての回・終わった回・短い物は数えない。
-        assert_eq!(held_until(NOW, 2, &[heavy.clone()], &lines()), None);
+        assert_eq!(held_until(NOW, 2, PAST, &[heavy.clone()], &lines()), None);
         assert_eq!(
-            held_until(NOW, 1, &[ended(heavy.clone(), 5.0, true)], &lines()),
+            held_until(NOW, 1, PAST, &[ended(heavy.clone(), 5.0, true)], &lines()),
             None
         );
         let mut short = heavy.clone();
         short.mode = Mode::Short;
-        assert_eq!(held_until(NOW, 1, &[short], &lines()), None);
+        assert_eq!(held_until(NOW, 1, PAST, &[short], &lines()), None);
         // 上限を越えたら空ける（知らせる物になる）。
         heavy.at_ms = NOW - 60 * MIN;
-        assert_eq!(held_until(NOW, 1, &[heavy.clone()], &lines()), None);
+        assert_eq!(held_until(NOW, 1, PAST, &[heavy.clone()], &lines()), None);
         assert!(over_cap(NOW, &heavy, &lines()));
         // 止めきれなかった process が残る回は、終わりが在っても流れている。
         let mut stuck = ended(
@@ -1691,7 +1757,7 @@ mod tests {
         stuck.permit = Some(1);
         stuck.end.as_mut().expect("終わり").stuck = true;
         assert_eq!(
-            held_until(NOW, 1, &[stuck], &lines()),
+            held_until(NOW, 1, PAST, &[stuck], &lines()),
             Some(NOW / 1000 + 50 * 60)
         );
     }
@@ -1703,7 +1769,7 @@ mod tests {
         light_run.light = true;
         assert_eq!(cap_secs(&light_run, &lines()), 300 + STOP_GRACE_SECS);
         assert_eq!(
-            held_until(NOW, 1, &[light_run.clone()], &lines()),
+            held_until(NOW, 1, PAST, &[light_run.clone()], &lines()),
             Some(NOW / 1000 + 60 + STOP_GRACE_SECS)
         );
         // 上限ちょうどでは、まだ空けない（呼ぶ側が止めた回が、止まりきるまでの間）。
