@@ -5,7 +5,7 @@
 //! - 時刻は resource-scheduler の字（UTC・ミリ秒まで・24 字）で残し、字の順で比べる（[`stamp`]）。
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sqlx::migrate::Migrator;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePoolOptions};
@@ -14,6 +14,8 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePool, SqlitePo
 pub const WRITE_WAIT: Duration = Duration::from_secs(2);
 /// 読む接続を待つ長さ。
 pub const READ_WAIT: Duration = Duration::from_secs(3);
+/// 開く時に、初めの接続を待つ長さ（合わせて）。
+pub const OPEN_WAIT: Duration = Duration::from_secs(30);
 /// 読む接続の数。
 pub const READS: u32 = 4;
 /// DB の file の形（持ち主だけが読み書きできる）。
@@ -116,19 +118,23 @@ impl Db {
             .busy_timeout(Duration::from_secs(5))
             .pragma("temp_store", "MEMORY")
             .foreign_keys(true);
-        let write = SqlitePoolOptions::new()
-            .max_connections(1)
-            .acquire_timeout(WRITE_WAIT)
-            .connect_with(options.clone())
-            .await
-            .map_err(OpenError::Db)?;
+        let write = connect(
+            SqlitePoolOptions::new()
+                .max_connections(1)
+                .acquire_timeout(WRITE_WAIT),
+            options.clone(),
+        )
+        .await
+        .map_err(OpenError::Db)?;
         MIGRATOR.run(&write).await.map_err(OpenError::Migrate)?;
-        let read = SqlitePoolOptions::new()
-            .max_connections(READS)
-            .acquire_timeout(READ_WAIT)
-            .connect_with(options.read_only(true))
-            .await
-            .map_err(OpenError::Db)?;
+        let read = connect(
+            SqlitePoolOptions::new()
+                .max_connections(READS)
+                .acquire_timeout(READ_WAIT),
+            options.read_only(true),
+        )
+        .await
+        .map_err(OpenError::Db)?;
         Ok(Self { read, write })
     }
 
@@ -157,6 +163,23 @@ impl Db {
     pub async fn close(&self) {
         self.read.close().await;
         self.write.close().await;
+    }
+}
+
+/// pool を作り、初めの接続を張る。初めの接続が pool の待ちの長さ（[`WRITE_WAIT`]・[`READ_WAIT`]）で時間切れに
+/// なったら、[`OPEN_WAIT`] まで張り直す。pool の待ちの長さは、応える時に混んでいるかを見る物で、開く時の disk や
+/// CPU の遅さをそれで切ると、起きられない（混んだ環境で、初めの接続が待ちの長さを越えて、開けなかった事がある）。
+/// 時間切れのほかの誤り（file を開けない・DB でない file など）は、すぐ返す。
+async fn connect(
+    pool: SqlitePoolOptions,
+    options: SqliteConnectOptions,
+) -> Result<SqlitePool, sqlx::Error> {
+    let began = Instant::now();
+    loop {
+        match pool.clone().connect_with(options.clone()).await {
+            Err(sqlx::Error::PoolTimedOut) if began.elapsed() < OPEN_WAIT => {}
+            other => return other,
+        }
     }
 }
 
