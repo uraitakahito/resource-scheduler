@@ -675,6 +675,102 @@ impl SetManualOutput {
         crate::output::set_manual_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ExportRecordsOutput {
+    /// 「手の道の間」か。
+    pub manual: bool,
+    #[allow(missing_docs)] // documentation missing in model
+    pub permits: ::std::vec::Vec<crate::model::Permit>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub runs: ::std::vec::Vec<crate::model::Run>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ExportRecordsOutput {
+    /// 「手の道の間」か。
+    pub fn manual(&self) -> bool {
+        self.manual
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn permits(&self) -> &[crate::model::Permit] {
+        use std::ops::Deref;
+        self.permits.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn runs(&self) -> &[crate::model::Run] {
+        use std::ops::Deref;
+        self.runs.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ExportRecordsOutput {
+    /// Creates a new builder-style object to manufacture [`ExportRecordsOutput`](crate::output::ExportRecordsOutput).
+    pub fn builder() -> crate::output::export_records_output::Builder {
+        crate::output::export_records_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ImportRecordsOutput {
+    /// 入れた時に「手の道の間」だったか。
+    pub manual: bool,
+    /// 新しく足した割り当ての数。
+    pub permits_added: i32,
+    /// 前から在った割り当ての数（中身は記録に合わせた）。
+    pub permits_known: i32,
+    /// `replacePermits` で消した事にした割り当ての数。
+    pub permits_removed: i32,
+    /// 新しく足した回の数。
+    pub runs_added: i32,
+    /// 前から在った回の数。
+    pub runs_known: i32,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ImportRecordsOutput {
+    /// 入れた時に「手の道の間」だったか。
+    pub fn manual(&self) -> bool {
+        self.manual
+    }
+    /// 新しく足した割り当ての数。
+    pub fn permits_added(&self) -> i32 {
+        self.permits_added
+    }
+    /// 前から在った割り当ての数（中身は記録に合わせた）。
+    pub fn permits_known(&self) -> i32 {
+        self.permits_known
+    }
+    /// `replacePermits` で消した事にした割り当ての数。
+    pub fn permits_removed(&self) -> i32 {
+        self.permits_removed
+    }
+    /// 新しく足した回の数。
+    pub fn runs_added(&self) -> i32 {
+        self.runs_added
+    }
+    /// 前から在った回の数。
+    pub fn runs_known(&self) -> i32 {
+        self.runs_known
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ImportRecordsOutput {
+    /// Creates a new builder-style object to manufacture [`ImportRecordsOutput`](crate::output::ImportRecordsOutput).
+    pub fn builder() -> crate::output::import_records_output::Builder {
+        crate::output::import_records_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -2181,6 +2277,210 @@ pub mod set_manual_output {
             Ok(crate::output::SetManualOutput {
                 manual: self.manual.ok_or(ConstraintViolation::MissingManual)?,
                 was: self.was.ok_or(ConstraintViolation::MissingWas)?,
+            })
+        }
+    }
+}
+/// See [`ExportRecordsOutput`](crate::output::ExportRecordsOutput).
+pub mod export_records_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `manual` was not provided but it is required when building `ExportRecordsOutput`.
+        MissingManual,
+        /// `permits` was not provided but it is required when building `ExportRecordsOutput`.
+        MissingPermits,
+        /// `runs` was not provided but it is required when building `ExportRecordsOutput`.
+        MissingRuns,
+        /// `now` was not provided but it is required when building `ExportRecordsOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingManual => write!(f, "`manual` was not provided but it is required when building `ExportRecordsOutput`"),
+                ConstraintViolation::MissingPermits => write!(f, "`permits` was not provided but it is required when building `ExportRecordsOutput`"),
+                ConstraintViolation::MissingRuns => write!(f, "`runs` was not provided but it is required when building `ExportRecordsOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ExportRecordsOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ExportRecordsOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ExportRecordsOutput`](crate::output::ExportRecordsOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) manual: ::std::option::Option<bool>,
+        pub(crate) permits: ::std::option::Option<::std::vec::Vec<crate::model::Permit>>,
+        pub(crate) runs: ::std::option::Option<::std::vec::Vec<crate::model::Run>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 「手の道の間」か。
+        pub fn manual(mut self, input: bool) -> Self {
+            self.manual = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn permits(mut self, input: ::std::vec::Vec<crate::model::Permit>) -> Self {
+            self.permits = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn runs(mut self, input: ::std::vec::Vec<crate::model::Run>) -> Self {
+            self.runs = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ExportRecordsOutput`](crate::output::ExportRecordsOutput).
+        ///
+        /// The builder fails to construct a [`ExportRecordsOutput`](crate::output::ExportRecordsOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ExportRecordsOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ExportRecordsOutput, ConstraintViolation> {
+            Ok(crate::output::ExportRecordsOutput {
+                manual: self.manual.ok_or(ConstraintViolation::MissingManual)?,
+                permits: self.permits.ok_or(ConstraintViolation::MissingPermits)?,
+                runs: self.runs.ok_or(ConstraintViolation::MissingRuns)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ImportRecordsOutput`](crate::output::ImportRecordsOutput).
+pub mod import_records_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `manual` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingManual,
+        /// `permits_added` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingPermitsAdded,
+        /// `permits_known` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingPermitsKnown,
+        /// `permits_removed` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingPermitsRemoved,
+        /// `runs_added` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingRunsAdded,
+        /// `runs_known` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingRunsKnown,
+        /// `now` was not provided but it is required when building `ImportRecordsOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingManual => write!(f, "`manual` was not provided but it is required when building `ImportRecordsOutput`"),
+                ConstraintViolation::MissingPermitsAdded => write!(f, "`permits_added` was not provided but it is required when building `ImportRecordsOutput`"),
+                ConstraintViolation::MissingPermitsKnown => write!(f, "`permits_known` was not provided but it is required when building `ImportRecordsOutput`"),
+                ConstraintViolation::MissingPermitsRemoved => write!(f, "`permits_removed` was not provided but it is required when building `ImportRecordsOutput`"),
+                ConstraintViolation::MissingRunsAdded => write!(f, "`runs_added` was not provided but it is required when building `ImportRecordsOutput`"),
+                ConstraintViolation::MissingRunsKnown => write!(f, "`runs_known` was not provided but it is required when building `ImportRecordsOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ImportRecordsOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ImportRecordsOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ImportRecordsOutput`](crate::output::ImportRecordsOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) manual: ::std::option::Option<bool>,
+        pub(crate) permits_added: ::std::option::Option<i32>,
+        pub(crate) permits_known: ::std::option::Option<i32>,
+        pub(crate) permits_removed: ::std::option::Option<i32>,
+        pub(crate) runs_added: ::std::option::Option<i32>,
+        pub(crate) runs_known: ::std::option::Option<i32>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 入れた時に「手の道の間」だったか。
+        pub fn manual(mut self, input: bool) -> Self {
+            self.manual = Some(input);
+            self
+        }
+        /// 新しく足した割り当ての数。
+        pub fn permits_added(mut self, input: i32) -> Self {
+            self.permits_added = Some(input);
+            self
+        }
+        /// 前から在った割り当ての数（中身は記録に合わせた）。
+        pub fn permits_known(mut self, input: i32) -> Self {
+            self.permits_known = Some(input);
+            self
+        }
+        /// `replacePermits` で消した事にした割り当ての数。
+        pub fn permits_removed(mut self, input: i32) -> Self {
+            self.permits_removed = Some(input);
+            self
+        }
+        /// 新しく足した回の数。
+        pub fn runs_added(mut self, input: i32) -> Self {
+            self.runs_added = Some(input);
+            self
+        }
+        /// 前から在った回の数。
+        pub fn runs_known(mut self, input: i32) -> Self {
+            self.runs_known = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ImportRecordsOutput`](crate::output::ImportRecordsOutput).
+        ///
+        /// The builder fails to construct a [`ImportRecordsOutput`](crate::output::ImportRecordsOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ImportRecordsOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ImportRecordsOutput, ConstraintViolation> {
+            Ok(crate::output::ImportRecordsOutput {
+                manual: self.manual.ok_or(ConstraintViolation::MissingManual)?,
+                permits_added: self
+                    .permits_added
+                    .ok_or(ConstraintViolation::MissingPermitsAdded)?,
+                permits_known: self
+                    .permits_known
+                    .ok_or(ConstraintViolation::MissingPermitsKnown)?,
+                permits_removed: self
+                    .permits_removed
+                    .ok_or(ConstraintViolation::MissingPermitsRemoved)?,
+                runs_added: self
+                    .runs_added
+                    .ok_or(ConstraintViolation::MissingRunsAdded)?,
+                runs_known: self
+                    .runs_known
+                    .ok_or(ConstraintViolation::MissingRunsKnown)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
             })
         }
     }

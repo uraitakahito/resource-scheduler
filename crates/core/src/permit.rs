@@ -110,14 +110,24 @@ pub enum Placed {
 }
 
 /// 頼みの形を見る（判じの前）。
+/// Key と「何を」の形（割り当ての記録の 1 行に書ける字か）。判じないで入れる記録にも当てる。
+pub fn check_names(key: &str, what: &str) -> Result<(), Refused> {
+    if key.is_empty() || key.chars().any(|c| c.is_whitespace() || c == '|') {
+        return Err(Refused(
+            "key は、空白と | を含まない 1 字以上の字にする".to_owned(),
+        ));
+    }
+    if what.trim().is_empty() || what.contains(['\n', '\r']) || what.contains(" | ") {
+        return Err(Refused(
+            "what は、「 | 」と改行を含まない 1 行にする".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 pub fn check(ask: &Ask, lines: &Lines) -> Result<(), Refused> {
     let refuse = |message: String| Err(Refused(message));
-    if ask.key.is_empty() || ask.key.chars().any(|c| c.is_whitespace() || c == '|') {
-        return refuse("key は、空白と | を含まない 1 字以上の字にする".to_owned());
-    }
-    if ask.what.trim().is_empty() || ask.what.contains(['\n', '\r']) || ask.what.contains(" | ") {
-        return refuse("what は、「 | 」と改行を含まない 1 行にする".to_owned());
-    }
+    check_names(&ask.key, &ask.what)?;
     if ask.minutes < 1 || ask.minutes > i64::from(lines.max_minutes) {
         return refuse(format!("minutes は 1 から {} まで", lines.max_minutes));
     }

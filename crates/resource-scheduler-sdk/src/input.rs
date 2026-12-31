@@ -833,6 +833,62 @@ impl SetManualInput {
         crate::input::set_manual_input::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ExportRecordsInput {}
+impl crate::constrained::Constrained for crate::input::ExportRecordsInput {
+    type Unconstrained = crate::input::export_records_input_internal::Builder;
+}
+impl ExportRecordsInput {
+    /// Creates a new builder-style object to manufacture [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+    pub fn builder() -> crate::input::export_records_input::Builder {
+        crate::input::export_records_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ImportRecordsInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub permits: ::std::option::Option<::std::vec::Vec<crate::model::PermitRecord>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub replace_permits: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub runs: ::std::option::Option<::std::vec::Vec<crate::model::RunRecord>>,
+    /// 入れる者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl ImportRecordsInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn permits(&self) -> ::std::option::Option<&[crate::model::PermitRecord]> {
+        self.permits.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn replace_permits(&self) -> ::std::option::Option<bool> {
+        self.replace_permits
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn runs(&self) -> ::std::option::Option<&[crate::model::RunRecord]> {
+        self.runs.as_deref()
+    }
+    /// 入れる者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::ImportRecordsInput {
+    type Unconstrained = crate::input::import_records_input_internal::Builder;
+}
+impl ImportRecordsInput {
+    /// Creates a new builder-style object to manufacture [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+    pub fn builder() -> crate::input::import_records_input::Builder {
+        crate::input::import_records_input::Builder::default()
+    }
+}
 /// See [`GetHealthInput`](crate::input::GetHealthInput).
 pub(crate) mod get_health_input_internal {
 
@@ -4763,6 +4819,307 @@ pub mod set_manual_input {
         ) -> Result<crate::input::SetManualInput, ConstraintViolation> {
             Ok(crate::input::SetManualInput {
                 on: self.on.ok_or(ConstraintViolation::MissingOn)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+pub(crate) mod export_records_input_internal {
+
+    impl ::std::convert::From<Builder> for crate::input::ExportRecordsInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+        pub fn build(self) -> crate::input::ExportRecordsInput {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(self) -> crate::input::ExportRecordsInput {
+            crate::input::ExportRecordsInput {}
+        }
+    }
+}
+/// See [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+pub mod export_records_input {
+
+    impl ::std::convert::From<Builder> for crate::input::ExportRecordsInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`ExportRecordsInput`](crate::input::ExportRecordsInput).
+        pub fn build(self) -> crate::input::ExportRecordsInput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::ExportRecordsInput {
+            crate::input::ExportRecordsInput {}
+        }
+    }
+}
+/// See [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+pub(crate) mod import_records_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// Constraint violation occurred building member `permits` when building `ImportRecordsInput`.
+        #[doc(hidden)]
+        Permits(crate::model::permit_records_internal::ConstraintViolation),
+        /// Constraint violation occurred building member `runs` when building `ImportRecordsInput`.
+        #[doc(hidden)]
+        Runs(crate::model::run_records_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `ImportRecordsInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::Permits(_) => write!(f, "constraint violation occurred building member `permits` when building `ImportRecordsInput`"),
+                ConstraintViolation::Runs(_) => write!(f, "constraint violation occurred building member `runs` when building `ImportRecordsInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `ImportRecordsInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::Permits(inner) => {
+                    inner.as_validation_exception_field(path + "/permits")
+                }
+                ConstraintViolation::Runs(inner) => {
+                    inner.as_validation_exception_field(path + "/runs")
+                }
+                ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/by' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/by",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::ImportRecordsInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::ImportRecordsInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) permits: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::permit_records_constrained::PermitRecordsConstrained,
+            >,
+        >,
+        pub(crate) replace_permits: ::std::option::Option<bool>,
+        pub(crate) runs: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::run_records_constrained::RunRecordsConstrained,
+            >,
+        >,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_permits(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::permit_records_constrained::PermitRecordsConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.permits = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_replace_permits(
+            mut self,
+            input: Option<impl ::std::convert::Into<bool>>,
+        ) -> Self {
+            self.replace_permits = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_runs(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::run_records_constrained::RunRecordsConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.runs = input.map(|v| v.into());
+            self
+        }
+        /// 入れる者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+        ///
+        /// The builder fails to construct a [`ImportRecordsInput`](crate::input::ImportRecordsInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::ImportRecordsInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::ImportRecordsInput, ConstraintViolation> {
+            Ok(crate::input::ImportRecordsInput {
+                permits: self
+                    .permits
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Permits))
+                    .transpose()?,
+                replace_permits: self.replace_permits,
+                runs: self
+                    .runs
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Runs))
+                    .transpose()?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+pub mod import_records_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `by` was not provided but it is required when building `ImportRecordsInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `ImportRecordsInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::ImportRecordsInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) permits: ::std::option::Option<::std::vec::Vec<crate::model::PermitRecord>>,
+        pub(crate) replace_permits: ::std::option::Option<bool>,
+        pub(crate) runs: ::std::option::Option<::std::vec::Vec<crate::model::RunRecord>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn permits(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::PermitRecord>>,
+        ) -> Self {
+            self.permits = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn replace_permits(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.replace_permits = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn runs(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::RunRecord>>,
+        ) -> Self {
+            self.runs = input;
+            self
+        }
+        /// 入れる者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ImportRecordsInput`](crate::input::ImportRecordsInput).
+        ///
+        /// The builder fails to construct a [`ImportRecordsInput`](crate::input::ImportRecordsInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::ImportRecordsInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::ImportRecordsInput, ConstraintViolation> {
+            Ok(crate::input::ImportRecordsInput {
+                permits: self.permits,
+                replace_permits: self.replace_permits,
+                runs: self.runs,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
             })
         }

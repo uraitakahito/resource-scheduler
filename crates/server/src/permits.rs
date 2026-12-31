@@ -25,7 +25,7 @@ use crate::runs;
 /// 名（`by`・`project`）の長さの上限。
 const NAME_MAX: usize = 200;
 /// 「何を」の長さの上限。
-const WHAT_MAX: usize = 1000;
+pub(crate) const WHAT_MAX: usize = 1000;
 
 /// DB の割り当ての 1 行。
 #[derive(Clone, Debug)]
@@ -71,6 +71,11 @@ impl Stored {
             per30: row.try_get("per30")?,
             held_until: None,
         })
+    }
+
+    /// 始まり（秒）。
+    pub(crate) fn starts(&self) -> i64 {
+        self.from
     }
 
     pub(crate) fn slot(&self) -> Slot {

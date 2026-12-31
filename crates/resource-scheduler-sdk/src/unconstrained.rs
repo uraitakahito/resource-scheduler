@@ -121,3 +121,89 @@ pub(crate) mod gone_runs_unconstrained {
         }
     }
 }
+pub(crate) mod permit_records_unconstrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct PermitRecordsUnconstrained(
+        pub(crate) std::vec::Vec<crate::model::permit_record_internal::Builder>,
+    );
+
+    impl From<PermitRecordsUnconstrained>
+        for crate::constrained::MaybeConstrained<
+            crate::constrained::permit_records_constrained::PermitRecordsConstrained,
+        >
+    {
+        fn from(value: PermitRecordsUnconstrained) -> Self {
+            Self::Unconstrained(value)
+        }
+    }
+    impl std::convert::TryFrom<PermitRecordsUnconstrained>
+        for crate::constrained::permit_records_constrained::PermitRecordsConstrained
+    {
+        type Error = crate::model::permit_records_internal::ConstraintViolation;
+        fn try_from(value: PermitRecordsUnconstrained) -> std::result::Result<Self, Self::Error> {
+            let res: ::std::result::Result<
+                ::std::vec::Vec<crate::model::PermitRecord>,
+                (
+                    usize,
+                    crate::model::permit_record_internal::ConstraintViolation,
+                ),
+            > = value
+                .0
+                .into_iter()
+                .enumerate()
+                .map(|(idx, inner)| {
+                    inner
+                        .try_into()
+                        .map_err(|inner_violation| (idx, inner_violation))
+                })
+                .collect();
+            let inner =
+                res.map_err(|(idx, inner_violation)| Self::Error::Member(idx, inner_violation))?;
+            Ok(Self(inner))
+        }
+    }
+}
+pub(crate) mod run_records_unconstrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct RunRecordsUnconstrained(
+        pub(crate) std::vec::Vec<crate::model::run_record_internal::Builder>,
+    );
+
+    impl From<RunRecordsUnconstrained>
+        for crate::constrained::MaybeConstrained<
+            crate::constrained::run_records_constrained::RunRecordsConstrained,
+        >
+    {
+        fn from(value: RunRecordsUnconstrained) -> Self {
+            Self::Unconstrained(value)
+        }
+    }
+    impl std::convert::TryFrom<RunRecordsUnconstrained>
+        for crate::constrained::run_records_constrained::RunRecordsConstrained
+    {
+        type Error = crate::model::run_records_internal::ConstraintViolation;
+        fn try_from(value: RunRecordsUnconstrained) -> std::result::Result<Self, Self::Error> {
+            let res: ::std::result::Result<
+                ::std::vec::Vec<crate::model::RunRecord>,
+                (
+                    usize,
+                    crate::model::run_record_internal::ConstraintViolation,
+                ),
+            > = value
+                .0
+                .into_iter()
+                .enumerate()
+                .map(|(idx, inner)| {
+                    inner
+                        .try_into()
+                        .map_err(|inner_violation| (idx, inner_violation))
+                })
+                .collect();
+            let inner =
+                res.map_err(|(idx, inner_violation)| Self::Error::Member(idx, inner_violation))?;
+            Ok(Self(inner))
+        }
+    }
+}

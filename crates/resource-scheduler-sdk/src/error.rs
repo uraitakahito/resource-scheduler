@@ -2064,6 +2064,196 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::SetManual
     }
 }
 
+/// Error type for the `ExportRecords` operation.
+/// Each variant represents an error that can occur for the `ExportRecords` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ExportRecordsError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ExportRecordsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ExportRecordsError::Forbidden(_inner) => _inner.fmt(f),
+            ExportRecordsError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ExportRecordsError::InternalError(_inner) => _inner.fmt(f),
+            ExportRecordsError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ExportRecordsError {
+    /// Returns `true` if the error kind is `ExportRecordsError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ExportRecordsError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ExportRecordsError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ExportRecordsError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ExportRecordsError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ExportRecordsError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ExportRecordsError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ExportRecordsError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ExportRecordsError::Forbidden(_inner) => _inner.name(),
+            ExportRecordsError::PayloadTooLarge(_inner) => _inner.name(),
+            ExportRecordsError::InternalError(_inner) => _inner.name(),
+            ExportRecordsError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ExportRecordsError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ExportRecordsError::Forbidden(_inner) => Some(_inner),
+            ExportRecordsError::PayloadTooLarge(_inner) => Some(_inner),
+            ExportRecordsError::InternalError(_inner) => Some(_inner),
+            ExportRecordsError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ExportRecordsError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ExportRecordsError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ExportRecordsError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ExportRecordsError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ExportRecordsError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ExportRecordsError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ExportRecordsError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ExportRecordsError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `ImportRecords` operation.
+/// Each variant represents an error that can occur for the `ImportRecords` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ImportRecordsError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」でないので、判じないで入れる記録は受けない（割り当てと回は、判じる操作で書く）。
+    NotManualMode(crate::error::NotManualMode),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ImportRecordsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ImportRecordsError::ValidationException(_inner) => _inner.fmt(f),
+            ImportRecordsError::NotManualMode(_inner) => _inner.fmt(f),
+            ImportRecordsError::Forbidden(_inner) => _inner.fmt(f),
+            ImportRecordsError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ImportRecordsError::InternalError(_inner) => _inner.fmt(f),
+            ImportRecordsError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ImportRecordsError {
+    /// Returns `true` if the error kind is `ImportRecordsError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, ImportRecordsError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `ImportRecordsError::NotManualMode`.
+    pub fn is_not_manual_mode(&self) -> bool {
+        matches!(&self, ImportRecordsError::NotManualMode(_))
+    }
+    /// Returns `true` if the error kind is `ImportRecordsError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ImportRecordsError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ImportRecordsError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ImportRecordsError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ImportRecordsError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ImportRecordsError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ImportRecordsError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ImportRecordsError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ImportRecordsError::ValidationException(_inner) => _inner.name(),
+            ImportRecordsError::NotManualMode(_inner) => _inner.name(),
+            ImportRecordsError::Forbidden(_inner) => _inner.name(),
+            ImportRecordsError::PayloadTooLarge(_inner) => _inner.name(),
+            ImportRecordsError::InternalError(_inner) => _inner.name(),
+            ImportRecordsError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ImportRecordsError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ImportRecordsError::ValidationException(_inner) => Some(_inner),
+            ImportRecordsError::NotManualMode(_inner) => Some(_inner),
+            ImportRecordsError::Forbidden(_inner) => Some(_inner),
+            ImportRecordsError::PayloadTooLarge(_inner) => Some(_inner),
+            ImportRecordsError::InternalError(_inner) => Some(_inner),
+            ImportRecordsError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::ImportRecordsError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::ImportRecordsError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::NotManualMode> for crate::error::ImportRecordsError {
+    fn from(variant: crate::error::NotManualMode) -> crate::error::ImportRecordsError {
+        Self::NotManualMode(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ImportRecordsError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ImportRecordsError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ImportRecordsError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ImportRecordsError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ImportRecordsError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ImportRecordsError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ImportRecordsError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ImportRecordsError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
@@ -2325,6 +2515,42 @@ impl LinesMismatch {
     /// Creates a new builder-style object to manufacture [`LinesMismatch`](crate::error::LinesMismatch).
     pub fn builder() -> crate::error::lines_mismatch::Builder {
         crate::error::lines_mismatch::Builder::default()
+    }
+}
+
+/// 「手の道の間」でないので、判じないで入れる記録は受けない（割り当てと回は、判じる操作で書く）。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct NotManualMode {
+    #[allow(missing_docs)] // documentation missing in model
+    pub message: ::std::string::String,
+}
+impl NotManualMode {
+    /// Returns the error message.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+    #[doc(hidden)]
+    /// Returns the error name.
+    pub fn name(&self) -> &'static str {
+        "NotManualMode"
+    }
+}
+impl ::std::fmt::Display for NotManualMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        ::std::write!(f, "NotManualMode")?;
+        {
+            ::std::write!(f, ": {}", &self.message)?;
+        }
+        Ok(())
+    }
+}
+impl ::std::error::Error for NotManualMode {}
+impl NotManualMode {
+    /// Creates a new builder-style object to manufacture [`NotManualMode`](crate::error::NotManualMode).
+    pub fn builder() -> crate::error::not_manual_mode::Builder {
+        crate::error::not_manual_mode::Builder::default()
     }
 }
 /// See [`Forbidden`](crate::error::Forbidden).
@@ -2715,6 +2941,61 @@ pub mod lines_mismatch {
             self,
         ) -> Result<crate::error::LinesMismatch, ConstraintViolation> {
             Ok(crate::error::LinesMismatch {
+                message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
+            })
+        }
+    }
+}
+/// See [`NotManualMode`](crate::error::NotManualMode).
+pub mod not_manual_mode {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `message` was not provided but it is required when building `NotManualMode`.
+        MissingMessage,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingMessage => write!(
+                    f,
+                    "`message` was not provided but it is required when building `NotManualMode`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::error::NotManualMode {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`NotManualMode`](crate::error::NotManualMode).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) message: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn message(mut self, input: ::std::string::String) -> Self {
+            self.message = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`NotManualMode`](crate::error::NotManualMode).
+        ///
+        /// The builder fails to construct a [`NotManualMode`](crate::error::NotManualMode) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::error::NotManualMode, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::error::NotManualMode, ConstraintViolation> {
+            Ok(crate::error::NotManualMode {
                 message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
             })
         }

@@ -620,7 +620,7 @@
         ]
       },
       "put": {
-        "description": "「手の道の間」にする・外す（環境の受け持ちの操作）。\n\n- 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は\n  割り当ても回も頼みも書かない: 書く操作は、この操作のほか全て 409 `ManualMode` で断る。読む操作は応える。\n- 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。\n- 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。",
+        "description": "「手の道の間」にする・外す（環境の受け持ちの操作）。\n\n- 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は\n  割り当ても回も頼みも書かない: 書く操作は、この操作と、判じないで入れる `ImportRecords` のほか全て 409 `ManualMode` で\n  断る。読む操作は応える。\n- 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。\n- 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。",
         "operationId": "SetManual",
         "requestBody": {
           "content": {
@@ -1099,6 +1099,156 @@
         },
         "tags": [
           "割り当て"
+        ]
+      }
+    },
+    "/records": {
+      "get": {
+        "description": "今効いている・先の割り当てと、流れている回を、同じ時点で読む。\n\n手の道へ切り替える時に、host の file に置く元（`SetManual` で「手の道の間」にした後に読む）。\n中身は `ListPermits`・`ListRuns` と同じ。",
+        "operationId": "ExportRecords",
+        "responses": {
+          "200": {
+            "description": "ExportRecords 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportRecordsResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "記録"
+        ]
+      },
+      "post": {
+        "description": "割り当てと回の記録を、判じないで入れる（host の file の仕組みが書いた物）。\n\n- 受けるのは「手の道の間」だけ（写しの送りと、手の道から戻す時）。「手の道の間」でなければ 409 `NotManualMode`。\n  ただし、割り当てを取らない push の確かめの回（`mode` が `push`）だけの呼びは、いつでも受ける\n  （server が応えない間に流した確かめの回を、後から入れるため）。\n- 重なり・回数・load は見ない。線の値の組も照らさない。\n- 同じ記録を 2 度入れても、行は増えない。割り当ては、Key と始まりの合う、まだ消していない行を記録の中身に\n  替える（消した時刻が在れば、消した事にする）。消した後に同じ Key・同じ始まりで置き直した割り当ては、新しい行。\n  回は、同じ `id` の行に、心拍と終わりを足す。終わった回は替えない。\n- `replacePermits` が真なら、`permits` を「今効いている・先の割り当ての全て」として扱い、並べなかった割り当てを\n  消した事にする（始まっていれば `end`、まだなら `cancel`）。手の道から戻す時に使う。\n- `permits` を先に、`runs` を後に入れる。どれか 1 つでも入れられなければ、何も入れない（400）。",
+        "operationId": "ImportRecords",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportRecordsRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ImportRecords 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRecordsResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NotManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotManualModeResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "記録"
         ]
       }
     },
@@ -2135,6 +2285,38 @@
           "now"
         ]
       },
+      "ExportRecordsResponseContent": {
+        "type": "object",
+        "properties": {
+          "manual": {
+            "type": "boolean",
+            "description": "「手の道の間」か。"
+          },
+          "permits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permit"
+            }
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "manual",
+          "now",
+          "permits",
+          "runs"
+        ]
+      },
       "ForbiddenResponseContent": {
         "type": "object",
         "description": "受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。",
@@ -2316,6 +2498,76 @@
         },
         "required": [
           "pid"
+        ]
+      },
+      "ImportRecordsRequestContent": {
+        "type": "object",
+        "properties": {
+          "permits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitRecord"
+            }
+          },
+          "replacePermits": {
+            "type": "boolean"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunRecord"
+            }
+          },
+          "by": {
+            "type": "string",
+            "description": "入れる者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by"
+        ]
+      },
+      "ImportRecordsResponseContent": {
+        "type": "object",
+        "properties": {
+          "manual": {
+            "type": "boolean",
+            "description": "入れた時に「手の道の間」だったか。"
+          },
+          "permitsAdded": {
+            "type": "number",
+            "description": "新しく足した割り当ての数。"
+          },
+          "permitsKnown": {
+            "type": "number",
+            "description": "前から在った割り当ての数（中身は記録に合わせた）。"
+          },
+          "permitsRemoved": {
+            "type": "number",
+            "description": "`replacePermits` で消した事にした割り当ての数。"
+          },
+          "runsAdded": {
+            "type": "number",
+            "description": "新しく足した回の数。"
+          },
+          "runsKnown": {
+            "type": "number",
+            "description": "前から在った回の数。"
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "manual",
+          "now",
+          "permitsAdded",
+          "permitsKnown",
+          "permitsRemoved",
+          "runsAdded",
+          "runsKnown"
         ]
       },
       "InternalErrorResponseContent": {
@@ -2539,6 +2791,18 @@
           "name"
         ]
       },
+      "NotManualModeResponseContent": {
+        "type": "object",
+        "description": "「手の道の間」でないので、判じないで入れる記録は受けない（割り当てと回は、判じる操作で書く）。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
       "Notice": {
         "type": "object",
         "description": "知らせ（環境の受け持ちに見てほしい出来事）。",
@@ -2676,6 +2940,67 @@
           "light",
           "project",
           "raw",
+          "until",
+          "what"
+        ]
+      },
+      "PermitRecord": {
+        "type": "object",
+        "description": "判じないで入れる割り当ての記録（host の file の仕組みが書いた割り当て）。\n同じ Key・同じ始まり（秒まで）の割り当てを、同じ割り当てと見る。",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          },
+          "light": {
+            "type": "boolean"
+          },
+          "raw": {
+            "type": "boolean"
+          },
+          "holdsPushes": {
+            "type": "boolean"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            }
+          },
+          "runs": {
+            "type": "number"
+          },
+          "per30": {
+            "type": "number"
+          },
+          "removed": {
+            "type": "string",
+            "description": "消した時刻（消した割り当ての記録）。`removedHow` と一緒に書く。",
+            "format": "date-time"
+          },
+          "removedHow": {
+            "$ref": "#/components/schemas/RemoveHow"
+          }
+        },
+        "required": [
+          "from",
+          "key",
+          "project",
           "until",
           "what"
         ]
@@ -3045,6 +3370,11 @@
             "type": "number",
             "description": "割り当ての内の回なら、その割り当ての番号。"
           },
+          "permitFrom": {
+            "type": "string",
+            "description": "割り当ての内の回なら、その割り当ての始まり（Key と始まりで、割り当てを名指せる）。",
+            "format": "date-time"
+          },
           "light": {
             "type": "boolean",
             "description": "軽い割り当ての内の回。"
@@ -3165,6 +3495,130 @@
           "short",
           "raw",
           "push"
+        ]
+      },
+      "RunRecord": {
+        "type": "object",
+        "description": "判じないで入れる回の記録（host の file の仕組みが書いた回）。同じ `id` の回を、同じ回と見る。",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "回の id（英数字と `-` の 8 字から 64 字）。"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "種（cargo・vitest などのほか、撮りの `shot` も書ける）。"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/RunMode"
+          },
+          "at": {
+            "type": "string",
+            "description": "始まり。",
+            "format": "date-time"
+          },
+          "permitFrom": {
+            "type": "string",
+            "description": "割り当ての始まり。`mode` が `permit`・`raw` の回に要る（Key と始まりの合う割り当てに結ぶ）。",
+            "format": "date-time"
+          },
+          "light": {
+            "type": "boolean"
+          },
+          "worktree": {
+            "type": "string"
+          },
+          "realWorktree": {
+            "type": "string",
+            "description": "無ければ `worktree` と同じ。"
+          },
+          "repo": {
+            "type": "string"
+          },
+          "dir": {
+            "type": "string"
+          },
+          "shape": {
+            "type": "string"
+          },
+          "print": {
+            "type": "string",
+            "description": "無ければ空。"
+          },
+          "target": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "load1": {
+            "type": "number",
+            "description": "無ければ 0。",
+            "format": "double"
+          },
+          "pid": {
+            "type": "number"
+          },
+          "pidStarted": {
+            "type": "string"
+          },
+          "idle": {
+            "type": "boolean"
+          },
+          "beat": {
+            "type": "string",
+            "description": "最後の心拍。",
+            "format": "date-time"
+          },
+          "ended": {
+            "type": "string",
+            "description": "終わり（終わった回の記録）。",
+            "format": "date-time"
+          },
+          "endedHow": {
+            "$ref": "#/components/schemas/RunEndedHow"
+          },
+          "seconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "type": "number"
+          },
+          "signal": {
+            "type": "string"
+          },
+          "stopped": {
+            "type": "string"
+          },
+          "stuck": {
+            "type": "boolean"
+          },
+          "built": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "at",
+          "command",
+          "dir",
+          "id",
+          "key",
+          "kind",
+          "mode",
+          "project",
+          "shape",
+          "worktree"
         ]
       },
       "Scope": {
@@ -3451,6 +3905,10 @@
     {
       "name": "手の道の間",
       "description": "判じを host の file の仕組みへ切り替えている間は、書かない。"
+    },
+    {
+      "name": "記録",
+      "description": "記録をまとめて出す・判じないで入れる。"
     }
   ]
 }
