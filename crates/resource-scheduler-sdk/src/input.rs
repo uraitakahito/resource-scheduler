@@ -572,10 +572,10 @@ pub struct EndRunInput {
     pub stuck: ::std::option::Option<bool>,
     /// cargo run の、組んだ binary が起きるまでの秒。
     pub built: ::std::option::Option<f64>,
-    /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今にする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
-    pub ended: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// 呼ぶ者の名（記録に残す）。
     pub by: ::std::string::String,
+    /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今に、回の始まりより前なら始まりにする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
+    pub ended: ::std::option::Option<::aws_smithy_types::DateTime>,
 }
 impl EndRunInput {
     #[allow(missing_docs)] // documentation missing in model
@@ -607,14 +607,14 @@ impl EndRunInput {
     pub fn built(&self) -> ::std::option::Option<f64> {
         self.built
     }
-    /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今にする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
-    pub fn ended(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
-        self.ended.as_ref()
-    }
     /// 呼ぶ者の名（記録に残す）。
     pub fn by(&self) -> &str {
         use std::ops::Deref;
         self.by.deref()
+    }
+    /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今に、回の始まりより前なら始まりにする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
+    pub fn ended(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.ended.as_ref()
     }
 }
 impl crate::constrained::Constrained for crate::input::EndRunInput {
@@ -3753,8 +3753,8 @@ pub(crate) mod end_run_input_internal {
         pub(crate) stopped: ::std::option::Option<::std::string::String>,
         pub(crate) stuck: ::std::option::Option<bool>,
         pub(crate) built: ::std::option::Option<f64>,
-        pub(crate) ended: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) by: ::std::option::Option<::std::string::String>,
+        pub(crate) ended: ::std::option::Option<::aws_smithy_types::DateTime>,
     }
     impl Builder {
         #[allow(missing_docs)] // documentation missing in model
@@ -3801,20 +3801,20 @@ pub(crate) mod end_run_input_internal {
             self.built = input.map(|v| v.into());
             self
         }
-        /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今にする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
-        pub(crate) fn set_ended(
-            mut self,
-            input: Option<impl ::std::convert::Into<::aws_smithy_types::DateTime>>,
-        ) -> Self {
-            self.ended = input.map(|v| v.into());
-            self
-        }
         /// 呼ぶ者の名（記録に残す）。
         pub(crate) fn set_by(
             mut self,
             input: impl ::std::convert::Into<::std::string::String>,
         ) -> Self {
             self.by = Some(input.into());
+            self
+        }
+        /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今に、回の始まりより前なら始まりにする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
+        pub(crate) fn set_ended(
+            mut self,
+            input: Option<impl ::std::convert::Into<::aws_smithy_types::DateTime>>,
+        ) -> Self {
+            self.ended = input.map(|v| v.into());
             self
         }
         /// Consumes the builder and constructs a [`EndRunInput`](crate::input::EndRunInput).
@@ -3836,8 +3836,8 @@ pub(crate) mod end_run_input_internal {
                 stopped: self.stopped,
                 stuck: self.stuck,
                 built: self.built,
-                ended: self.ended,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+                ended: self.ended,
             })
         }
     }
@@ -3892,8 +3892,8 @@ pub mod end_run_input {
         pub(crate) stopped: ::std::option::Option<::std::string::String>,
         pub(crate) stuck: ::std::option::Option<bool>,
         pub(crate) built: ::std::option::Option<f64>,
-        pub(crate) ended: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) by: ::std::option::Option<::std::string::String>,
+        pub(crate) ended: ::std::option::Option<::aws_smithy_types::DateTime>,
     }
     impl Builder {
         #[allow(missing_docs)] // documentation missing in model
@@ -3931,14 +3931,14 @@ pub mod end_run_input {
             self.built = input;
             self
         }
-        /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今にする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
-        pub fn ended(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
-            self.ended = input;
-            self
-        }
         /// 呼ぶ者の名（記録に残す）。
         pub fn by(mut self, input: ::std::string::String) -> Self {
             self.by = Some(input);
+            self
+        }
+        /// 回が終わった時刻（呼ぶ側が、終わりを遅れて送る時に添える。今より後なら今に、回の始まりより前なら始まりにする）。無ければ、呼びを受けた今。 流れている回の読みと、割り当てを空けない時刻は、この時刻で決まる。
+        pub fn ended(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.ended = input;
             self
         }
         /// Consumes the builder and constructs a [`EndRunInput`](crate::input::EndRunInput).
@@ -3959,8 +3959,8 @@ pub mod end_run_input {
                 stopped: self.stopped,
                 stuck: self.stuck,
                 built: self.built,
-                ended: self.ended,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+                ended: self.ended,
             })
         }
     }
