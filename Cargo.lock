@@ -1706,7 +1706,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "resource-scheduler"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "aws-smithy-types",
  "axum",
@@ -1727,7 +1727,7 @@ dependencies = [
 
 [[package]]
 name = "resource_scheduler_core"
-version = "0.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "resource_scheduler_sdk"

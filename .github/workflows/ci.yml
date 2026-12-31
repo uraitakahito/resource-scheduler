@@ -8,6 +8,10 @@ on:
     - cron: "0 0 * * 1"
 permissions:
   contents: read
+env:
+  # 秘密の走査の道具。版と、release の checksums.txt の値（linux_arm64）を一緒に上げる。release.yml と同じ値にする。
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 # action は commit の SHA で固定する（tag は後から中身が替わりうる）。
 jobs:
   test:
@@ -18,11 +22,35 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 出した移行を release の tag と比べる（ci/check-migrations.sh）ため、tag も取る。
+          fetch-depth: 0
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
       - run: cargo fmt --all --check
       # 塞ぐ呼び出し（clippy.toml の disallowed-methods）と、鍵を握ったままの await も、ここで落ちる。
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+      # 出した移行の SQL（最新の release の tag の crates/server/migrations/）を替えていないか（足すのはよい）。
+      - run: ci/check-migrations.sh
+      # その確かめが、替えた・消した移行を本当に当てるか。
+      - run: ci/test-check-migrations.sh
+      # 基の image の取り直しと予備への替え（ci/pull-base-image.sh）の試験。偽の docker で、落ちる・止まる・上限で断られる、を見る。
+      - run: ci/test-pull-base-image.sh
+      # release の workflow が使う、tag と版の突き合わせ（ci/check-release-version.sh）の試験。
+      - run: ci/test-check-release-version.sh
+      # 今の版の tag を打った時に、release の確かめ（CHANGELOG の節の行など）が通るか。0.0.0 の間は見ない。
+      - name: 今の版で release の確かめが通るか
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
+          if [ "$version" != 0.0.0 ]; then ci/check-release-version.sh "v$version"; fi
+      # release の workflow が image を置く前に使う、同じ tag が無いかの確かめ（ci/check-image-absent.sh）の試験。
+      - run: ci/test-check-image-absent.sh
+      # 出した版を書き写した所（run.md）が、Cargo.toml の版と同じか。と、その確かめの試験。
+      - run: ci/check-docs-version.sh
+      - run: ci/test-check-docs-version.sh
+      # 本の API のページの確かめのうち、Chrome の要らない所（Redoc の固めた版・描いた DOM を読む所の試験）。
+      - run: ci/docs-redoc.sh --check
+      - run: ci/test-docs-api-check.sh
       # 定義の例（@httpRequestTests・@httpResponseTests）から作った、生成した骨の中の試験（protocol の試験）。
       - run: cargo test --locked -p resource_scheduler_sdk
   model:
@@ -61,6 +89,32 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
       # 定義が、定義の入った最新の release から壊す形に変わっていないか（smithy diff。DANGER 以上で落ちる）。
       - run: ci/gen.sh --diff
+  image:
+    if: github.event_name != 'schedule'
+    # 動かす環境（Apple Container の動く Apple silicon）と同じ CPU の種類（arm64）で作る。
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # 基の image を先に取る。取り損ねたら取りだけをやり直し、ECR Public が送り元の IP の月の上限で断ったら、
+      # 同じ digest を予備の置き場から取り、FROM を差し替える旗を build に渡す（ci/pull-base-image.sh）。
+      - name: 基の image を取る
+        run: ci/pull-base-image.sh Containerfile "$RUNNER_TEMP/base-image.args"
+      # 出どころの記録（provenance・SBOM）は付けない。付ける時は、中身を見てから。
+      - name: image を作る
+        run: |
+          mapfile -t base < "$RUNNER_TEMP/base-image.args"
+          docker build "${base[@]}" --provenance=false --sbom=false -t resource-scheduler:ci -f Containerfile .
+      - name: gitleaks を入れる（版と checksum を固定）
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          sudo tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C /usr/local/bin gitleaks
+      - name: image に、入ってよい物だけが入っているか（中身の一覧・設定・秘密の走査）
+        run: ci/check-image.sh resource-scheduler:ci
+      - name: 空の image の中で起き、断るべき物を断り、止めて起こし直せるか
+        run: ci/smoke-image.sh resource-scheduler:ci
   advisories:
     runs-on: ubuntu-latest
     timeout-minutes: 10
