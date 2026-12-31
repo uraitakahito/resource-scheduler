@@ -17,6 +17,7 @@ use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::mode;
 use crate::permits::{self, one_line};
+use crate::queue;
 use crate::runs;
 
 /// 上限を越えた回を探して、知らせを控える（同じ回は 1 度だけ）。書く操作の transaction の中で呼ぶ。
@@ -56,6 +57,29 @@ pub(crate) async fn sweep(
     Ok(written)
 }
 
+/// 受け持ちの判じを待ったまま、長さで列から外した頼みの知らせを控える。
+pub(crate) async fn ask_expired(
+    conn: &mut SqliteConnection,
+    now_ms: i64,
+    key: &str,
+    ask: &str,
+    operation: &str,
+) -> Result<(), Failure> {
+    sqlx::query(
+        "insert into notices (kind, at_ms, key, ask_id, created_at)
+         values ('askExpired', ?, ?, ?, ?)",
+    )
+    .bind(now_ms)
+    .bind(key)
+    .bind(ask)
+    .bind(db::now())
+    .execute(conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    tracing::warn!(ask, key, "受け持ちの判じを待つ頼みを、長さで列から外した");
+    Ok(())
+}
+
 pub async fn list_notices(
     db: Arc<Db>,
     _input: ListNoticesInput,
@@ -63,7 +87,8 @@ pub async fn list_notices(
     const OP: &str = "ListNotices";
     let mut conn = db.read().acquire().await.map_err(|e| Failure::db(OP, e))?;
     let rows = sqlx::query(
-        "select id, at_ms, key, run_id, permit_id from notices where taken_at is null order by id",
+        "select id, kind, at_ms, key, run_id, permit_id, ask_id from notices
+         where taken_at is null order by id",
     )
     .fetch_all(&mut *conn)
     .await
@@ -95,13 +120,23 @@ async fn read(
         Some(id) => permits::model_of(&mut *conn, id, operation).await?,
         None => None,
     };
+    let ask_id: Option<String> = row.try_get("ask_id").map_err(get)?;
+    let ask = match &ask_id {
+        Some(id) => queue::model_of(&mut *conn, id, operation).await?,
+        None => None,
+    };
+    let kind: String = row.try_get("kind").map_err(get)?;
     Ok(model::Notice {
         id: row.try_get("id").map_err(get)?,
-        kind: NoticeKind::RunOverCap,
+        kind: match kind.as_str() {
+            "askExpired" => NoticeKind::AskExpired,
+            _ => NoticeKind::RunOverCap,
+        },
         at: DateTime::from_millis(row.try_get("at_ms").map_err(get)?),
         key: row.try_get("key").map_err(get)?,
         run,
         permit,
+        ask,
     })
 }
 

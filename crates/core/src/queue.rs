@@ -1,8 +1,8 @@
 //! 頼みの列: 頼み（割り当てがほしいという申し出）を、自動で割り当ててよいかの判じ。
 //!
 //! - 環境の受け持ちが承認した範囲（[`Scope`]）の内の頼みだけを、自動で割り当てる。範囲の外は、受け持ちの判じに回す。
-//! - 列は頼んだ順。自動で割り当てるのは列の頭だけで、頭が範囲の外の頼み（受け持ちの判じを待つ）の間は、
-//!   後ろの範囲の内の頼みも追い越さない。
+//! - 列は頼んだ順。自動で割り当てるのは列の頭だけ。受け持ちの判じを待つ頼み（範囲の外）は、列の頭の数えに
+//!   入れない（待っているのは CPU でなく判じ。受け持ちが先の割り当てを置けば、その時刻は後の頼みに渡らない）。
 //! - 自動を止めている間・計測の値が古い間・load が範囲の線以上の間は、自動では割り当てない。
 //! - 割り当てを置いてよいか（重なり）は、[`crate::permit::place`] が判じる。ここは、その前の門。
 //! - 聞きに来なくなった頼みは、列から外す（[`Scope::waits_until_ms`]）。
@@ -29,7 +29,7 @@ pub struct Scope {
 
 impl Scope {
     /// 初めの値（環境の受け持ちの答え）: 軽い割り当ての種・20 分・5 回・30 分に 5 回・load 20 未満。
-    /// 聞き直しは 30 秒、受け持ちの判じを待つ頼みは 60 分。
+    /// 聞き直しは 30 秒、受け持ちの判じを待つ頼みは 30 分。
     pub fn initial() -> Scope {
         Scope {
             kinds: vec![Kind::Cargo, Kind::Vitest, Kind::Playwright],
@@ -38,7 +38,7 @@ impl Scope {
             max_per30: 5,
             load_below: 20,
             poll_seconds: 30,
-            keeper_wait_minutes: 60,
+            keeper_wait_minutes: 30,
         }
     }
 
@@ -168,7 +168,8 @@ impl Hold {
     }
 }
 
-/// 頼みを、今、自動で割り当てに進めてよいか。`ahead` は、列の前で待っている頼みの数。
+/// 頼みを、今、自動で割り当てに進めてよいか。`ahead` は、列の前で待っている頼みの数
+/// （環境の受け持ちの判じを待つ頼みは、数えない。待っているのは CPU でなく判じなので、列を止めない）。
 /// 通れば（`None`）、続けて [`crate::permit::place`] で重なりを判じる。
 pub fn gate(scope: &Scope, wanted: &Wanted, ahead: usize, env: &Env) -> Option<Hold> {
     let whys = outside(scope, wanted);
@@ -287,10 +288,10 @@ mod tests {
     }
 
     #[test]
-    fn 聞きに来ない頼みは_三十秒で外す_受け持ちの判じを待つ頼みは六十分() {
+    fn 聞きに来ない頼みは_三十秒で外す_受け持ちの判じを待つ頼みは三十分() {
         let scope = Scope::initial();
         assert_eq!(scope.waits_until_ms(false, 1_000), 31_000);
-        assert_eq!(scope.waits_until_ms(true, 1_000), 3_601_000);
+        assert_eq!(scope.waits_until_ms(true, 1_000), 1_801_000);
     }
 
     #[test]

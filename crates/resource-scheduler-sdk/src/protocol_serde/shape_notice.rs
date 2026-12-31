@@ -32,5 +32,11 @@ pub fn ser_notice(
         crate::protocol_serde::shape_permit::ser_permit(&mut object_5, var_4)?;
         object_5.finish();
     }
+    if let Some(var_6) = &input.ask {
+        #[allow(unused_mut)]
+        let mut object_7 = object.key("ask").start_object();
+        crate::protocol_serde::shape_ask::ser_ask(&mut object_7, var_6)?;
+        object_7.finish();
+    }
     Ok(())
 }

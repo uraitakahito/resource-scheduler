@@ -1203,7 +1203,7 @@ pub struct Scope {
     pub load_below: i32,
     /// 頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。
     pub poll_seconds: i32,
-    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。過ぎたら列から外し、知らせ（`askExpired`）を控える。
     pub keeper_wait_minutes: i32,
 }
 impl Scope {
@@ -1232,7 +1232,7 @@ impl Scope {
     pub fn poll_seconds(&self) -> i32 {
         self.poll_seconds
     }
-    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。過ぎたら列から外し、知らせ（`askExpired`）を控える。
     pub fn keeper_wait_minutes(&self) -> i32 {
         self.keeper_wait_minutes
     }
@@ -1838,6 +1838,8 @@ pub struct Notice {
     pub run: ::std::option::Option<crate::model::Run>,
     /// 関わる割り当て。
     pub permit: ::std::option::Option<crate::model::Permit>,
+    /// 関わる頼み。
+    pub ask: ::std::option::Option<crate::model::Ask>,
 }
 impl Notice {
     #[allow(missing_docs)] // documentation missing in model
@@ -1863,6 +1865,10 @@ impl Notice {
     /// 関わる割り当て。
     pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
         self.permit.as_ref()
+    }
+    /// 関わる頼み。
+    pub fn ask(&self) -> ::std::option::Option<&crate::model::Ask> {
+        self.ask.as_ref()
     }
 }
 impl Notice {
@@ -1991,7 +1997,7 @@ pub enum HoldReason {
     Load,
     /// 計測の値が古いか、欠けている。
     Metrics,
-    /// 列の前に、待っている頼みが在る。
+    /// 列の前に、待っている頼みが在る（環境の受け持ちの判じを待つ頼みは、数えない）。
     NotHead,
     /// 範囲の外。環境の受け持ちの判じが要る。
     Outside,
@@ -2298,6 +2304,8 @@ impl ::std::convert::From<::std::string::String>
     ::std::marker::Copy,
 )]
 pub enum NoticeKind {
+    /// 環境の受け持ちの判じを待つ頼みを、`keeperWaitMinutes` が過ぎたので列から外した（頼んだ側は、頼み直す）。
+    AskExpired,
     /// 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、割り当てを空けた。
     RunOverCap,
 }
@@ -2309,7 +2317,7 @@ pub(crate) mod notice_kind_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#NoticeKind' failed to satisfy constraint: Member must satisfy enum value set: [runOverCap]"#
+                r#"Value provided for 'dev.resourcescheduler#NoticeKind' failed to satisfy constraint: Member must satisfy enum value set: [runOverCap, askExpired]"#
             )
         }
     }
@@ -2322,6 +2330,7 @@ impl ::std::convert::TryFrom<&str> for NoticeKind {
         s: &str,
     ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
         match s {
+            "askExpired" => Ok(NoticeKind::AskExpired),
             "runOverCap" => Ok(NoticeKind::RunOverCap),
             _ => Err(crate::model::notice_kind_internal::ConstraintViolation(
                 s.to_owned(),
@@ -2348,12 +2357,13 @@ impl NoticeKind {
     /// Returns the `&str` value of the enum member.
     pub fn as_str(&self) -> &str {
         match self {
+            NoticeKind::AskExpired => "askExpired",
             NoticeKind::RunOverCap => "runOverCap",
         }
     }
     /// Returns all the `&str` representations of the enum members.
     pub const fn values() -> &'static [&'static str] {
-        &["runOverCap"]
+        &["askExpired", "runOverCap"]
     }
 }
 impl ::std::convert::AsRef<str> for NoticeKind {
@@ -4284,7 +4294,7 @@ pub(crate) mod scope_internal {
             self.poll_seconds = Some(input.into());
             self
         }
-        /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+        /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。過ぎたら列から外し、知らせ（`askExpired`）を控える。
         pub(crate) fn set_keeper_wait_minutes(
             mut self,
             input: impl ::std::convert::Into<i32>,
@@ -4416,7 +4426,7 @@ pub mod scope {
             self.poll_seconds = Some(input);
             self
         }
-        /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+        /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。過ぎたら列から外し、知らせ（`askExpired`）を控える。
         pub fn keeper_wait_minutes(mut self, input: i32) -> Self {
             self.keeper_wait_minutes = Some(input);
             self
@@ -5022,6 +5032,7 @@ pub mod notice {
         pub(crate) key: ::std::option::Option<::std::string::String>,
         pub(crate) run: ::std::option::Option<crate::model::Run>,
         pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+        pub(crate) ask: ::std::option::Option<crate::model::Ask>,
     }
     impl Builder {
         #[allow(missing_docs)] // documentation missing in model
@@ -5054,6 +5065,11 @@ pub mod notice {
             self.permit = input;
             self
         }
+        /// 関わる頼み。
+        pub fn ask(mut self, input: ::std::option::Option<crate::model::Ask>) -> Self {
+            self.ask = input;
+            self
+        }
         /// Consumes the builder and constructs a [`Notice`](crate::model::Notice).
         ///
         /// The builder fails to construct a [`Notice`](crate::model::Notice) if you do not provide a value for all non-`Option`al members.
@@ -5071,6 +5087,7 @@ pub mod notice {
                 key: self.key,
                 run: self.run,
                 permit: self.permit,
+                ask: self.ask,
             })
         }
     }

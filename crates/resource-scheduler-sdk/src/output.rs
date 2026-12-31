@@ -461,7 +461,7 @@ pub struct AskPermitOutput {
     pub ask: crate::model::Ask,
     /// 置いた割り当て（`placed` の時）。
     pub permit: ::std::option::Option<crate::model::Permit>,
-    /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+    /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。環境の受け持ちの判じを待つ頼みは、数えない。
     pub ahead: ::std::option::Option<i32>,
     /// 重なる割り当て（`hold` が `busy`・`pairLoad` の時）。
     pub holding: ::std::vec::Vec<crate::model::Permit>,
@@ -483,7 +483,7 @@ impl AskPermitOutput {
     pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
         self.permit.as_ref()
     }
-    /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+    /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。環境の受け持ちの判じを待つ頼みは、数えない。
     pub fn ahead(&self) -> ::std::option::Option<i32> {
         self.ahead
     }
@@ -1713,7 +1713,7 @@ pub mod ask_permit_output {
             self.permit = input;
             self
         }
-        /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+        /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。環境の受け持ちの判じを待つ頼みは、数えない。
         pub fn ahead(mut self, input: ::std::option::Option<i32>) -> Self {
             self.ahead = input;
             self
