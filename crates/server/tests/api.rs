@@ -450,3 +450,69 @@ async fn state_gives_up_when_metrics_are_slow() {
     assert_eq!(body["metricsError"], "timeout");
     assert!(body.get("load1").is_none());
 }
+
+#[tokio::test]
+async fn state_is_not_usable_when_one_ask_fails() {
+    let at = unix_now() - 10.0;
+    let fake = FakeMetrics::start(move |ask| {
+        if ask == asks::USED_CORES {
+            (StatusCode::INTERNAL_SERVER_ERROR, String::new())
+        } else {
+            full(ask, at, at)
+        }
+    })
+    .await;
+    let app = App::with_metrics(Metrics::new(&fake.api)).await;
+    let body = get_state(&app).await;
+    // 時刻は全て新しいが、問いが 1 つ落ちたので使えない。
+    assert_eq!(source(&body, "host")["status"], "fresh");
+    assert_eq!(body["usable"], false);
+    assert_eq!(body["metricsError"], "returned");
+    // 読めた値は出す。
+    assert_eq!(body["load1"], 3.5);
+    assert!(body.get("usedCores").is_none());
+}
+
+#[tokio::test]
+async fn state_is_not_usable_when_a_value_series_is_empty() {
+    let at = unix_now() - 10.0;
+    for empty in [asks::LOAD1, asks::MEMORY_PRESSURE] {
+        let fake = FakeMetrics::start(move |ask| {
+            if ask == empty {
+                vector(&[])
+            } else {
+                full(ask, at, at)
+            }
+        })
+        .await;
+        let app = App::with_metrics(Metrics::new(&fake.api)).await;
+        let body = get_state(&app).await;
+        for name in ["host", "container", "pressure", "process"] {
+            assert_eq!(source(&body, name)["status"], "fresh", "{empty}: {name}");
+        }
+        assert_eq!(body["usable"], false, "{empty}");
+        assert!(body.get("metricsError").is_none(), "{empty}");
+    }
+}
+
+#[tokio::test]
+async fn state_takes_the_oldest_time_when_a_part_has_two_series() {
+    let at = unix_now() - 10.0;
+    let fake = FakeMetrics::start(move |ask| {
+        if ask == asks::PART_SAMPLED_AT {
+            vector(&[
+                (&[("part", "container")], at),
+                (&[("part", "pressure"), ("instance", "a")], at),
+                (&[("part", "pressure"), ("instance", "b")], at - 300.0),
+                (&[("part", "process")], at),
+            ])
+        } else {
+            full(ask, at, at)
+        }
+    })
+    .await;
+    let app = App::with_metrics(Metrics::new(&fake.api)).await;
+    let body = get_state(&app).await;
+    assert_eq!(source(&body, "pressure")["status"], "stale");
+    assert_eq!(body["usable"], false);
+}

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use resource_scheduler_core::freshness::Freshness;
-use resource_scheduler_core::state::sources;
+use resource_scheduler_core::state::{Complete, sources, usable};
 use resource_scheduler_sdk::error::GetStateError;
 use resource_scheduler_sdk::input::GetStateInput;
 use resource_scheduler_sdk::model::{NamedCores, Source, SourceStatus};
@@ -25,18 +25,27 @@ pub fn output(now: SystemTime, reading: Reading) -> GetStateOutput {
         .duration_since(UNIX_EPOCH)
         .map_or(0.0, |d| d.as_secs_f64());
     let seen = sources(secs, reading.sampled_at);
+    let cores = reading.cores.and_then(whole);
+    let memory_pressure = reading.memory_pressure.and_then(whole);
+    let complete = Complete {
+        asked: reading.fail.is_none(),
+        values: reading.load1.is_some()
+            && cores.is_some()
+            && reading.used_cores.is_some()
+            && memory_pressure.is_some(),
+    };
     GetStateOutput {
         now: aws_smithy_types::DateTime::from(now),
-        usable: seen.usable(),
+        usable: usable(&seen, complete),
         sources: seen
             .all()
             .into_iter()
             .map(|(name, freshness)| source(name, freshness))
             .collect(),
         load1: reading.load1,
-        cores: reading.cores.and_then(whole),
+        cores,
         used_cores: reading.used_cores,
-        memory_pressure: reading.memory_pressure.and_then(whole),
+        memory_pressure,
         containers: named(reading.containers),
         processes: named(reading.processes),
         metrics_error: reading.fail.map(|why| why.key().to_owned()),

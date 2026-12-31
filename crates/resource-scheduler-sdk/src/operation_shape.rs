@@ -38,7 +38,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
     }
 }
 
-/// host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。 - 計測に聞けない時も 200 で返す。その時は `usable` が false で、`metricsError` に訳の鍵が入る。 - `usable` が false の間、resource-scheduler は割り当てを自動で出さない。
+/// host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。 - 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。 - `usable` が false の間、resource-scheduler は割り当てを自動で出さない。
 pub struct GetState;
 
 impl ::aws_smithy_http_server::operation::OperationShape for GetState {

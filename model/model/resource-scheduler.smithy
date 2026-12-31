@@ -169,7 +169,7 @@ list NamedCoresList {
 
 /// host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。
 ///
-/// - 計測に聞けない時も 200 で返す。その時は `usable` が false で、`metricsError` に訳の鍵が入る。
+/// - 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。
 /// - `usable` が false の間、resource-scheduler は割り当てを自動で出さない。
 @readonly
 @http(method: "GET", uri: "/state")
@@ -213,7 +213,8 @@ operation GetState {
         @required
         now: DateTime
 
-        /// 全ての出どころが、判じに使えるほど新しいか。
+        /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、
+        /// `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
         @required
         usable: Boolean
 

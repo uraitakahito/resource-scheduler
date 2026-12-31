@@ -125,11 +125,13 @@ impl Metrics {
             }
         };
         let parts = take(parts);
+        // 同じ部の系列が 2 つ以上在れば、いちばん古い時刻を取る（古い側に倒す）。
         let part = |name: &str| {
             parts
                 .iter()
-                .find(|(labels, _)| labels.get("part").map(String::as_str) == Some(name))
+                .filter(|(labels, _)| labels.get("part").map(String::as_str) == Some(name))
                 .map(|(_, at)| *at)
+                .reduce(f64::min)
         };
         let sampled_at = SampledAt {
             host: single(&take(host_at)),

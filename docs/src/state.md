@@ -26,13 +26,18 @@
 | `future` | 取れた時刻が今より 5 秒を越えて先（時計のずれ） |
 | `missing` | 取れていない |
 
-- `usable` は、4 つが全て `fresh` の時だけ true。false の間、resource-scheduler は割り当てを自動で出さない。
+- `usable` は、次の 3 つが揃った時だけ true。false の間、resource-scheduler は割り当てを自動で出さない。
+  - 4 つの出どころが全て `fresh`。
+  - 計測への問いが全て答えられた（`metricsError` が無い）。
+  - `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る（時刻は新しくても、値の系列が空なら使わない）。
+- `containers`・`processes` が空なのは、動いている物が無い時と区別できないので、`usable` には入れない。新しさは `sources` の `container`・`process` で見る。
+- 同じ部の最後に取れた時刻が 2 つ以上届いたら、いちばん古い物で見る。
 - 秒の小数は古い側に倒す（今は切り上げ、取れた時刻は切り捨てる）。
 - 古い出どころの値も答えには出す。使うかは `usable` と `sources` で決める。
 
 ## 計測に聞けない時
 
-計測に聞けない時も、`GET /state` は 200 で返す。`usable` は false で、`metricsError` に訳の鍵が入る。
+計測に聞けない時も、`GET /state` は 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に初めの訳の鍵が入る（読めた値は出す）。
 
 | `metricsError` | 訳 |
 |---|---|

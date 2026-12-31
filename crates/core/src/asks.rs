@@ -21,10 +21,12 @@ pub const MEMORY_PRESSURE: &str = "max_over_time(machine_metrics_memory_pressure
 pub const PART_SAMPLED_AT: &str = "machine_metrics_job_last_success_timestamp_seconds";
 
 /// container の名（label `id`）ごとの、使っているコアの数（多い順に 10）。
-pub const CONTAINERS: &str = "topk(10, rate(machine_metrics_container_cpu_seconds_total[1m]))";
+pub const CONTAINERS: &str =
+    "topk(10, sum by (id) (rate(machine_metrics_container_cpu_seconds_total[1m])))";
 
 /// process の名（label `name`）ごとの、使っているコアの数（多い順に 10）。
-pub const PROCESSES: &str = "topk(10, rate(machine_metrics_process_cpu_seconds_total[5m]))";
+pub const PROCESSES: &str =
+    "topk(10, sum by (name) (rate(machine_metrics_process_cpu_seconds_total[5m])))";
 
 /// 送ってよい問いの全て。
 pub const ALL: &[&str] = &[

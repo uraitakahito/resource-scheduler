@@ -39,7 +39,7 @@ impl GetHealthOutput {
 pub struct GetStateOutput {
     /// resource-scheduler の今の時刻（新しさを見た時刻）。
     pub now: ::aws_smithy_types::DateTime,
-    /// 全ての出どころが、判じに使えるほど新しいか。
+    /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、 `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
     pub usable: bool,
     /// 出どころごとの新しさ（`host`・`container`・`pressure`・`process` の順）。
     pub sources: ::std::vec::Vec<crate::model::Source>,
@@ -63,7 +63,7 @@ impl GetStateOutput {
     pub fn now(&self) -> &::aws_smithy_types::DateTime {
         &self.now
     }
-    /// 全ての出どころが、判じに使えるほど新しいか。
+    /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、 `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
     pub fn usable(&self) -> bool {
         self.usable
     }
@@ -247,7 +247,7 @@ pub mod get_state_output {
             self.now = Some(input);
             self
         }
-        /// 全ての出どころが、判じに使えるほど新しいか。
+        /// 今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、 `load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。
         pub fn usable(mut self, input: bool) -> Self {
             self.usable = Some(input);
             self

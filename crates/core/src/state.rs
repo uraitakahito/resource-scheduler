@@ -40,9 +40,25 @@ impl Sources {
     }
 
     /// 全ての出どころが、判じに使えるほど新しいか。
-    pub fn usable(&self) -> bool {
+    pub fn fresh(&self) -> bool {
         freshness::worst(&self.all().map(|(_, f)| f)).is_usable()
     }
+}
+
+/// 判じに使う値が揃っているか。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Complete {
+    /// 計測への問いが、全て答えられた。
+    pub asked: bool,
+    /// 判じに使う値（load・コアの数・使っているコアの数・memory pressure）が、全て在る。
+    pub values: bool,
+}
+
+/// 今の状態を判じに使ってよいか: 全ての出どころが新しく、全ての問いが答えられ、判じに使う値が全て在る時だけ。
+///
+/// 時刻だけが新しく値が欠けた状態（問いの一部が落ちた・値の系列が空）を「空いている」と読まないため。
+pub fn usable(sources: &Sources, complete: Complete) -> bool {
+    sources.fresh() && complete.asked && complete.values
 }
 
 /// 今の時刻 `now`（Unix の秒。小数あり）で、出どころごとの新しさを見る。
@@ -96,14 +112,14 @@ mod tests {
     #[test]
     fn 全てが新しければ使える() {
         let s = sources(1000.0, all_at(990.0));
-        assert!(s.usable());
+        assert!(s.fresh());
         assert_eq!(s.host, Freshness::Fresh { age_secs: 10 });
     }
 
     #[test]
     fn ちょうど九十秒は使え_九十一秒は使えない() {
-        assert!(sources(1090.0, all_at(1000.0)).usable());
-        assert!(!sources(1091.0, all_at(1000.0)).usable());
+        assert!(sources(1090.0, all_at(1000.0)).fresh());
+        assert!(!sources(1091.0, all_at(1000.0)).fresh());
     }
 
     #[test]
@@ -123,7 +139,7 @@ mod tests {
         let s = sources(1010.0, at);
         assert!(s.host.is_usable());
         assert_eq!(s.pressure, Freshness::Stale { age_secs: 210 });
-        assert!(!s.usable());
+        assert!(!s.fresh());
     }
 
     #[test]
@@ -132,7 +148,7 @@ mod tests {
         at.container = None;
         let s = sources(1010.0, at);
         assert_eq!(s.container, Freshness::Missing);
-        assert!(!s.usable());
+        assert!(!s.fresh());
     }
 
     #[test]
@@ -146,8 +162,27 @@ mod tests {
     }
 
     #[test]
+    fn 新しくても_問いが落ちたか値が欠ければ使えない() {
+        let s = sources(1000.0, all_at(990.0));
+        let ok = Complete {
+            asked: true,
+            values: true,
+        };
+        assert!(usable(&s, ok));
+        assert!(!usable(&s, Complete { asked: false, ..ok }));
+        assert!(!usable(
+            &s,
+            Complete {
+                values: false,
+                ..ok
+            }
+        ));
+        assert!(!usable(&sources(2000.0, all_at(990.0)), ok));
+    }
+
+    #[test]
     fn 時計のずれの内の先の時刻は使え_越えたら使えない() {
-        assert!(sources(1000.0, all_at(1005.0)).usable());
-        assert!(!sources(1000.0, all_at(1006.0)).usable());
+        assert!(sources(1000.0, all_at(1005.0)).fresh());
+        assert!(!sources(1000.0, all_at(1006.0)).fresh());
     }
 }

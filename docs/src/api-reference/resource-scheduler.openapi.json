@@ -69,7 +69,7 @@
     },
     "/state": {
       "get": {
-        "description": "host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。\n\n- 計測に聞けない時も 200 で返す。その時は `usable` が false で、`metricsError` に訳の鍵が入る。\n- `usable` が false の間、resource-scheduler は割り当てを自動で出さない。",
+        "description": "host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。\n\n- 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。\n- `usable` が false の間、resource-scheduler は割り当てを自動で出さない。",
         "operationId": "GetState",
         "responses": {
           "200": {
@@ -176,7 +176,7 @@
           },
           "usable": {
             "type": "boolean",
-            "description": "全ての出どころが、判じに使えるほど新しいか。"
+            "description": "今の状態を判じに使ってよいか。全ての出どころが新しく、計測への問いが全て答えられ、\n`load1`・`cores`・`usedCores`・`memoryPressure` が全て在る時だけ true。"
           },
           "sources": {
             "type": "array",
