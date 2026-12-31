@@ -155,13 +155,16 @@ operation GetHealth {
     input := {}
 
     output := {
-        /// いつも `ok`。
+        /// `ok`。見回りが固まっている間（最後に済んだ見回りが 60 秒より古い）は `patrolStale`。
         @required
         status: String
 
         /// resource-scheduler のバージョン。
         @required
         version: String
+
+        /// 最後に済んだ見回りの時刻（見回りの心拍）。起きてから 1 度も済んでいなければ無い。
+        patrolled: DateTime
 
         /// resource-scheduler の今の時刻。
         @required
@@ -746,6 +749,9 @@ structure Run {
     /// いちばん新しい心拍。
     beat: DateTime
 
+    /// 心拍が切れて、流れているか分からないと見回りが見た時刻（心拍が 180 秒届かない）。心拍が届けば消える。
+    unknown: DateTime
+
     ended: DateTime
 
     endedHow: RunEndedHow
@@ -1174,6 +1180,9 @@ enum NoticeKind {
 
     /// 環境の受け持ちの判じを待つ頼みを、`keeperWaitMinutes` が過ぎたので列から外した（頼んだ側は、頼み直す）。
     ASK_EXPIRED = "askExpired"
+
+    /// 回の心拍が切れて（180 秒届かない）、流れているか分からなくなった。host で、その回の process を確かめる。
+    RUN_UNKNOWN = "runUnknown"
 }
 
 /// 知らせ（環境の受け持ちに見てほしい出来事）。
@@ -1301,6 +1310,9 @@ enum HoldReason {
 
     /// 自動を止めている。環境の受け持ちの判じが要る。
     AUTO_OFF = "autoOff"
+
+    /// サービスの見回りが固まっている。環境の受け持ちの判じが要る。
+    PATROL_STALE = "patrolStale"
 
     /// 列の前に、待っている頼みが在る（環境の受け持ちの判じを待つ頼みは、数えない）。
     NOT_HEAD = "notHead"

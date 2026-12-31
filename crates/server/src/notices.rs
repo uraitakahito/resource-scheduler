@@ -1,7 +1,11 @@
 //! 知らせ（環境の受け持ちに見てほしい出来事）を控える・読む・受け取る。
 //!
-//! 今の種類は 1 つ（`runOverCap`）: 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、
-//! その割り当てを空けた。固まった回で、後の割り当てが止まり続けないための上限。
+//! 種類は 3 つ:
+//!
+//! - `runOverCap`: 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、その割り当てを空けた。
+//!   固まった回で、後の割り当てが止まり続けないための上限。
+//! - `askExpired`: 受け持ちの判じを待つ頼みを、長さで列から外した。
+//! - `runUnknown`: 回の心拍が切れて、流れているか分からなくなった（見回りが控える）。
 use std::sync::Arc;
 
 use aws_smithy_types::DateTime;
@@ -130,6 +134,7 @@ async fn read(
         id: row.try_get("id").map_err(get)?,
         kind: match kind.as_str() {
             "askExpired" => NoticeKind::AskExpired,
+            "runUnknown" => NoticeKind::RunUnknown,
             _ => NoticeKind::RunOverCap,
         },
         at: DateTime::from_millis(row.try_get("at_ms").map_err(get)?),

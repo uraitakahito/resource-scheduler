@@ -679,6 +679,8 @@ pub struct Run {
     pub idle: bool,
     /// いちばん新しい心拍。
     pub beat: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 心拍が切れて、流れているか分からないと見回りが見た時刻（心拍が 180 秒届かない）。心拍が届けば消える。
+    pub unknown: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// 時刻（RFC 3339）。
     pub ended: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// 回の終わり方。
@@ -798,6 +800,10 @@ impl Run {
     /// いちばん新しい心拍。
     pub fn beat(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
         self.beat.as_ref()
+    }
+    /// 心拍が切れて、流れているか分からないと見回りが見た時刻（心拍が 180 秒届かない）。心拍が届けば消える。
+    pub fn unknown(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.unknown.as_ref()
     }
     /// 時刻（RFC 3339）。
     pub fn ended(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
@@ -2037,6 +2043,8 @@ pub enum HoldReason {
     Outside,
     /// 軽い割り当ての 2 つ目で、load が線（`lightLoad`）以上。
     PairLoad,
+    /// サービスの見回りが固まっている。環境の受け持ちの判じが要る。
+    PatrolStale,
 }
 pub(crate) mod hold_reason_internal {
     #[derive(Debug, PartialEq)]
@@ -2046,7 +2054,7 @@ pub(crate) mod hold_reason_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#HoldReason' failed to satisfy constraint: Member must satisfy enum value set: [outside, autoOff, notHead, metrics, load, busy, pairLoad]"#
+                r#"Value provided for 'dev.resourcescheduler#HoldReason' failed to satisfy constraint: Member must satisfy enum value set: [outside, autoOff, patrolStale, notHead, metrics, load, busy, pairLoad]"#
             )
         }
     }
@@ -2066,6 +2074,7 @@ impl ::std::convert::TryFrom<&str> for HoldReason {
             "notHead" => Ok(HoldReason::NotHead),
             "outside" => Ok(HoldReason::Outside),
             "pairLoad" => Ok(HoldReason::PairLoad),
+            "patrolStale" => Ok(HoldReason::PatrolStale),
             _ => Err(crate::model::hold_reason_internal::ConstraintViolation(
                 s.to_owned(),
             )),
@@ -2098,12 +2107,20 @@ impl HoldReason {
             HoldReason::NotHead => "notHead",
             HoldReason::Outside => "outside",
             HoldReason::PairLoad => "pairLoad",
+            HoldReason::PatrolStale => "patrolStale",
         }
     }
     /// Returns all the `&str` representations of the enum members.
     pub const fn values() -> &'static [&'static str] {
         &[
-            "autoOff", "busy", "load", "metrics", "notHead", "outside", "pairLoad",
+            "autoOff",
+            "busy",
+            "load",
+            "metrics",
+            "notHead",
+            "outside",
+            "pairLoad",
+            "patrolStale",
         ]
     }
 }
@@ -2645,6 +2662,8 @@ pub enum NoticeKind {
     AskExpired,
     /// 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、割り当てを空けた。
     RunOverCap,
+    /// 回の心拍が切れて（180 秒届かない）、流れているか分からなくなった。host で、その回の process を確かめる。
+    RunUnknown,
 }
 pub(crate) mod notice_kind_internal {
     #[derive(Debug, PartialEq)]
@@ -2654,7 +2673,7 @@ pub(crate) mod notice_kind_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#NoticeKind' failed to satisfy constraint: Member must satisfy enum value set: [runOverCap, askExpired]"#
+                r#"Value provided for 'dev.resourcescheduler#NoticeKind' failed to satisfy constraint: Member must satisfy enum value set: [runOverCap, askExpired, runUnknown]"#
             )
         }
     }
@@ -2669,6 +2688,7 @@ impl ::std::convert::TryFrom<&str> for NoticeKind {
         match s {
             "askExpired" => Ok(NoticeKind::AskExpired),
             "runOverCap" => Ok(NoticeKind::RunOverCap),
+            "runUnknown" => Ok(NoticeKind::RunUnknown),
             _ => Err(crate::model::notice_kind_internal::ConstraintViolation(
                 s.to_owned(),
             )),
@@ -2696,11 +2716,12 @@ impl NoticeKind {
         match self {
             NoticeKind::AskExpired => "askExpired",
             NoticeKind::RunOverCap => "runOverCap",
+            NoticeKind::RunUnknown => "runUnknown",
         }
     }
     /// Returns all the `&str` representations of the enum members.
     pub const fn values() -> &'static [&'static str] {
-        &["askExpired", "runOverCap"]
+        &["askExpired", "runOverCap", "runUnknown"]
     }
 }
 impl ::std::convert::AsRef<str> for NoticeKind {
@@ -3830,6 +3851,7 @@ pub mod run {
         pub(crate) pid_started: ::std::option::Option<::std::string::String>,
         pub(crate) idle: ::std::option::Option<bool>,
         pub(crate) beat: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) unknown: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) ended: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) ended_how: ::std::option::Option<crate::model::RunEndedHow>,
         pub(crate) seconds: ::std::option::Option<f64>,
@@ -3958,6 +3980,14 @@ pub mod run {
             self.beat = input;
             self
         }
+        /// 心拍が切れて、流れているか分からないと見回りが見た時刻（心拍が 180 秒届かない）。心拍が届けば消える。
+        pub fn unknown(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.unknown = input;
+            self
+        }
         /// 時刻（RFC 3339）。
         pub fn ended(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
             self.ended = input;
@@ -4037,6 +4067,7 @@ pub mod run {
                 pid_started: self.pid_started,
                 idle: self.idle.ok_or(ConstraintViolation::MissingIdle)?,
                 beat: self.beat,
+                unknown: self.unknown,
                 ended: self.ended,
                 ended_how: self.ended_how,
                 seconds: self.seconds,

@@ -12,6 +12,7 @@ use tower::ServiceExt;
 
 use crate::db::Db;
 use crate::metrics::Metrics;
+use crate::patrol::Patrol;
 
 /// 1 つの操作を待つ長さ。止めた server の DB に打つので、守りの層のいつもの時間切れ（5 秒）では切らない
 /// （大きな記録を入れる途中で「入ったか分からない」にしない）。
@@ -25,7 +26,13 @@ pub async fn call(
     body: Option<String>,
 ) -> Result<(StatusCode, String), Box<dyn std::error::Error>> {
     // 計測は読まない操作だけを打つ。誰も待ち受けない口を指しておく。
-    let router = crate::app_with(db, Arc::new(Metrics::new("http://127.0.0.1:1")), TIMEOUT);
+    // 見回りは回さない（心拍は、今起きた物として渡す）。
+    let router = crate::app_with(
+        db,
+        Arc::new(Metrics::new("http://127.0.0.1:1")),
+        Arc::new(Patrol::starting()),
+        TIMEOUT,
+    );
     let mut request = Request::builder()
         .method(method)
         .uri(path)

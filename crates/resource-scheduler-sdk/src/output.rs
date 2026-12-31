@@ -4,15 +4,17 @@
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
 pub struct GetHealthOutput {
-    /// いつも `ok`。
+    /// `ok`。見回りが固まっている間（最後に済んだ見回りが 60 秒より古い）は `patrolStale`。
     pub status: ::std::string::String,
     /// resource-scheduler のバージョン。
     pub version: ::std::string::String,
+    /// 最後に済んだ見回りの時刻（見回りの心拍）。起きてから 1 度も済んでいなければ無い。
+    pub patrolled: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// resource-scheduler の今の時刻。
     pub now: ::aws_smithy_types::DateTime,
 }
 impl GetHealthOutput {
-    /// いつも `ok`。
+    /// `ok`。見回りが固まっている間（最後に済んだ見回りが 60 秒より古い）は `patrolStale`。
     pub fn status(&self) -> &str {
         use std::ops::Deref;
         self.status.deref()
@@ -21,6 +23,10 @@ impl GetHealthOutput {
     pub fn version(&self) -> &str {
         use std::ops::Deref;
         self.version.deref()
+    }
+    /// 最後に済んだ見回りの時刻（見回りの心拍）。起きてから 1 度も済んでいなければ無い。
+    pub fn patrolled(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.patrolled.as_ref()
     }
     /// resource-scheduler の今の時刻。
     pub fn now(&self) -> &::aws_smithy_types::DateTime {
@@ -816,10 +822,11 @@ pub mod get_health_output {
     pub struct Builder {
         pub(crate) status: ::std::option::Option<::std::string::String>,
         pub(crate) version: ::std::option::Option<::std::string::String>,
+        pub(crate) patrolled: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
     }
     impl Builder {
-        /// いつも `ok`。
+        /// `ok`。見回りが固まっている間（最後に済んだ見回りが 60 秒より古い）は `patrolStale`。
         pub fn status(mut self, input: ::std::string::String) -> Self {
             self.status = Some(input);
             self
@@ -827,6 +834,14 @@ pub mod get_health_output {
         /// resource-scheduler のバージョン。
         pub fn version(mut self, input: ::std::string::String) -> Self {
             self.version = Some(input);
+            self
+        }
+        /// 最後に済んだ見回りの時刻（見回りの心拍）。起きてから 1 度も済んでいなければ無い。
+        pub fn patrolled(
+            mut self,
+            input: ::std::option::Option<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.patrolled = input;
             self
         }
         /// resource-scheduler の今の時刻。
@@ -847,6 +862,7 @@ pub mod get_health_output {
             Ok(crate::output::GetHealthOutput {
                 status: self.status.ok_or(ConstraintViolation::MissingStatus)?,
                 version: self.version.ok_or(ConstraintViolation::MissingVersion)?,
+                patrolled: self.patrolled,
                 now: self.now.ok_or(ConstraintViolation::MissingNow)?,
             })
         }

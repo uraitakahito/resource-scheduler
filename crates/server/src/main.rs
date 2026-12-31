@@ -16,6 +16,7 @@ use std::sync::Arc;
 use axum::http::Method;
 use resource_scheduler::db::Db;
 use resource_scheduler::metrics::Metrics;
+use resource_scheduler::patrol::{self, Patrol};
 use resource_scheduler::{app, offline};
 use tokio::signal::unix::{SignalKind, signal};
 
@@ -126,7 +127,10 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
         metrics_api
     );
     let metrics = Arc::new(Metrics::new(&metrics_api));
-    axum::serve(listener, app(db.clone(), metrics))
+    // 見回りは、server と同じ process の中で回す。
+    let patrol = Arc::new(Patrol::starting());
+    let patrolling = tokio::spawn(patrol::run(db.clone(), patrol.clone()));
+    axum::serve(listener, app(db.clone(), metrics, patrol))
         .with_graceful_shutdown(async move {
             let name = tokio::select! {
                 _ = term.recv() => "SIGTERM",
@@ -135,6 +139,9 @@ async fn serve() -> Result<(), Box<dyn std::error::Error>> {
             tracing::info!("signal {name}");
         })
         .await?;
+    // 見回りを止めてから DB を閉じる（途中の見回りは、書かずに終わる）。
+    patrolling.abort();
+    let _ = patrolling.await;
     db.close().await;
     Ok(())
 }

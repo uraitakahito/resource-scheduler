@@ -26,6 +26,7 @@ use sqlx::{Row, Sqlite, SqliteConnection};
 use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::metrics::Metrics;
+use crate::patrol::Patrol;
 use crate::permits::{self, kind_core, kind_model, one_line};
 use crate::{lines, mode, notices, runs, state};
 
@@ -143,6 +144,7 @@ fn hold_key(hold: &Hold) -> &'static str {
     match hold {
         Hold::Outside(_) => "outside",
         Hold::AutoOff => "autoOff",
+        Hold::PatrolStale => "patrolStale",
         Hold::NotHead { .. } => "notHead",
         Hold::Metrics => "metrics",
         Hold::Load => "load",
@@ -153,6 +155,7 @@ fn hold_model(key: &str) -> Option<HoldReason> {
     Some(match key {
         "outside" => HoldReason::Outside,
         "autoOff" => HoldReason::AutoOff,
+        "patrolStale" => HoldReason::PatrolStale,
         "notHead" => HoldReason::NotHead,
         "metrics" => HoldReason::Metrics,
         "load" => HoldReason::Load,
@@ -474,6 +477,7 @@ pub(crate) fn ask_id(text: &str) -> Result<String, Failure> {
 pub async fn ask_permit(
     db: Arc<Db>,
     metrics: Arc<Metrics>,
+    patrol: Arc<Patrol>,
     input: AskPermitInput,
 ) -> Result<AskPermitOutput, AskPermitError> {
     const OP: &str = "AskPermit";
@@ -669,6 +673,7 @@ pub async fn ask_permit(
     let wanted = stored.wanted();
     let env = Env {
         auto: auto_stored(&mut *tx, OP).await?,
+        patrol: patrol.fresh(now_ms),
         usable,
         load1,
     };

@@ -21,6 +21,11 @@ pub fn ser_get_health_output_output(
             .key("now")
             .date_time(&input.now, ::aws_smithy_types::date_time::Format::DateTime)?;
     }
+    if let Some(var_1) = &input.patrolled {
+        object
+            .key("patrolled")
+            .date_time(var_1, ::aws_smithy_types::date_time::Format::DateTime)?;
+    }
     {
         object.key("status").string(input.status.as_str());
     }
