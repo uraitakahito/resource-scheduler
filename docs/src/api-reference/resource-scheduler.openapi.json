@@ -1,0 +1,152 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "resource-scheduler",
+    "version": "2026-12-31",
+    "description": "CPU 負荷の高い命令に資源の割り当てを出す、手元のサーバー。\n\n- URL は `http://127.0.0.1:8812/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。"
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "description": "動いているかと、resource-scheduler の今の時刻。",
+        "operationId": "GetHealth",
+        "responses": {
+          "200": {
+            "description": "GetHealth 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHealthResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "動いているか"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ForbiddenResponseContent": {
+        "type": "object",
+        "description": "受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "GetHealthResponseContent": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "いつも `ok`。"
+          },
+          "version": {
+            "type": "string",
+            "description": "resource-scheduler のバージョン。"
+          },
+          "now": {
+            "type": "string",
+            "description": "resource-scheduler の今の時刻。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "now",
+          "status",
+          "version"
+        ]
+      },
+      "InternalErrorResponseContent": {
+        "type": "object",
+        "description": "server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "PayloadTooLargeResponseContent": {
+        "type": "object",
+        "description": "本文が上限より大きい。どの操作の前でも効く。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "UnavailableResponseContent": {
+        "type": "object",
+        "description": "混んでいる・時間がかかりすぎた。少し待って送り直す。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "動いているか",
+      "description": "サーバーが動いているか。"
+    }
+  ]
+}

@@ -13,21 +13,32 @@
 | lint | `cargo clippy --locked --all-targets -- -D warnings` | push の前と CI |
 | 試験 | `cargo test --locked` | push の前と CI |
 | 本 | `mdbook build docs` | push の前と CI |
+| 骨の試験（定義の例から作った protocol の試験） | `cargo test --locked -p resource_scheduler_sdk` | CI |
+| 定義と生成した物が合うか | `ci/gen.sh --check` | CI |
+| 定義が出した版から壊れていないか | `ci/gen.sh --diff` | CI |
 | 弱点と license | `cargo deny --workspace check advisories licenses` | CI（PR ごとと週に 1 度） |
 
 push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書く。
 
 ## 試験と例のデータ
 
-この repo は公開なので、試験・例・docs のデータ（メンバーの名・課題の Key・命令・path）には、作り物と分かる物だけを使う（`EXAMPLE-1`・`member-a`・`cargo test`）。本物の課題の Key や中身・会社の名・手元の path を書かない。CHANGELOG と commit に、この repo を作る roster の課題の Key（`AI-130`）を書くのは、作業の印で、データではない。
+この repo は公開なので、試験・例・docs のデータ（メンバーの名・課題の Key・命令・path）には、作り物と分かる物だけを使う（`EXAMPLE-1`・`member-a`・`cargo test`）。本物の課題の Key や中身・会社の名・手元の path を書かない。CHANGELOG・commit・下の「作る段」に、この repo を作る roster の課題の Key（`AI-130`）を書くのは、作業の印で、データではない。
 
 ## crate
 
 | crate | 中身 |
 |---|---|
 | `crates/core`（`resource_scheduler_core`） | 測った値が判じに使えるほど新しいかの読み。DB も網も持たない |
+| `crates/server`（`resource-scheduler`。binary `resource-scheduler-server`） | server。生成した骨に処理を入れ、守りの層（`Host`・`Origin`・本文の上限・時間切れ）を前に掛ける。DB は SQLite（`crates/server/migrations/`）で、file は 600 |
+| `crates/resource-scheduler-sdk`（`resource_scheduler_sdk`） | Smithy の定義 `model/` から smithy-rs が作った server の骨。手で直さない |
 
-server と Smithy から作る骨は、次の PR で足す。
+## 定義と生成
+
+API は `model/model/resource-scheduler.smithy` に Smithy で書く。定義を変えたら `ci/gen.sh` を流し、作り直した骨（`crates/resource-scheduler-sdk/`）と OpenAPI（`docs/src/api-reference/resource-scheduler.openapi.json`）を一緒に commit する。CI の `ci/gen.sh --check` が、入れてある物と定義が合うかを見る。
+
+- 呼ぶ側（roster）の client は、roster の `cli/gen/gen.sh` が release の tag の定義から作る。
+- 生成器（`model/smithy-build.json` の Maven の依存）を変えたら、`ci/gen.sh --lock` で `model/smithy-lock.json` を作り直して一緒に commit する。
+- 要る物: curl・unzip・jq・shasum・rustfmt（Smithy の CLI は JRE を同梱しているので、Java は要らない）。
 
 ## 作る段
 
