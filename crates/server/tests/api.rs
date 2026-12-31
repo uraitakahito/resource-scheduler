@@ -1758,6 +1758,49 @@ async fn a_keeper_ask_does_not_hold_the_queue_and_is_told_when_it_lapses() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(taken["taken"], true);
     assert_eq!(app.get("/notices").await["notices"], json!([]));
+
+    // 受け持ちが 30 分を過ぎてから名指して置いても、その頼みは「置いた」になる（外して「頼み直す」と知らせない）。
+    app.age_asks(29 * 60).await;
+    let later = unix_now() as i64 + 21 * 60;
+    let (status, _, placed) = app
+        .place(
+            "member-c",
+            json!({
+                "kinds": ["image"], "askId": "ask-0003", "what": "image の build",
+                "start": rfc3339(later)
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{placed}");
+    assert_eq!(placed["outcome"], "placed", "{placed}");
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    let seen = app
+        .ask(
+            "ask-0003",
+            "member-c",
+            json!({ "light": false, "kinds": ["image"], "minutes": 30 }),
+        )
+        .await;
+    assert_eq!(seen["outcome"], "placed", "{seen}");
+    assert_eq!(seen["permit"]["id"], placed["permit"]["id"]);
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+    // 列から外した後の頼みには、置かない。
+    let (status, _, _) = app
+        .place(
+            "member-a",
+            json!({
+                "kinds": ["image"], "askId": "ask-0001", "what": "image の build",
+                "start": rfc3339(later + 31 * 60)
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
 }
 
 #[tokio::test]

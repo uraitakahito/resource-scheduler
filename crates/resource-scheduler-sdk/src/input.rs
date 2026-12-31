@@ -102,7 +102,7 @@ pub struct PlacePermitInput {
     pub per30: ::std::option::Option<i32>,
     /// 呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。
     pub load1: ::std::option::Option<f64>,
-    /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。
+    /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。名指した頼みは、今見た事にする （置けなくても、そこから `keeperWaitMinutes` は列に残る）。この Key の待っている頼みに無ければ 400 （置いた・取り下げた・列から外した頼みには置かない）。
     pub ask_id: ::std::option::Option<::std::string::String>,
     /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
     pub lines: crate::model::Lines,
@@ -161,7 +161,7 @@ impl PlacePermitInput {
     pub fn load1(&self) -> ::std::option::Option<f64> {
         self.load1
     }
-    /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。
+    /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。名指した頼みは、今見た事にする （置けなくても、そこから `keeperWaitMinutes` は列に残る）。この Key の待っている頼みに無ければ 400 （置いた・取り下げた・列から外した頼みには置かない）。
     pub fn ask_id(&self) -> ::std::option::Option<&str> {
         self.ask_id.as_deref()
     }
@@ -1381,7 +1381,7 @@ pub(crate) mod place_permit_input_internal {
             self.load1 = input.map(|v| v.into());
             self
         }
-        /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。
+        /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。名指した頼みは、今見た事にする （置けなくても、そこから `keeperWaitMinutes` は列に残る）。この Key の待っている頼みに無ければ 400 （置いた・取り下げた・列から外した頼みには置かない）。
         pub(crate) fn set_ask_id(
             mut self,
             input: Option<impl ::std::convert::Into<::std::string::String>>,
@@ -1574,7 +1574,7 @@ pub mod place_permit_input {
             self.load1 = input;
             self
         }
-        /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。
+        /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。名指した頼みは、今見た事にする （置けなくても、そこから `keeperWaitMinutes` は列に残る）。この Key の待っている頼みに無ければ 400 （置いた・取り下げた・列から外した頼みには置かない）。
         pub fn ask_id(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
             self.ask_id = input;
             self

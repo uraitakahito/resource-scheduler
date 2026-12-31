@@ -340,6 +340,10 @@ pub async fn place_permit(
     let now = now_ms / 1000;
     // 回の長さの上限を越えた回は、先に知らせを控える（その回の割り当ては、もう空いている物として読む）。
     notices::sweep(&mut tx, now_ms, &lines, OP).await?;
+    // 受け持ちが名指した頼みは、今見ている頼みなので、下の片付けで長さで外さない。待っていない頼みなら断る。
+    if let Some(ask_id) = &ask_id {
+        queue::seen_by_keeper(&mut tx, ask_id, &ask.key, now_ms, OP).await?;
+    }
     // 聞きに来なくなった頼みと、受け取りの印の無い自動の割り当てを、先に片付ける。
     queue::sweep(&mut tx, now_ms, OP).await?;
     let held = holding(&mut tx, now_ms, Some(&lines), OP).await?;

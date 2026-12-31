@@ -414,6 +414,33 @@ async fn sweep_with(
     Ok(())
 }
 
+/// 環境の受け持ちが、割り当てを置く頼みを名指した（`PlacePermit` の `askId`）: 待っているその頼みを、今見た事にする
+/// （続く片付けが、長さで外さない）。この Key の待っている頼みに無ければ断る（もう置いた・取り下げた・列から外した
+/// 頼みに割り当てを置くと、頼んだ側には「頼み直す」の知らせと割り当ての両方が届く）。
+pub(crate) async fn seen_by_keeper(
+    conn: &mut SqliteConnection,
+    ask_id: &str,
+    key: &str,
+    now_ms: i64,
+    operation: &str,
+) -> Result<(), Failure> {
+    let seen =
+        sqlx::query("update asks set seen_ms = ? where id = ? and key = ? and state = 'waiting'")
+            .bind(now_ms)
+            .bind(ask_id)
+            .bind(key)
+            .execute(conn)
+            .await
+            .map_err(|e| Failure::db(operation, e))?;
+    if seen.rows_affected() == 0 {
+        return Err(Failure::invalid(
+            "askId の頼みが、この Key の待っている頼みに無い（置いた・取り下げた・列から外した頼みには置けない。\
+             askId を外して置くか、頼んだ側の頼み直しを待つ）",
+        ));
+    }
+    Ok(())
+}
+
 /// 環境の受け持ちが割り当てを置いた時に、待っているその頼みを「置いた」にして列から外す。
 pub(crate) async fn placed_by_keeper(
     conn: &mut SqliteConnection,
