@@ -460,6 +460,24 @@ pub async fn ask_permit(
     let mut kinds: Vec<Kind> = input.kinds.iter().flatten().map(kind_core).collect();
     kinds.sort_unstable();
     kinds.dedup();
+    // 割り当てを置く時と同じ形の確かめを、列に入れる前に通す（頭に来てから断らない）。
+    permit::check(
+        &permit::Ask {
+            key: key.clone(),
+            what: what.clone(),
+            minutes,
+            start: None,
+            light: input.light.unwrap_or(false),
+            raw: false,
+            holds_pushes: false,
+            kinds: kinds.clone(),
+            runs: wanted_runs,
+            per30: wanted_per30,
+            load1: None,
+        },
+        &lines,
+    )
+    .map_err(|refused| Failure::invalid(refused.0))?;
 
     // 計測は、書く接続を取る前に読む。自動を止めている間は読まない（門が先に止める）。
     let (usable, load1) = if auto_stored(db.read(), OP).await? {
@@ -626,7 +644,10 @@ pub async fn ask_permit(
             };
         }
         None => {
+            // 範囲の上限が線の値より大きく置かれていても、置く回数は線の値までにする。
             let (runs, per30) = granted_counts(&scope, &wanted);
+            let runs = runs.min(i64::from(lines.max_runs));
+            let per30 = per30.min(runs);
             let ask = permit::Ask {
                 key: stored.key.clone(),
                 what: stored.what.clone(),
@@ -819,6 +840,19 @@ pub async fn set_auto(db: Arc<Db>, input: SetAutoInput) -> Result<SetAutoOutput,
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
     let value = if input.on { "on" } else { "off" };
     store_setting(&mut tx, AUTO, value, &by, OP).await?;
+    if input.on {
+        // 止めていた間に、止めている事だけを訳に受け持ちへ回した頼みは、列から外す（頼んだ側は、今までの道で
+        // 受け持ちに送っていて、聞きに来ない。残すと、戻した後の頼みが列の頭になれない）。
+        sqlx::query(
+            "update asks set state = 'expired', closed_ms = ?, closed_by = ?
+             where state = 'waiting' and hold = 'autoOff'",
+        )
+        .bind(db::now_millis())
+        .bind(SELF)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| Failure::db(OP, e))?;
+    }
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     tracing::info!(by, on = input.on, "自動を替えた");
     Ok(SetAutoOutput { auto: input.on })

@@ -1842,3 +1842,77 @@ async fn the_scope_is_put_by_the_keeper_and_checked() {
         .await;
     assert_eq!(inside["ask"]["hold"], "autoOff");
 }
+
+#[tokio::test]
+async fn asks_held_only_by_auto_off_leave_the_queue_when_auto_comes_back() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    // 自動を止めている間の頼み（範囲の内）と、範囲の外の頼み。
+    assert_eq!(
+        app.ask("ask-0001", "member-a", json!({})).await["ask"]["hold"],
+        "autoOff"
+    );
+    let heavy = json!({ "light": false, "kinds": ["image"], "minutes": 30 });
+    // 自動が止まっていても、範囲の外の訳が先に付く。
+    assert_eq!(
+        app.ask("ask-0002", "member-b", heavy).await["ask"]["hold"],
+        "outside"
+    );
+    app.auto(true).await;
+    // 戻すと、止めていた事だけが訳の頼みは外れる。範囲の外の頼みは残る。
+    assert_eq!(app.waiting_ids().await, ["ask-0002"]);
+    assert_eq!(
+        app.ask("ask-0001", "member-a", json!({})).await["outcome"],
+        "closed"
+    );
+    let (_, _, gone) = app
+        .json(
+            Method::POST,
+            "/asks/ask-0002/withdraw",
+            json!({ "by": "member" }),
+        )
+        .await;
+    assert_eq!(gone["withdrawn"], true);
+    // 範囲の上限を線の値（maxRuns 99）より大きく置いても、置く回数は線の値まで。
+    let mut wide = app.get("/scope").await["scope"].clone();
+    wide["maxRuns"] = json!(500);
+    wide["maxPer30"] = json!(500);
+    let (status, _, _) = app
+        .json(
+            Method::PUT,
+            "/scope",
+            json!({ "scope": wide, "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    // 新しい頼みは、列の頭で通る。
+    let placed = app.ask("ask-0003", "member-c", json!({})).await;
+    assert_eq!(placed["outcome"], "placed", "{placed}");
+    assert_eq!(placed["permit"]["runs"], 99);
+    assert_eq!(placed["permit"]["per30"], 99);
+}
+
+#[tokio::test]
+async fn an_ask_is_checked_like_a_permit_before_it_joins_the_queue() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    // 割り当てを置く時に断る形は、列に入れる前に断る（待たせてから断らない）。
+    for extra in [
+        json!({ "key": "member a" }),
+        json!({ "key": "member|a" }),
+        json!({ "what": "cargo test | tail" }),
+        json!({ "kinds": [] }),
+        json!({ "kinds": ["image"] }),
+        json!({ "runs": 3, "per30": 4 }),
+        json!({ "minutes": 61 }),
+    ] {
+        let mut body = json!({
+            "id": "ask-0001", "key": "member-a", "project": "project-a", "what": "cargo test",
+            "minutes": 20, "light": true, "kinds": ["cargo"], "lines": lines(), "by": "member"
+        });
+        for (name, value) in extra.as_object().expect("欄の表") {
+            body[name] = value.clone();
+        }
+        let (status, _, answer) = app.json(Method::POST, "/asks", body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{extra} {answer}");
+    }
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+}
