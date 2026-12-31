@@ -32,7 +32,8 @@
       "tags": true,
       "jsonAdd": {
         "/tags": [
-          { "name": "動いているか", "description": "サーバーが動いているか。" }
+          { "name": "動いているか", "description": "サーバーが動いているか。" },
+          { "name": "今の状態", "description": "host の今の状態と、計測の値の新しさ。" }
         ]
       }
     }

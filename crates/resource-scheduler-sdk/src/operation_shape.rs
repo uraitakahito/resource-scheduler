@@ -37,3 +37,41 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
         ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
     }
 }
+
+/// host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。 - 計測に聞けない時も 200 で返す。その時は `usable` が false で、`metricsError` に訳の鍵が入る。 - `usable` が false の間、resource-scheduler は割り当てを自動で出さない。
+pub struct GetState;
+
+impl ::aws_smithy_http_server::operation::OperationShape for GetState {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#GetState",
+            "dev.resourcescheduler",
+            "GetState",
+        );
+
+    type Input = crate::input::GetStateInput;
+    type Output = crate::output::GetStateOutput;
+    type Error = crate::error::GetStateError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetState {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}

@@ -1713,6 +1713,8 @@ dependencies = [
  "bytes",
  "http-body",
  "http-body-util",
+ "hyper-util",
+ "resource_scheduler_core",
  "resource_scheduler_sdk",
  "serde_json",
  "sqlx",

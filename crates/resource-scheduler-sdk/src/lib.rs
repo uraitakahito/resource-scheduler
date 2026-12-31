@@ -183,6 +183,7 @@
 //!    let config = ResourceSchedulerConfig::builder().build();
 //!    let app = ResourceScheduler::builder(config)
 //!        .get_health(get_health)
+//!        .get_state(get_state)
 //!        .build()
 //!        .expect("failed to build an instance of ResourceScheduler");
 //!
@@ -201,6 +202,10 @@
 //! use resource_scheduler_sdk::{input, output, error};
 //!
 //! async fn get_health(input: input::GetHealthInput) -> Result<output::GetHealthOutput, error::GetHealthError> {
+//!     todo!()
+//! }
+//!
+//! async fn get_state(input: input::GetStateInput) -> Result<output::GetStateOutput, error::GetStateError> {
 //!     todo!()
 //! }
 //!
@@ -267,6 +272,9 @@ pub mod error;
 
 /// Input structures for operations. Documentation on these types is copied from the model.
 pub mod input;
+
+/// Data structures used by operation inputs/outputs. Documentation on these types is copied from the model.
+pub mod model;
 
 /// All operations that this crate can perform.
 pub mod operation;

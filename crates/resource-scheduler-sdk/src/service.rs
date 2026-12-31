@@ -4,6 +4,7 @@
 /// Constructed via [`ResourceScheduler::builder`].
 pub struct ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
     get_health: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    get_state: Option<::aws_smithy_http_server::routing::Route<Body>>,
     layer: L,
     http_plugin: HttpPl,
     model_plugin: ModelPl,
@@ -183,6 +184,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         self.get_health = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
+
+    /// Sets the [`GetState`](crate::operation_shape::GetState) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetStateInput) -> Result<output::GetStateOutput, error::GetStateError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .get_state(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_state<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::GetState, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetState,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::GetState, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetState,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetState,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::GetState,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetState::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#GetState",
+                        "dev.resourcescheduler",
+                        "GetState",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#GetState",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_state_custom(svc)
+    }
+
+    /// Sets the [`GetState`](crate::operation_shape::GetState) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetStateInput) -> Result<output::GetStateOutput, error::GetStateError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .get_state_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_state_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::GetState, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetState,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::GetState, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetState,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetState,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::GetState,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetState::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#GetState",
+                        "dev.resourcescheduler",
+                        "GetState",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#GetState",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_state_custom(svc)
+    }
+
+    /// Sets the [`GetState`](crate::operation_shape::GetState) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn get_state_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.get_state = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
 }
 
 impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
@@ -213,6 +388,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 missing_operation_names
                     .insert(crate::operation_shape::GetHealth::ID, ".get_health()");
             }
+            if self.get_state.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::GetState::ID, ".get_state()");
+            }
             if !missing_operation_names.is_empty() {
                 return Err(MissingOperationsError {
                     operation_names2setter_methods: missing_operation_names,
@@ -220,10 +399,16 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             }
             let unexpected_error_msg = "this should never panic since we are supposed to check beforehand that a handler has been registered for this operation; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues";
 
-            ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([(
-                request_specs::get_health(),
-                self.get_health.expect(unexpected_error_msg),
-            )])
+            ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([
+                (
+                    request_specs::get_health(),
+                    self.get_health.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::get_state(),
+                    self.get_state.expect(unexpected_error_msg),
+                ),
+            ])
         };
         let svc = ::aws_smithy_http_server::routing::RoutingService::new(router);
         let svc = svc.map(|s| s.layer(self.layer));
@@ -247,15 +432,26 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             >,
         >,
     {
-        let router = ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([(
-            request_specs::get_health(),
-            self.get_health.unwrap_or_else(|| {
-                let svc = ::aws_smithy_http_server::operation::MissingFailure::<
-                    ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
-                >::default();
-                ::aws_smithy_http_server::routing::Route::new(svc)
-            }),
-        )]);
+        let router = ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([
+            (
+                request_specs::get_health(),
+                self.get_health.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::get_state(),
+                self.get_state.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+        ]);
         let svc = self
             .layer
             .layer(::aws_smithy_http_server::routing::RoutingService::new(
@@ -309,6 +505,20 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn get_state() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("state")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
 }
 
 /// CPU 負荷の高い命令に資源の割り当てを出す、手元のサーバー。 - URL は `http://127.0.0.1:8812/`。 - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。 - 本文を読めない時は、どの操作も 400（型は `SerializationException`）。 - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。 - 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{"message": …}`。
@@ -341,6 +551,7 @@ impl ResourceScheduler<()> {
     ) -> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
         ResourceSchedulerBuilder {
             get_health: None,
+            get_state: None,
             layer: config.layers,
             http_plugin: config.http_plugins,
             model_plugin: config.model_plugins,
@@ -369,6 +580,7 @@ impl ResourceScheduler<()> {
     ) -> ResourceSchedulerBuilder<Body, ::tower::layer::util::Identity, HttpPl, ModelPl> {
         ResourceSchedulerBuilder {
             get_health: None,
+            get_state: None,
             layer: ::tower::layer::util::Identity::new(),
             http_plugin,
             model_plugin,
@@ -492,6 +704,7 @@ where
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Operation {
     GetHealth,
+    GetState,
 }
 
 impl Operation {
@@ -503,6 +716,11 @@ impl Operation {
                 "dev.resourcescheduler",
                 "GetHealth",
             ),
+            Operation::GetState => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#GetState",
+                "dev.resourcescheduler",
+                "GetState",
+            ),
         }
     }
 }
@@ -510,6 +728,11 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
     for ResourceScheduler<L>
 {
     const VALUE: Operation = Operation::GetHealth;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetState>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::GetState;
 }
 
 impl<S> ::aws_smithy_http_server::service::ServiceShape for ResourceScheduler<S> {
@@ -714,6 +937,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (GetHealth $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // GetState match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (GetState $($ member: ident)*) ($($ temp: ident)*) (GetState $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // GetState match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (GetState $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (GetState $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                     (
                         $(#[$ attrs:meta])*
                         $ vis:vis struct $ name:ident {
@@ -728,7 +960,7 @@ macro_rules! scope {
                                 excludes: []
                             }
                         }
-                        scope! { @ $ name, False ($($ include)*) () (GetHealth) }
+                        scope! { @ $ name, False ($($ include)*) () (GetHealth GetState) }
                     };
                     (
                         $(#[$ attrs:meta])*
@@ -745,6 +977,6 @@ macro_rules! scope {
                                 excludes: [$($ exclude),*]
                             }
                         }
-                        scope! { @ $ name, True ($($ exclude)*) () (GetHealth) }
+                        scope! { @ $ name, True ($($ exclude)*) () (GetHealth GetState) }
                     };
                 }

@@ -66,6 +66,67 @@
           "動いているか"
         ]
       }
+    },
+    "/state": {
+      "get": {
+        "description": "host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。\n\n- 計測に聞けない時も 200 で返す。その時は `usable` が false で、`metricsError` に訳の鍵が入る。\n- `usable` が false の間、resource-scheduler は割り当てを自動で出さない。",
+        "operationId": "GetState",
+        "responses": {
+          "200": {
+            "description": "GetState 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetStateResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "今の状態"
+        ]
+      }
     }
   },
   "components": {
@@ -105,6 +166,70 @@
           "version"
         ]
       },
+      "GetStateResponseContent": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "string",
+            "description": "resource-scheduler の今の時刻（新しさを見た時刻）。",
+            "format": "date-time"
+          },
+          "usable": {
+            "type": "boolean",
+            "description": "全ての出どころが、判じに使えるほど新しいか。"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "description": "出どころごとの新しさ（`host`・`container`・`pressure`・`process` の順）。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "1 分の load average。",
+            "format": "double"
+          },
+          "cores": {
+            "type": "number",
+            "description": "コアの数。"
+          },
+          "usedCores": {
+            "type": "number",
+            "description": "使っているコアの数（1 分の平均）。",
+            "format": "double"
+          },
+          "memoryPressure": {
+            "type": "number",
+            "description": "memory pressure の段（1 分の内の最大。machine-metrics の値のまま）。"
+          },
+          "containers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCores"
+            },
+            "description": "container の名ごとの、使っているコアの数（多い順に 10 まで）。"
+          },
+          "processes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedCores"
+            },
+            "description": "process の名ごとの、使っているコアの数（多い順に 10 まで）。"
+          },
+          "metricsError": {
+            "type": "string",
+            "description": "計測に聞けなかった訳の鍵（`unreachable`・`timeout`・`returned`・`unreadable`）。聞けた時は無い。"
+          }
+        },
+        "required": [
+          "containers",
+          "now",
+          "processes",
+          "sources",
+          "usable"
+        ]
+      },
       "InternalErrorResponseContent": {
         "type": "object",
         "description": "server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。",
@@ -117,6 +242,23 @@
           "message"
         ]
       },
+      "NamedCores": {
+        "type": "object",
+        "description": "名ごとの、使っているコアの数。",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "cores": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "cores",
+          "name"
+        ]
+      },
       "PayloadTooLargeResponseContent": {
         "type": "object",
         "description": "本文が上限より大きい。どの操作の前でも効く。",
@@ -127,6 +269,37 @@
         },
         "required": [
           "message"
+        ]
+      },
+      "Source": {
+        "type": "object",
+        "description": "値の出どころ 1 つの新しさ。",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "出どころの名。`host`（load・コア）・`container`・`pressure`（memory pressure）・`process`。"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SourceStatus"
+          },
+          "seconds": {
+            "type": "number",
+            "description": "取れてからの秒（`fresh`・`stale` の時）。先の時刻（`future`）なら、先に進んでいる秒。`missing` なら無い。"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ]
+      },
+      "SourceStatus": {
+        "type": "string",
+        "description": "値の出どころが、判じに使えるほど新しいか。",
+        "enum": [
+          "fresh",
+          "stale",
+          "future",
+          "missing"
         ]
       },
       "UnavailableResponseContent": {
@@ -147,6 +320,10 @@
     {
       "name": "動いているか",
       "description": "サーバーが動いているか。"
+    },
+    {
+      "name": "今の状態",
+      "description": "host の今の状態と、計測の値の新しさ。"
     }
   ]
 }
