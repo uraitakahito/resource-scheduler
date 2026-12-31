@@ -173,9 +173,9 @@ impl Past {
         )
     }
 
-    /// 長さの覚えに使わない回（素の回・push の確かめ）。
+    /// 長さの覚えに使わない回（素の回・push の確かめ・撮り。撮りの判じは長さを見ないので、覚えにも入れない）。
     fn not_remembered(&self) -> bool {
-        matches!(self.mode, Mode::Raw | Mode::Push)
+        matches!(self.mode, Mode::Raw | Mode::Push) || self.kind == SHOT
     }
 }
 
@@ -1869,6 +1869,32 @@ mod tests {
             } => Some((*code, why, *wait)),
             Verdict::Go { .. } => None,
         }
+    }
+
+    #[test]
+    fn a_shot_is_not_remembered_as_the_length_of_a_run() {
+        let l = lines();
+        // 形の字が合う撮りの回が 0 で短く終わっていても、命令の前の回の長さには使わない。
+        let shot_run = ended(past("shot-1", "member-a", SHOT, Mode::Short, 5), 4.0, true);
+        let verdict = decide(NOW, &[], &[shot_run], &begin("member-a", Kind::Cargo), &l);
+        assert!(matches!(
+            why(&verdict),
+            Some((Code::NoPermit, Why::NotShort(_), false))
+        ));
+        // 同じ形の命令の回なら、短い物として通る。
+        let run = ended(
+            past("run-1", "member-a", "cargo", Mode::Short, 5),
+            4.0,
+            true,
+        );
+        let verdict = decide(NOW, &[], &[run], &begin("member-a", Kind::Cargo), &l);
+        assert!(matches!(
+            verdict,
+            Verdict::Go {
+                mode: Mode::Short,
+                ..
+            }
+        ));
     }
 
     #[test]
