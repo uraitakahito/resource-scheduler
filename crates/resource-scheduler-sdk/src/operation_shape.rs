@@ -493,3 +493,231 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Tak
         ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
     }
 }
+
+/// 割り当てを頼む・聞き直す。判じと書き込みを、1 つの transaction でする。 - 初めての `id` なら、列の後ろに並べてから判じる。同じ `id` なら聞き直しで、列の順はそのまま（中身は初めの物を使う）。 - 範囲（`GetScope`）の内の頼みで、自動が効いていて、列の頭で、計測の値が新しく、load が範囲の線より低く、 時刻の重なる割り当てが無ければ（軽い割り当て 1 つとは重ねてよい。`PlacePermit` と同じ判じ）、 今からの軽い割り当てを置く（`placed`）。 - 置けなければ列で待つ（`waiting`。訳は `hold`）。`pollSeconds` の内に、同じ `id` で聞き直す。聞きに来ない頼みは外す。 - 範囲の外の頼みと、自動を止めている間の頼みは、環境の受け持ちの判じに回す（`keeper`）。列には順が残り、 後ろの頼みは追い越さない。受け持ちが `PlacePermit` の `askId` で割り当てるか、`WithdrawAsk` で取り下げるか、 `keeperWaitMinutes` が過ぎると、列から外れる。 - `placed` を受けたら、同じ `id` でもう 1 度聞く（受け取りの印）。自動で置いた割り当ては、`pollSeconds` の内に 印も回の始まりも無ければ、取り消す（答えが届かなかった頼みの割り当てを残さない）。 - どの結果も 200 で返す。
+pub struct AskPermit;
+
+impl ::aws_smithy_http_server::operation::OperationShape for AskPermit {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#AskPermit",
+            "dev.resourcescheduler",
+            "AskPermit",
+        );
+
+    type Input = crate::input::AskPermitInput;
+    type Output = crate::output::AskPermitOutput;
+    type Error = crate::error::AskPermitError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for AskPermit {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 待っている頼みを取り下げる。置いた後の頼みは取り下げない（割り当ては `RemovePermit` で消す）。
+pub struct WithdrawAsk;
+
+impl ::aws_smithy_http_server::operation::OperationShape for WithdrawAsk {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#WithdrawAsk",
+            "dev.resourcescheduler",
+            "WithdrawAsk",
+        );
+
+    type Input = crate::input::WithdrawAskInput;
+    type Output = crate::output::WithdrawAskOutput;
+    type Error = crate::error::WithdrawAskError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for WithdrawAsk {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 列で待っている頼み。頼んだ順。
+pub struct ListAsks;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ListAsks {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ListAsks",
+            "dev.resourcescheduler",
+            "ListAsks",
+        );
+
+    type Input = crate::input::ListAsksInput;
+    type Output = crate::output::ListAsksOutput;
+    type Error = crate::error::ListAsksError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListAsks {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 自動で割り当ててよい範囲と、自動を効かせているか。範囲をまだ置いていなければ、初めの値を返す。
+pub struct GetScope;
+
+impl ::aws_smithy_http_server::operation::OperationShape for GetScope {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#GetScope",
+            "dev.resourcescheduler",
+            "GetScope",
+        );
+
+    type Input = crate::input::GetScopeInput;
+    type Output = crate::output::GetScopeOutput;
+    type Error = crate::error::GetScopeError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetScope {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 範囲を置く（環境の受け持ちの操作）。
+pub struct PutScope;
+
+impl ::aws_smithy_http_server::operation::OperationShape for PutScope {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#PutScope",
+            "dev.resourcescheduler",
+            "PutScope",
+        );
+
+    type Input = crate::input::PutScopeInput;
+    type Output = crate::output::PutScopeOutput;
+    type Error = crate::error::PutScopeError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for PutScope {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 自動を止める・戻す（環境の受け持ちの操作）。止めている間は、範囲の内の頼みも受け持ちの判じに回す。
+pub struct SetAuto;
+
+impl ::aws_smithy_http_server::operation::OperationShape for SetAuto {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#SetAuto",
+            "dev.resourcescheduler",
+            "SetAuto",
+        );
+
+    type Input = crate::input::SetAutoInput;
+    type Output = crate::output::SetAutoOutput;
+    type Error = crate::error::SetAutoError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for SetAuto {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}

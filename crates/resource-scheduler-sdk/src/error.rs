@@ -1178,6 +1178,562 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::TakeNotic
     }
 }
 
+/// Error type for the `AskPermit` operation.
+/// Each variant represents an error that can occur for the `AskPermit` operation.
+#[derive(::std::fmt::Debug)]
+pub enum AskPermitError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    LinesMismatch(crate::error::LinesMismatch),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for AskPermitError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            AskPermitError::ValidationException(_inner) => _inner.fmt(f),
+            AskPermitError::LinesMismatch(_inner) => _inner.fmt(f),
+            AskPermitError::Forbidden(_inner) => _inner.fmt(f),
+            AskPermitError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            AskPermitError::InternalError(_inner) => _inner.fmt(f),
+            AskPermitError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl AskPermitError {
+    /// Returns `true` if the error kind is `AskPermitError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, AskPermitError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `AskPermitError::LinesMismatch`.
+    pub fn is_lines_mismatch(&self) -> bool {
+        matches!(&self, AskPermitError::LinesMismatch(_))
+    }
+    /// Returns `true` if the error kind is `AskPermitError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, AskPermitError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `AskPermitError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, AskPermitError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `AskPermitError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, AskPermitError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `AskPermitError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, AskPermitError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            AskPermitError::ValidationException(_inner) => _inner.name(),
+            AskPermitError::LinesMismatch(_inner) => _inner.name(),
+            AskPermitError::Forbidden(_inner) => _inner.name(),
+            AskPermitError::PayloadTooLarge(_inner) => _inner.name(),
+            AskPermitError::InternalError(_inner) => _inner.name(),
+            AskPermitError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for AskPermitError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            AskPermitError::ValidationException(_inner) => Some(_inner),
+            AskPermitError::LinesMismatch(_inner) => Some(_inner),
+            AskPermitError::Forbidden(_inner) => Some(_inner),
+            AskPermitError::PayloadTooLarge(_inner) => Some(_inner),
+            AskPermitError::InternalError(_inner) => Some(_inner),
+            AskPermitError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::AskPermitError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::AskPermitError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::LinesMismatch> for crate::error::AskPermitError {
+    fn from(variant: crate::error::LinesMismatch) -> crate::error::AskPermitError {
+        Self::LinesMismatch(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::AskPermitError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::AskPermitError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::AskPermitError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::AskPermitError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::AskPermitError {
+    fn from(variant: crate::error::InternalError) -> crate::error::AskPermitError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::AskPermitError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::AskPermitError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `WithdrawAsk` operation.
+/// Each variant represents an error that can occur for the `WithdrawAsk` operation.
+#[derive(::std::fmt::Debug)]
+pub enum WithdrawAskError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for WithdrawAskError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            WithdrawAskError::ValidationException(_inner) => _inner.fmt(f),
+            WithdrawAskError::Forbidden(_inner) => _inner.fmt(f),
+            WithdrawAskError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            WithdrawAskError::InternalError(_inner) => _inner.fmt(f),
+            WithdrawAskError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl WithdrawAskError {
+    /// Returns `true` if the error kind is `WithdrawAskError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, WithdrawAskError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `WithdrawAskError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, WithdrawAskError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `WithdrawAskError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, WithdrawAskError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `WithdrawAskError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, WithdrawAskError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `WithdrawAskError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, WithdrawAskError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            WithdrawAskError::ValidationException(_inner) => _inner.name(),
+            WithdrawAskError::Forbidden(_inner) => _inner.name(),
+            WithdrawAskError::PayloadTooLarge(_inner) => _inner.name(),
+            WithdrawAskError::InternalError(_inner) => _inner.name(),
+            WithdrawAskError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for WithdrawAskError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            WithdrawAskError::ValidationException(_inner) => Some(_inner),
+            WithdrawAskError::Forbidden(_inner) => Some(_inner),
+            WithdrawAskError::PayloadTooLarge(_inner) => Some(_inner),
+            WithdrawAskError::InternalError(_inner) => Some(_inner),
+            WithdrawAskError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::WithdrawAskError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::WithdrawAskError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::WithdrawAskError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::WithdrawAskError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::WithdrawAskError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::WithdrawAskError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::WithdrawAskError {
+    fn from(variant: crate::error::InternalError) -> crate::error::WithdrawAskError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::WithdrawAskError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::WithdrawAskError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `ListAsks` operation.
+/// Each variant represents an error that can occur for the `ListAsks` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ListAsksError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ListAsksError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ListAsksError::Forbidden(_inner) => _inner.fmt(f),
+            ListAsksError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ListAsksError::InternalError(_inner) => _inner.fmt(f),
+            ListAsksError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ListAsksError {
+    /// Returns `true` if the error kind is `ListAsksError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ListAsksError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ListAsksError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ListAsksError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ListAsksError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ListAsksError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ListAsksError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ListAsksError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ListAsksError::Forbidden(_inner) => _inner.name(),
+            ListAsksError::PayloadTooLarge(_inner) => _inner.name(),
+            ListAsksError::InternalError(_inner) => _inner.name(),
+            ListAsksError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ListAsksError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ListAsksError::Forbidden(_inner) => Some(_inner),
+            ListAsksError::PayloadTooLarge(_inner) => Some(_inner),
+            ListAsksError::InternalError(_inner) => Some(_inner),
+            ListAsksError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ListAsksError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ListAsksError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ListAsksError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ListAsksError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ListAsksError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ListAsksError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListAsksError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ListAsksError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `GetScope` operation.
+/// Each variant represents an error that can occur for the `GetScope` operation.
+#[derive(::std::fmt::Debug)]
+pub enum GetScopeError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for GetScopeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            GetScopeError::Forbidden(_inner) => _inner.fmt(f),
+            GetScopeError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            GetScopeError::InternalError(_inner) => _inner.fmt(f),
+            GetScopeError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl GetScopeError {
+    /// Returns `true` if the error kind is `GetScopeError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, GetScopeError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `GetScopeError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, GetScopeError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `GetScopeError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, GetScopeError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `GetScopeError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, GetScopeError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            GetScopeError::Forbidden(_inner) => _inner.name(),
+            GetScopeError::PayloadTooLarge(_inner) => _inner.name(),
+            GetScopeError::InternalError(_inner) => _inner.name(),
+            GetScopeError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for GetScopeError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            GetScopeError::Forbidden(_inner) => Some(_inner),
+            GetScopeError::PayloadTooLarge(_inner) => Some(_inner),
+            GetScopeError::InternalError(_inner) => Some(_inner),
+            GetScopeError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::GetScopeError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::GetScopeError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::GetScopeError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::GetScopeError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::GetScopeError {
+    fn from(variant: crate::error::InternalError) -> crate::error::GetScopeError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetScopeError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::GetScopeError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `PutScope` operation.
+/// Each variant represents an error that can occur for the `PutScope` operation.
+#[derive(::std::fmt::Debug)]
+pub enum PutScopeError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for PutScopeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            PutScopeError::ValidationException(_inner) => _inner.fmt(f),
+            PutScopeError::Forbidden(_inner) => _inner.fmt(f),
+            PutScopeError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            PutScopeError::InternalError(_inner) => _inner.fmt(f),
+            PutScopeError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl PutScopeError {
+    /// Returns `true` if the error kind is `PutScopeError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, PutScopeError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `PutScopeError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, PutScopeError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `PutScopeError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, PutScopeError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `PutScopeError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, PutScopeError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `PutScopeError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, PutScopeError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            PutScopeError::ValidationException(_inner) => _inner.name(),
+            PutScopeError::Forbidden(_inner) => _inner.name(),
+            PutScopeError::PayloadTooLarge(_inner) => _inner.name(),
+            PutScopeError::InternalError(_inner) => _inner.name(),
+            PutScopeError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for PutScopeError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            PutScopeError::ValidationException(_inner) => Some(_inner),
+            PutScopeError::Forbidden(_inner) => Some(_inner),
+            PutScopeError::PayloadTooLarge(_inner) => Some(_inner),
+            PutScopeError::InternalError(_inner) => Some(_inner),
+            PutScopeError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::PutScopeError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::PutScopeError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::PutScopeError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::PutScopeError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::PutScopeError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::PutScopeError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::PutScopeError {
+    fn from(variant: crate::error::InternalError) -> crate::error::PutScopeError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::PutScopeError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::PutScopeError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `SetAuto` operation.
+/// Each variant represents an error that can occur for the `SetAuto` operation.
+#[derive(::std::fmt::Debug)]
+pub enum SetAutoError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for SetAutoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            SetAutoError::ValidationException(_inner) => _inner.fmt(f),
+            SetAutoError::Forbidden(_inner) => _inner.fmt(f),
+            SetAutoError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            SetAutoError::InternalError(_inner) => _inner.fmt(f),
+            SetAutoError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl SetAutoError {
+    /// Returns `true` if the error kind is `SetAutoError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, SetAutoError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `SetAutoError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, SetAutoError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `SetAutoError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, SetAutoError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `SetAutoError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, SetAutoError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `SetAutoError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, SetAutoError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            SetAutoError::ValidationException(_inner) => _inner.name(),
+            SetAutoError::Forbidden(_inner) => _inner.name(),
+            SetAutoError::PayloadTooLarge(_inner) => _inner.name(),
+            SetAutoError::InternalError(_inner) => _inner.name(),
+            SetAutoError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for SetAutoError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            SetAutoError::ValidationException(_inner) => Some(_inner),
+            SetAutoError::Forbidden(_inner) => Some(_inner),
+            SetAutoError::PayloadTooLarge(_inner) => Some(_inner),
+            SetAutoError::InternalError(_inner) => Some(_inner),
+            SetAutoError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::SetAutoError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::SetAutoError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::SetAutoError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::SetAutoError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::SetAutoError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::SetAutoError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::SetAutoError {
+    fn from(variant: crate::error::InternalError) -> crate::error::SetAutoError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::SetAutoError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::SetAutoError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,

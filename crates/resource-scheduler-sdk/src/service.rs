@@ -3,25 +3,205 @@
 ///
 /// Constructed via [`ResourceScheduler::builder`].
 pub struct ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
+    ask_permit: Option<::aws_smithy_http_server::routing::Route<Body>>,
     beat_run: Option<::aws_smithy_http_server::routing::Route<Body>>,
     begin_run: Option<::aws_smithy_http_server::routing::Route<Body>>,
     end_run: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_health: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_lines: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    get_scope: Option<::aws_smithy_http_server::routing::Route<Body>>,
     get_state: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    list_asks: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_notices: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_permits: Option<::aws_smithy_http_server::routing::Route<Body>>,
     list_runs: Option<::aws_smithy_http_server::routing::Route<Body>>,
     place_permit: Option<::aws_smithy_http_server::routing::Route<Body>>,
     put_lines: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    put_scope: Option<::aws_smithy_http_server::routing::Route<Body>>,
     remove_permit: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    set_auto: Option<::aws_smithy_http_server::routing::Route<Body>>,
     take_notice: Option<::aws_smithy_http_server::routing::Route<Body>>,
+    withdraw_ask: Option<::aws_smithy_http_server::routing::Route<Body>>,
     layer: L,
     http_plugin: HttpPl,
     model_plugin: ModelPl,
 }
 
 impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
+    /// Sets the [`AskPermit`](crate::operation_shape::AskPermit) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::AskPermitInput) -> Result<output::AskPermitOutput, error::AskPermitError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .ask_permit(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn ask_permit<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::AskPermit, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::AskPermit,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::AskPermit, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::AskPermit,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::AskPermit,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::AskPermit,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::AskPermit::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#AskPermit",
+                        "dev.resourcescheduler",
+                        "AskPermit",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#AskPermit",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.ask_permit_custom(svc)
+    }
+
+    /// Sets the [`AskPermit`](crate::operation_shape::AskPermit) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::AskPermitInput) -> Result<output::AskPermitOutput, error::AskPermitError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .ask_permit_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn ask_permit_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::AskPermit, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::AskPermit,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::AskPermit, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::AskPermit,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::AskPermit,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::AskPermit,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::AskPermit::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#AskPermit",
+                        "dev.resourcescheduler",
+                        "AskPermit",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#AskPermit",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.ask_permit_custom(svc)
+    }
+
+    /// Sets the [`AskPermit`](crate::operation_shape::AskPermit) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn ask_permit_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.ask_permit = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
     /// Sets the [`BeatRun`](crate::operation_shape::BeatRun) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
@@ -892,6 +1072,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         self
     }
 
+    /// Sets the [`GetScope`](crate::operation_shape::GetScope) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetScopeInput) -> Result<output::GetScopeOutput, error::GetScopeError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .get_scope(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_scope<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::GetScope, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetScope,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::GetScope, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetScope,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetScope,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::GetScope,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetScope::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#GetScope",
+                        "dev.resourcescheduler",
+                        "GetScope",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#GetScope",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_scope_custom(svc)
+    }
+
+    /// Sets the [`GetScope`](crate::operation_shape::GetScope) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::GetScopeInput) -> Result<output::GetScopeOutput, error::GetScopeError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .get_scope_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn get_scope_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::GetScope, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetScope,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::GetScope, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetScope,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::GetScope,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::GetScope,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::GetScope::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#GetScope",
+                        "dev.resourcescheduler",
+                        "GetScope",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#GetScope",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.get_scope_custom(svc)
+    }
+
+    /// Sets the [`GetScope`](crate::operation_shape::GetScope) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn get_scope_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.get_scope = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
     /// Sets the [`GetState`](crate::operation_shape::GetState) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
@@ -1063,6 +1417,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         S::Future: Send + 'static,
     {
         self.get_state = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`ListAsks`](crate::operation_shape::ListAsks) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ListAsksInput) -> Result<output::ListAsksOutput, error::ListAsksError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .list_asks(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn list_asks<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::ListAsks, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListAsks,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::ListAsks, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListAsks,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListAsks,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ListAsks,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ListAsks::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ListAsks",
+                        "dev.resourcescheduler",
+                        "ListAsks",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ListAsks",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.list_asks_custom(svc)
+    }
+
+    /// Sets the [`ListAsks`](crate::operation_shape::ListAsks) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::ListAsksInput) -> Result<output::ListAsksOutput, error::ListAsksError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .list_asks_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn list_asks_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::ListAsks, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListAsks,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::ListAsks, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListAsks,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::ListAsks,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::ListAsks,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::ListAsks::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#ListAsks",
+                        "dev.resourcescheduler",
+                        "ListAsks",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#ListAsks",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.list_asks_custom(svc)
+    }
+
+    /// Sets the [`ListAsks`](crate::operation_shape::ListAsks) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn list_asks_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.list_asks = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
 
@@ -1936,6 +2464,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         self
     }
 
+    /// Sets the [`PutScope`](crate::operation_shape::PutScope) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::PutScopeInput) -> Result<output::PutScopeOutput, error::PutScopeError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .put_scope(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn put_scope<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::PutScope, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::PutScope,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::PutScope, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::PutScope,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::PutScope,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::PutScope,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::PutScope::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#PutScope",
+                        "dev.resourcescheduler",
+                        "PutScope",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#PutScope",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.put_scope_custom(svc)
+    }
+
+    /// Sets the [`PutScope`](crate::operation_shape::PutScope) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::PutScopeInput) -> Result<output::PutScopeOutput, error::PutScopeError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .put_scope_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn put_scope_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::PutScope, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::PutScope,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::PutScope, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::PutScope,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::PutScope,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::PutScope,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::PutScope::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#PutScope",
+                        "dev.resourcescheduler",
+                        "PutScope",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#PutScope",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.put_scope_custom(svc)
+    }
+
+    /// Sets the [`PutScope`](crate::operation_shape::PutScope) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn put_scope_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.put_scope = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
     /// Sets the [`RemovePermit`](crate::operation_shape::RemovePermit) operation.
     ///
     /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
@@ -2107,6 +2809,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         S::Future: Send + 'static,
     {
         self.remove_permit = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
+
+    /// Sets the [`SetAuto`](crate::operation_shape::SetAuto) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::SetAutoInput) -> Result<output::SetAutoOutput, error::SetAutoError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .set_auto(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn set_auto<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::SetAuto, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::SetAuto,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::SetAuto, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::SetAuto,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::SetAuto,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::SetAuto,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::SetAuto::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#SetAuto",
+                        "dev.resourcescheduler",
+                        "SetAuto",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#SetAuto",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.set_auto_custom(svc)
+    }
+
+    /// Sets the [`SetAuto`](crate::operation_shape::SetAuto) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::SetAutoInput) -> Result<output::SetAutoOutput, error::SetAutoError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .set_auto_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn set_auto_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::SetAuto, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::SetAuto,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::SetAuto, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::SetAuto,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::SetAuto,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::SetAuto,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::SetAuto::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#SetAuto",
+                        "dev.resourcescheduler",
+                        "SetAuto",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#SetAuto",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.set_auto_custom(svc)
+    }
+
+    /// Sets the [`SetAuto`](crate::operation_shape::SetAuto) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn set_auto_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.set_auto = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
 
@@ -2283,6 +3159,180 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         self.take_notice = Some(::aws_smithy_http_server::routing::Route::new(svc));
         self
     }
+
+    /// Sets the [`WithdrawAsk`](crate::operation_shape::WithdrawAsk) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::WithdrawAskInput) -> Result<output::WithdrawAskOutput, error::WithdrawAskError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let app = ResourceScheduler::builder(config)
+    ///     .withdraw_ask(handler)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn withdraw_ask<HandlerType, HandlerExtractors, UpgradeExtractors>(self, handler: HandlerType) -> Self
+                    where
+                        HandlerType: ::aws_smithy_http_server::operation::Handler<crate::operation_shape::WithdrawAsk, HandlerExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::WithdrawAsk,
+                            ::aws_smithy_http_server::operation::IntoService<crate::operation_shape::WithdrawAsk, HandlerType>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::WithdrawAsk,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::WithdrawAsk,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::WithdrawAsk,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::WithdrawAsk::from_handler(handler);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#WithdrawAsk",
+                        "dev.resourcescheduler",
+                        "WithdrawAsk",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#WithdrawAsk",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.withdraw_ask_custom(svc)
+    }
+
+    /// Sets the [`WithdrawAsk`](crate::operation_shape::WithdrawAsk) operation.
+    ///
+    /// This should be an async function satisfying the [`Handler`](::aws_smithy_http_server::operation::Handler) trait.
+    /// See the [operation module documentation](::aws_smithy_http_server::operation) for more information.
+    ///
+    /// # Example
+    ///
+    /// ```no_run
+    /// use resource_scheduler_sdk::{ResourceScheduler, ResourceSchedulerConfig};
+    ///
+    /// use resource_scheduler_sdk::{input, output, error};
+    ///
+    /// async fn handler(input: input::WithdrawAskInput) -> Result<output::WithdrawAskOutput, error::WithdrawAskError> {
+    ///     todo!()
+    /// }
+    ///
+    /// let config = ResourceSchedulerConfig::builder().build();
+    /// let svc = ::tower::util::service_fn(handler);
+    /// let app = ResourceScheduler::builder(config)
+    ///     .withdraw_ask_service(svc)
+    ///     /* Set other handlers */
+    ///     .build()
+    ///     .unwrap();
+    /// # let app: ResourceScheduler<::aws_smithy_http_server::routing::RoutingService<::aws_smithy_http_server::protocol::rest::router::RestRouter<::aws_smithy_http_server::routing::Route>, ::aws_smithy_http_server::protocol::rest_json_1::RestJson1>> = app;
+    /// ```
+    ///
+                    pub fn withdraw_ask_service<S, ServiceExtractors, UpgradeExtractors>(self, service: S) -> Self
+                    where
+                        S: ::aws_smithy_http_server::operation::OperationService<crate::operation_shape::WithdrawAsk, ServiceExtractors>,
+
+                        ModelPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::WithdrawAsk,
+                            ::aws_smithy_http_server::operation::Normalize<crate::operation_shape::WithdrawAsk, S>
+                        >,
+                        ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::WithdrawAsk,
+                            ModelPl::Output
+                        >,
+                        HttpPl: ::aws_smithy_http_server::plugin::Plugin<
+                            ResourceScheduler<L>,
+                            crate::operation_shape::WithdrawAsk,
+                            <
+                                ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>
+                                as ::aws_smithy_http_server::plugin::Plugin<
+                                    ResourceScheduler<L>,
+                                    crate::operation_shape::WithdrawAsk,
+                                    ModelPl::Output
+                                >
+                            >::Output
+                        >,
+
+                        HttpPl::Output: ::tower::Service<::http_1x::Request<Body>, Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>, Error = ::std::convert::Infallible> + Clone + Send + 'static,
+                        <HttpPl::Output as ::tower::Service<::http_1x::Request<Body>>>::Future: Send + 'static,
+
+{
+        use ::aws_smithy_http_server::operation::OperationShapeExt;
+        use ::aws_smithy_http_server::plugin::Plugin;
+        let svc = crate::operation_shape::WithdrawAsk::from_service(service);
+        let svc = self.model_plugin.apply(svc);
+        let svc = ::aws_smithy_http_server::operation::UpgradePlugin::<UpgradeExtractors>::new()
+            .with_request_body_read_timeout(
+                crate::service_config::service_config()
+                    .request_body
+                    .for_operation(&::aws_smithy_schema::ShapeId::from_parts(
+                        "dev.resourcescheduler#WithdrawAsk",
+                        "dev.resourcescheduler",
+                        "WithdrawAsk",
+                    ))
+                    .read_timeout
+                    .unwrap_or_default(),
+                "dev.resourcescheduler#WithdrawAsk",
+            )
+            .apply(svc);
+        let svc = self.http_plugin.apply(svc);
+        self.withdraw_ask_custom(svc)
+    }
+
+    /// Sets the [`WithdrawAsk`](crate::operation_shape::WithdrawAsk) to a custom [`Service`](tower::Service).
+    /// not constrained by the Smithy contract.
+    fn withdraw_ask_custom<S>(mut self, svc: S) -> Self
+    where
+        S: ::tower::Service<
+                ::http_1x::Request<Body>,
+                Response = ::http_1x::Response<::aws_smithy_http_server::body::BoxBody>,
+                Error = ::std::convert::Infallible,
+            > + Clone
+            + Send
+            + 'static,
+        S::Future: Send + 'static,
+    {
+        self.withdraw_ask = Some(::aws_smithy_http_server::routing::Route::new(svc));
+        self
+    }
 }
 
 impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
@@ -2309,6 +3359,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         let router = {
             use ::aws_smithy_http_server::operation::OperationShape;
             let mut missing_operation_names = std::collections::HashMap::new();
+            if self.ask_permit.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::AskPermit::ID, ".ask_permit()");
+            }
             if self.beat_run.is_none() {
                 missing_operation_names.insert(crate::operation_shape::BeatRun::ID, ".beat_run()");
             }
@@ -2327,9 +3381,17 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 missing_operation_names
                     .insert(crate::operation_shape::GetLines::ID, ".get_lines()");
             }
+            if self.get_scope.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::GetScope::ID, ".get_scope()");
+            }
             if self.get_state.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::GetState::ID, ".get_state()");
+            }
+            if self.list_asks.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::ListAsks::ID, ".list_asks()");
             }
             if self.list_notices.is_none() {
                 missing_operation_names
@@ -2351,13 +3413,24 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 missing_operation_names
                     .insert(crate::operation_shape::PutLines::ID, ".put_lines()");
             }
+            if self.put_scope.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::PutScope::ID, ".put_scope()");
+            }
             if self.remove_permit.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::RemovePermit::ID, ".remove_permit()");
             }
+            if self.set_auto.is_none() {
+                missing_operation_names.insert(crate::operation_shape::SetAuto::ID, ".set_auto()");
+            }
             if self.take_notice.is_none() {
                 missing_operation_names
                     .insert(crate::operation_shape::TakeNotice::ID, ".take_notice()");
+            }
+            if self.withdraw_ask.is_none() {
+                missing_operation_names
+                    .insert(crate::operation_shape::WithdrawAsk::ID, ".withdraw_ask()");
             }
             if !missing_operation_names.is_empty() {
                 return Err(MissingOperationsError {
@@ -2367,6 +3440,10 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
             let unexpected_error_msg = "this should never panic since we are supposed to check beforehand that a handler has been registered for this operation; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues";
 
             ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([
+                (
+                    request_specs::ask_permit(),
+                    self.ask_permit.expect(unexpected_error_msg),
+                ),
                 (
                     request_specs::beat_run(),
                     self.beat_run.expect(unexpected_error_msg),
@@ -2388,8 +3465,16 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                     self.get_lines.expect(unexpected_error_msg),
                 ),
                 (
+                    request_specs::get_scope(),
+                    self.get_scope.expect(unexpected_error_msg),
+                ),
+                (
                     request_specs::get_state(),
                     self.get_state.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::list_asks(),
+                    self.list_asks.expect(unexpected_error_msg),
                 ),
                 (
                     request_specs::list_notices(),
@@ -2412,12 +3497,24 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                     self.put_lines.expect(unexpected_error_msg),
                 ),
                 (
+                    request_specs::put_scope(),
+                    self.put_scope.expect(unexpected_error_msg),
+                ),
+                (
                     request_specs::remove_permit(),
                     self.remove_permit.expect(unexpected_error_msg),
                 ),
                 (
+                    request_specs::set_auto(),
+                    self.set_auto.expect(unexpected_error_msg),
+                ),
+                (
                     request_specs::take_notice(),
                     self.take_notice.expect(unexpected_error_msg),
+                ),
+                (
+                    request_specs::withdraw_ask(),
+                    self.withdraw_ask.expect(unexpected_error_msg),
                 ),
             ])
         };
@@ -2444,6 +3541,15 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
         >,
     {
         let router = ::aws_smithy_http_server::protocol::rest::router::RestRouter::from_iter([
+            (
+                request_specs::ask_permit(),
+                self.ask_permit.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
             (
                 request_specs::beat_run(),
                 self.beat_run.unwrap_or_else(|| {
@@ -2490,8 +3596,26 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 }),
             ),
             (
+                request_specs::get_scope(),
+                self.get_scope.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
                 request_specs::get_state(),
                 self.get_state.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::list_asks(),
+                self.list_asks.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
                         ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
                     >::default();
@@ -2544,6 +3668,15 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 }),
             ),
             (
+                request_specs::put_scope(),
+                self.put_scope.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
                 request_specs::remove_permit(),
                 self.remove_permit.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
@@ -2553,8 +3686,26 @@ impl<Body, L, HttpPl, ModelPl> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl
                 }),
             ),
             (
+                request_specs::set_auto(),
+                self.set_auto.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
                 request_specs::take_notice(),
                 self.take_notice.unwrap_or_else(|| {
+                    let svc = ::aws_smithy_http_server::operation::MissingFailure::<
+                        ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
+                    >::default();
+                    ::aws_smithy_http_server::routing::Route::new(svc)
+                }),
+            ),
+            (
+                request_specs::withdraw_ask(),
+                self.withdraw_ask.unwrap_or_else(|| {
                     let svc = ::aws_smithy_http_server::operation::MissingFailure::<
                         ::aws_smithy_http_server::protocol::rest_json_1::RestJson1,
                     >::default();
@@ -2601,6 +3752,20 @@ impl std::fmt::Display for MissingOperationsError {
 impl std::error::Error for MissingOperationsError {}
 
 mod request_specs {
+    pub(super) fn ask_permit() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("asks")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
     pub(super) fn beat_run() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::POST,
@@ -2675,6 +3840,20 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn get_scope() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("scope")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
     pub(super) fn get_state() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::GET,
@@ -2682,6 +3861,20 @@ mod request_specs {
                         ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
                             ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("state")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn list_asks() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::GET,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("asks")),
 ]),
                             ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
 ])
@@ -2759,6 +3952,20 @@ mod request_specs {
                     ),
                 )
     }
+    pub(super) fn put_scope() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::PUT,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("scope")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
     pub(super) fn remove_permit() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
         ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
                     ::http_1x::Method::POST,
@@ -2767,6 +3974,20 @@ mod request_specs {
                             ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("permits")),
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("remove")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn set_auto() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::PUT,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("auto")),
 ]),
                             ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
 ])
@@ -2783,6 +4004,22 @@ mod request_specs {
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("notices")),
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
     ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("take")),
+]),
+                            ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
+])
+                        )
+                    ),
+                )
+    }
+    pub(super) fn withdraw_ask() -> ::aws_smithy_http_server::routing::request_spec::RequestSpec {
+        ::aws_smithy_http_server::routing::request_spec::RequestSpec::new(
+                    ::http_1x::Method::POST,
+                    ::aws_smithy_http_server::routing::request_spec::UriSpec::new(
+                        ::aws_smithy_http_server::routing::request_spec::PathAndQuerySpec::new(
+                            ::aws_smithy_http_server::routing::request_spec::PathSpec::from_vector_unchecked(vec![
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("asks")),
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Label,
+    ::aws_smithy_http_server::routing::request_spec::PathSegment::Literal(String::from("withdraw")),
 ]),
                             ::aws_smithy_http_server::routing::request_spec::QuerySpec::from_vector_unchecked(vec![
 ])
@@ -2821,19 +4058,25 @@ impl ResourceScheduler<()> {
         config: ResourceSchedulerConfig<L, HttpPl, ModelPl>,
     ) -> ResourceSchedulerBuilder<Body, L, HttpPl, ModelPl> {
         ResourceSchedulerBuilder {
+            ask_permit: None,
             beat_run: None,
             begin_run: None,
             end_run: None,
             get_health: None,
             get_lines: None,
+            get_scope: None,
             get_state: None,
+            list_asks: None,
             list_notices: None,
             list_permits: None,
             list_runs: None,
             place_permit: None,
             put_lines: None,
+            put_scope: None,
             remove_permit: None,
+            set_auto: None,
             take_notice: None,
+            withdraw_ask: None,
             layer: config.layers,
             http_plugin: config.http_plugins,
             model_plugin: config.model_plugins,
@@ -2861,19 +4104,25 @@ impl ResourceScheduler<()> {
         model_plugin: ModelPl,
     ) -> ResourceSchedulerBuilder<Body, ::tower::layer::util::Identity, HttpPl, ModelPl> {
         ResourceSchedulerBuilder {
+            ask_permit: None,
             beat_run: None,
             begin_run: None,
             end_run: None,
             get_health: None,
             get_lines: None,
+            get_scope: None,
             get_state: None,
+            list_asks: None,
             list_notices: None,
             list_permits: None,
             list_runs: None,
             place_permit: None,
             put_lines: None,
+            put_scope: None,
             remove_permit: None,
+            set_auto: None,
             take_notice: None,
+            withdraw_ask: None,
             layer: ::tower::layer::util::Identity::new(),
             http_plugin,
             model_plugin,
@@ -2996,25 +4245,36 @@ where
 #[allow(clippy::enum_variant_names)]
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Operation {
+    AskPermit,
     BeatRun,
     BeginRun,
     EndRun,
     GetHealth,
     GetLines,
+    GetScope,
     GetState,
+    ListAsks,
     ListNotices,
     ListPermits,
     ListRuns,
     PlacePermit,
     PutLines,
+    PutScope,
     RemovePermit,
+    SetAuto,
     TakeNotice,
+    WithdrawAsk,
 }
 
 impl Operation {
     /// Returns the [operations](https://smithy.io/2.0/spec/service-types.html#operation) [`ShapeId`](::aws_smithy_http_server::shape_id::ShapeId).
     pub fn shape_id(&self) -> ::aws_smithy_http_server::shape_id::ShapeId {
         match self {
+            Operation::AskPermit => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#AskPermit",
+                "dev.resourcescheduler",
+                "AskPermit",
+            ),
             Operation::BeatRun => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#BeatRun",
                 "dev.resourcescheduler",
@@ -3040,10 +4300,20 @@ impl Operation {
                 "dev.resourcescheduler",
                 "GetLines",
             ),
+            Operation::GetScope => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#GetScope",
+                "dev.resourcescheduler",
+                "GetScope",
+            ),
             Operation::GetState => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#GetState",
                 "dev.resourcescheduler",
                 "GetState",
+            ),
+            Operation::ListAsks => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#ListAsks",
+                "dev.resourcescheduler",
+                "ListAsks",
             ),
             Operation::ListNotices => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#ListNotices",
@@ -3070,18 +4340,38 @@ impl Operation {
                 "dev.resourcescheduler",
                 "PutLines",
             ),
+            Operation::PutScope => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#PutScope",
+                "dev.resourcescheduler",
+                "PutScope",
+            ),
             Operation::RemovePermit => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#RemovePermit",
                 "dev.resourcescheduler",
                 "RemovePermit",
+            ),
+            Operation::SetAuto => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#SetAuto",
+                "dev.resourcescheduler",
+                "SetAuto",
             ),
             Operation::TakeNotice => ::aws_smithy_http_server::shape_id::ShapeId::new(
                 "dev.resourcescheduler#TakeNotice",
                 "dev.resourcescheduler",
                 "TakeNotice",
             ),
+            Operation::WithdrawAsk => ::aws_smithy_http_server::shape_id::ShapeId::new(
+                "dev.resourcescheduler#WithdrawAsk",
+                "dev.resourcescheduler",
+                "WithdrawAsk",
+            ),
         }
     }
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::AskPermit>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::AskPermit;
 }
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::BeatRun>
     for ResourceScheduler<L>
@@ -3108,10 +4398,20 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
 {
     const VALUE: Operation = Operation::GetLines;
 }
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetScope>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::GetScope;
+}
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::GetState>
     for ResourceScheduler<L>
 {
     const VALUE: Operation = Operation::GetState;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ListAsks>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::ListAsks;
 }
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::ListNotices>
     for ResourceScheduler<L>
@@ -3138,15 +4438,30 @@ impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_sh
 {
     const VALUE: Operation = Operation::PutLines;
 }
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::PutScope>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::PutScope;
+}
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::RemovePermit>
     for ResourceScheduler<L>
 {
     const VALUE: Operation = Operation::RemovePermit;
 }
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::SetAuto>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::SetAuto;
+}
 impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::TakeNotice>
     for ResourceScheduler<L>
 {
     const VALUE: Operation = Operation::TakeNotice;
+}
+impl<L> ::aws_smithy_http_server::service::ContainsOperation<crate::operation_shape::WithdrawAsk>
+    for ResourceScheduler<L>
+{
+    const VALUE: Operation = Operation::WithdrawAsk;
 }
 
 impl<S> ::aws_smithy_http_server::service::ServiceShape for ResourceScheduler<S> {
@@ -3298,16 +4613,16 @@ impl<L, H, M> ResourceSchedulerConfigBuilder<L, H, M> {
 ///
 /// ```rust
 /// scope! {
-///     /// Includes [`BeatRun`], excluding all other operations.
+///     /// Includes [`AskPermit`], excluding all other operations.
 ///     struct ScopeA {
-///         includes: [BeatRun]
+///         includes: [AskPermit]
 ///     }
 /// }
 ///
 /// scope! {
-///     /// Excludes [`BeatRun`], excluding all other operations.
+///     /// Excludes [`AskPermit`], excluding all other operations.
 ///     struct ScopeB {
-///         excludes: [BeatRun]
+///         excludes: [AskPermit]
 ///     }
 /// }
 ///
@@ -3317,8 +4632,8 @@ impl<L, H, M> ResourceSchedulerConfigBuilder<L, H, M> {
 /// # impl<S, Op, T> Plugin<S, Op, T> for MockPlugin { type Output = u32; fn apply(&self, input: T) -> u32 { 3 } }
 /// # let scoped_a = Scoped::new::<ScopeA>(MockPlugin);
 /// # let scoped_b = Scoped::new::<ScopeB>(MockPlugin);
-/// # let a = Plugin::<(), resource_scheduler_sdk::operation_shape::BeatRun, u64>::apply(&scoped_a, 6);
-/// # let b = Plugin::<(), resource_scheduler_sdk::operation_shape::BeatRun, u64>::apply(&scoped_b, 6);
+/// # let a = Plugin::<(), resource_scheduler_sdk::operation_shape::AskPermit, u64>::apply(&scoped_a, 6);
+/// # let b = Plugin::<(), resource_scheduler_sdk::operation_shape::AskPermit, u64>::apply(&scoped_b, 6);
 /// # assert_eq!(a, 3_u32);
 /// # assert_eq!(b, 6_u64);
 /// ```
@@ -3341,6 +4656,15 @@ macro_rules! scope {
                     (@ $ name: ident, $ contains: ident ($($ member: ident)*) ($($ temp: ident)*) ()) => {
                         scope! { @ $ name, $ contains ($($ member)*) () ($($ temp)*) }
                     };
+
+                        // AskPermit match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (AskPermit $($ member: ident)*) ($($ temp: ident)*) (AskPermit $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // AskPermit match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (AskPermit $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (AskPermit $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
 
                         // BeatRun match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (BeatRun $($ member: ident)*) ($($ temp: ident)*) (BeatRun $($ not_member: ident)*)) => {
@@ -3387,6 +4711,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (GetLines $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // GetScope match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (GetScope $($ member: ident)*) ($($ temp: ident)*) (GetScope $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // GetScope match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (GetScope $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (GetScope $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                         // GetState match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (GetState $($ member: ident)*) ($($ temp: ident)*) (GetState $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -3394,6 +4727,15 @@ macro_rules! scope {
                         // GetState match not found, pop from `not_member` into `temp` stack
                         (@ $ name: ident, $ contains: ident (GetState $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains (GetState $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // ListAsks match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (ListAsks $($ member: ident)*) ($($ temp: ident)*) (ListAsks $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // ListAsks match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (ListAsks $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (ListAsks $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
                         // ListNotices match found, pop from both `member` and `not_member`
@@ -3441,6 +4783,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (PutLines $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // PutScope match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (PutScope $($ member: ident)*) ($($ temp: ident)*) (PutScope $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // PutScope match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (PutScope $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (PutScope $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                         // RemovePermit match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (RemovePermit $($ member: ident)*) ($($ temp: ident)*) (RemovePermit $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -3450,6 +4801,15 @@ macro_rules! scope {
                             scope! { @ $ name, $ contains (RemovePermit $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
+                        // SetAuto match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (SetAuto $($ member: ident)*) ($($ temp: ident)*) (SetAuto $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // SetAuto match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (SetAuto $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (SetAuto $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
                         // TakeNotice match found, pop from both `member` and `not_member`
                         (@ $ name: ident, $ contains: ident (TakeNotice $($ member: ident)*) ($($ temp: ident)*) (TakeNotice $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
@@ -3457,6 +4817,15 @@ macro_rules! scope {
                         // TakeNotice match not found, pop from `not_member` into `temp` stack
                         (@ $ name: ident, $ contains: ident (TakeNotice $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
                             scope! { @ $ name, $ contains (TakeNotice $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
+                        };
+
+                        // WithdrawAsk match found, pop from both `member` and `not_member`
+                        (@ $ name: ident, $ contains: ident (WithdrawAsk $($ member: ident)*) ($($ temp: ident)*) (WithdrawAsk $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains ($($ member)*) ($($ temp)*) ($($ not_member)*) }
+                        };
+                        // WithdrawAsk match not found, pop from `not_member` into `temp` stack
+                        (@ $ name: ident, $ contains: ident (WithdrawAsk $($ member: ident)*) ($($ temp: ident)*) ($ other: ident $($ not_member: ident)*)) => {
+                            scope! { @ $ name, $ contains (WithdrawAsk $($ member)*) ($ other $($ temp)*) ($($ not_member)*) }
                         };
 
                     (
@@ -3473,7 +4842,7 @@ macro_rules! scope {
                                 excludes: []
                             }
                         }
-                        scope! { @ $ name, False ($($ include)*) () (BeatRun BeginRun EndRun GetHealth GetLines GetState ListNotices ListPermits ListRuns PlacePermit PutLines RemovePermit TakeNotice) }
+                        scope! { @ $ name, False ($($ include)*) () (AskPermit BeatRun BeginRun EndRun GetHealth GetLines GetScope GetState ListAsks ListNotices ListPermits ListRuns PlacePermit PutLines PutScope RemovePermit SetAuto TakeNotice WithdrawAsk) }
                     };
                     (
                         $(#[$ attrs:meta])*
@@ -3490,6 +4859,6 @@ macro_rules! scope {
                                 excludes: [$($ exclude),*]
                             }
                         }
-                        scope! { @ $ name, True ($($ exclude)*) () (BeatRun BeginRun EndRun GetHealth GetLines GetState ListNotices ListPermits ListRuns PlacePermit PutLines RemovePermit TakeNotice) }
+                        scope! { @ $ name, True ($($ exclude)*) () (AskPermit BeatRun BeginRun EndRun GetHealth GetLines GetScope GetState ListAsks ListNotices ListPermits ListRuns PlacePermit PutLines PutScope RemovePermit SetAuto TakeNotice WithdrawAsk) }
                     };
                 }

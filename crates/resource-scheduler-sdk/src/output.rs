@@ -451,6 +451,182 @@ impl TakeNoticeOutput {
         crate::output::take_notice_output::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct AskPermitOutput {
+    /// 頼んだ結果。
+    pub outcome: crate::model::AskOutcome,
+    /// 頼み 1 つ。
+    pub ask: crate::model::Ask,
+    /// 置いた割り当て（`placed` の時）。
+    pub permit: ::std::option::Option<crate::model::Permit>,
+    /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+    pub ahead: ::std::option::Option<i32>,
+    /// 重なる割り当て（`hold` が `busy`・`pairLoad` の時）。
+    pub holding: ::std::vec::Vec<crate::model::Permit>,
+    /// 同じ長さの割り当てが入る、いちばん早い始まり（`hold` が `busy` の時）。
+    pub free: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 判じた時の今。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl AskPermitOutput {
+    /// 頼んだ結果。
+    pub fn outcome(&self) -> &crate::model::AskOutcome {
+        &self.outcome
+    }
+    /// 頼み 1 つ。
+    pub fn ask(&self) -> &crate::model::Ask {
+        &self.ask
+    }
+    /// 置いた割り当て（`placed` の時）。
+    pub fn permit(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.permit.as_ref()
+    }
+    /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+    pub fn ahead(&self) -> ::std::option::Option<i32> {
+        self.ahead
+    }
+    /// 重なる割り当て（`hold` が `busy`・`pairLoad` の時）。
+    pub fn holding(&self) -> &[crate::model::Permit] {
+        use std::ops::Deref;
+        self.holding.deref()
+    }
+    /// 同じ長さの割り当てが入る、いちばん早い始まり（`hold` が `busy` の時）。
+    pub fn free(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.free.as_ref()
+    }
+    /// 判じた時の今。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl AskPermitOutput {
+    /// Creates a new builder-style object to manufacture [`AskPermitOutput`](crate::output::AskPermitOutput).
+    pub fn builder() -> crate::output::ask_permit_output::Builder {
+        crate::output::ask_permit_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct WithdrawAskOutput {
+    /// この呼びで取り下げた（待っていない頼み・知らない id なら偽）。
+    pub withdrawn: bool,
+    /// 頼みの今（知らない id なら無い）。
+    pub ask: ::std::option::Option<crate::model::Ask>,
+}
+impl WithdrawAskOutput {
+    /// この呼びで取り下げた（待っていない頼み・知らない id なら偽）。
+    pub fn withdrawn(&self) -> bool {
+        self.withdrawn
+    }
+    /// 頼みの今（知らない id なら無い）。
+    pub fn ask(&self) -> ::std::option::Option<&crate::model::Ask> {
+        self.ask.as_ref()
+    }
+}
+impl WithdrawAskOutput {
+    /// Creates a new builder-style object to manufacture [`WithdrawAskOutput`](crate::output::WithdrawAskOutput).
+    pub fn builder() -> crate::output::withdraw_ask_output::Builder {
+        crate::output::withdraw_ask_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct ListAsksOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub asks: ::std::vec::Vec<crate::model::Ask>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ListAsksOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn asks(&self) -> &[crate::model::Ask] {
+        use std::ops::Deref;
+        self.asks.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ListAsksOutput {
+    /// Creates a new builder-style object to manufacture [`ListAsksOutput`](crate::output::ListAsksOutput).
+    pub fn builder() -> crate::output::list_asks_output::Builder {
+        crate::output::list_asks_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GetScopeOutput {
+    /// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+    pub scope: crate::model::Scope,
+    /// 自動を効かせているか。初めは止めたまま。
+    pub auto: bool,
+}
+impl GetScopeOutput {
+    /// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+    pub fn scope(&self) -> &crate::model::Scope {
+        &self.scope
+    }
+    /// 自動を効かせているか。初めは止めたまま。
+    pub fn auto(&self) -> bool {
+        self.auto
+    }
+}
+impl GetScopeOutput {
+    /// Creates a new builder-style object to manufacture [`GetScopeOutput`](crate::output::GetScopeOutput).
+    pub fn builder() -> crate::output::get_scope_output::Builder {
+        crate::output::get_scope_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct PutScopeOutput {
+    /// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+    pub scope: crate::model::Scope,
+}
+impl PutScopeOutput {
+    /// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+    pub fn scope(&self) -> &crate::model::Scope {
+        &self.scope
+    }
+}
+impl PutScopeOutput {
+    /// Creates a new builder-style object to manufacture [`PutScopeOutput`](crate::output::PutScopeOutput).
+    pub fn builder() -> crate::output::put_scope_output::Builder {
+        crate::output::put_scope_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct SetAutoOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub auto: bool,
+}
+impl SetAutoOutput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn auto(&self) -> bool {
+        self.auto
+    }
+}
+impl SetAutoOutput {
+    /// Creates a new builder-style object to manufacture [`SetAutoOutput`](crate::output::SetAutoOutput).
+    pub fn builder() -> crate::output::set_auto_output::Builder {
+        crate::output::set_auto_output::Builder::default()
+    }
+}
 /// See [`GetHealthOutput`](crate::output::GetHealthOutput).
 pub mod get_health_output {
 
@@ -1412,6 +1588,428 @@ pub mod take_notice_output {
         ) -> Result<crate::output::TakeNoticeOutput, ConstraintViolation> {
             Ok(crate::output::TakeNoticeOutput {
                 taken: self.taken.ok_or(ConstraintViolation::MissingTaken)?,
+            })
+        }
+    }
+}
+/// See [`AskPermitOutput`](crate::output::AskPermitOutput).
+pub mod ask_permit_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `outcome` was not provided but it is required when building `AskPermitOutput`.
+        MissingOutcome,
+        /// `ask` was not provided but it is required when building `AskPermitOutput`.
+        MissingAsk,
+        /// `holding` was not provided but it is required when building `AskPermitOutput`.
+        MissingHolding,
+        /// `now` was not provided but it is required when building `AskPermitOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingOutcome => write!(
+                    f,
+                    "`outcome` was not provided but it is required when building `AskPermitOutput`"
+                ),
+                ConstraintViolation::MissingAsk => write!(
+                    f,
+                    "`ask` was not provided but it is required when building `AskPermitOutput`"
+                ),
+                ConstraintViolation::MissingHolding => write!(
+                    f,
+                    "`holding` was not provided but it is required when building `AskPermitOutput`"
+                ),
+                ConstraintViolation::MissingNow => write!(
+                    f,
+                    "`now` was not provided but it is required when building `AskPermitOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::AskPermitOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`AskPermitOutput`](crate::output::AskPermitOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) outcome: ::std::option::Option<crate::model::AskOutcome>,
+        pub(crate) ask: ::std::option::Option<crate::model::Ask>,
+        pub(crate) permit: ::std::option::Option<crate::model::Permit>,
+        pub(crate) ahead: ::std::option::Option<i32>,
+        pub(crate) holding: ::std::option::Option<::std::vec::Vec<crate::model::Permit>>,
+        pub(crate) free: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// 頼んだ結果。
+        pub fn outcome(mut self, input: crate::model::AskOutcome) -> Self {
+            self.outcome = Some(input);
+            self
+        }
+        /// 頼み 1 つ。
+        pub fn ask(mut self, input: crate::model::Ask) -> Self {
+            self.ask = Some(input);
+            self
+        }
+        /// 置いた割り当て（`placed` の時）。
+        pub fn permit(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+        pub fn ahead(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.ahead = input;
+            self
+        }
+        /// 重なる割り当て（`hold` が `busy`・`pairLoad` の時）。
+        pub fn holding(mut self, input: ::std::vec::Vec<crate::model::Permit>) -> Self {
+            self.holding = Some(input);
+            self
+        }
+        /// 同じ長さの割り当てが入る、いちばん早い始まり（`hold` が `busy` の時）。
+        pub fn free(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.free = input;
+            self
+        }
+        /// 判じた時の今。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`AskPermitOutput`](crate::output::AskPermitOutput).
+        ///
+        /// The builder fails to construct a [`AskPermitOutput`](crate::output::AskPermitOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::AskPermitOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::AskPermitOutput, ConstraintViolation> {
+            Ok(crate::output::AskPermitOutput {
+                outcome: self.outcome.ok_or(ConstraintViolation::MissingOutcome)?,
+                ask: self.ask.ok_or(ConstraintViolation::MissingAsk)?,
+                permit: self.permit,
+                ahead: self.ahead,
+                holding: self.holding.ok_or(ConstraintViolation::MissingHolding)?,
+                free: self.free,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`WithdrawAskOutput`](crate::output::WithdrawAskOutput).
+pub mod withdraw_ask_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `withdrawn` was not provided but it is required when building `WithdrawAskOutput`.
+        MissingWithdrawn,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingWithdrawn => write!(f, "`withdrawn` was not provided but it is required when building `WithdrawAskOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::WithdrawAskOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`WithdrawAskOutput`](crate::output::WithdrawAskOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) withdrawn: ::std::option::Option<bool>,
+        pub(crate) ask: ::std::option::Option<crate::model::Ask>,
+    }
+    impl Builder {
+        /// この呼びで取り下げた（待っていない頼み・知らない id なら偽）。
+        pub fn withdrawn(mut self, input: bool) -> Self {
+            self.withdrawn = Some(input);
+            self
+        }
+        /// 頼みの今（知らない id なら無い）。
+        pub fn ask(mut self, input: ::std::option::Option<crate::model::Ask>) -> Self {
+            self.ask = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`WithdrawAskOutput`](crate::output::WithdrawAskOutput).
+        ///
+        /// The builder fails to construct a [`WithdrawAskOutput`](crate::output::WithdrawAskOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::WithdrawAskOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::WithdrawAskOutput, ConstraintViolation> {
+            Ok(crate::output::WithdrawAskOutput {
+                withdrawn: self
+                    .withdrawn
+                    .ok_or(ConstraintViolation::MissingWithdrawn)?,
+                ask: self.ask,
+            })
+        }
+    }
+}
+/// See [`ListAsksOutput`](crate::output::ListAsksOutput).
+pub mod list_asks_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `asks` was not provided but it is required when building `ListAsksOutput`.
+        MissingAsks,
+        /// `now` was not provided but it is required when building `ListAsksOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingAsks => write!(
+                    f,
+                    "`asks` was not provided but it is required when building `ListAsksOutput`"
+                ),
+                ConstraintViolation::MissingNow => write!(
+                    f,
+                    "`now` was not provided but it is required when building `ListAsksOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ListAsksOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListAsksOutput`](crate::output::ListAsksOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) asks: ::std::option::Option<::std::vec::Vec<crate::model::Ask>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn asks(mut self, input: ::std::vec::Vec<crate::model::Ask>) -> Self {
+            self.asks = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ListAsksOutput`](crate::output::ListAsksOutput).
+        ///
+        /// The builder fails to construct a [`ListAsksOutput`](crate::output::ListAsksOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ListAsksOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ListAsksOutput, ConstraintViolation> {
+            Ok(crate::output::ListAsksOutput {
+                asks: self.asks.ok_or(ConstraintViolation::MissingAsks)?,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`GetScopeOutput`](crate::output::GetScopeOutput).
+pub mod get_scope_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `scope` was not provided but it is required when building `GetScopeOutput`.
+        MissingScope,
+        /// `auto` was not provided but it is required when building `GetScopeOutput`.
+        MissingAuto,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingScope => write!(
+                    f,
+                    "`scope` was not provided but it is required when building `GetScopeOutput`"
+                ),
+                ConstraintViolation::MissingAuto => write!(
+                    f,
+                    "`auto` was not provided but it is required when building `GetScopeOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::GetScopeOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetScopeOutput`](crate::output::GetScopeOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) scope: ::std::option::Option<crate::model::Scope>,
+        pub(crate) auto: ::std::option::Option<bool>,
+    }
+    impl Builder {
+        /// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+        pub fn scope(mut self, input: crate::model::Scope) -> Self {
+            self.scope = Some(input);
+            self
+        }
+        /// 自動を効かせているか。初めは止めたまま。
+        pub fn auto(mut self, input: bool) -> Self {
+            self.auto = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`GetScopeOutput`](crate::output::GetScopeOutput).
+        ///
+        /// The builder fails to construct a [`GetScopeOutput`](crate::output::GetScopeOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::GetScopeOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::GetScopeOutput, ConstraintViolation> {
+            Ok(crate::output::GetScopeOutput {
+                scope: self.scope.ok_or(ConstraintViolation::MissingScope)?,
+                auto: self.auto.ok_or(ConstraintViolation::MissingAuto)?,
+            })
+        }
+    }
+}
+/// See [`PutScopeOutput`](crate::output::PutScopeOutput).
+pub mod put_scope_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `scope` was not provided but it is required when building `PutScopeOutput`.
+        MissingScope,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingScope => write!(
+                    f,
+                    "`scope` was not provided but it is required when building `PutScopeOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::PutScopeOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PutScopeOutput`](crate::output::PutScopeOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) scope: ::std::option::Option<crate::model::Scope>,
+    }
+    impl Builder {
+        /// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+        pub fn scope(mut self, input: crate::model::Scope) -> Self {
+            self.scope = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`PutScopeOutput`](crate::output::PutScopeOutput).
+        ///
+        /// The builder fails to construct a [`PutScopeOutput`](crate::output::PutScopeOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::PutScopeOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::PutScopeOutput, ConstraintViolation> {
+            Ok(crate::output::PutScopeOutput {
+                scope: self.scope.ok_or(ConstraintViolation::MissingScope)?,
+            })
+        }
+    }
+}
+/// See [`SetAutoOutput`](crate::output::SetAutoOutput).
+pub mod set_auto_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `auto` was not provided but it is required when building `SetAutoOutput`.
+        MissingAuto,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingAuto => write!(
+                    f,
+                    "`auto` was not provided but it is required when building `SetAutoOutput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::SetAutoOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`SetAutoOutput`](crate::output::SetAutoOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) auto: ::std::option::Option<bool>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn auto(mut self, input: bool) -> Self {
+            self.auto = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`SetAutoOutput`](crate::output::SetAutoOutput).
+        ///
+        /// The builder fails to construct a [`SetAutoOutput`](crate::output::SetAutoOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::SetAutoOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::SetAutoOutput, ConstraintViolation> {
+            Ok(crate::output::SetAutoOutput {
+                auto: self.auto.ok_or(ConstraintViolation::MissingAuto)?,
             })
         }
     }

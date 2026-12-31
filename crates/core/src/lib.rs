@@ -4,14 +4,14 @@
 //! - [`freshness`] は、測った値 1 つが、判じに使えるほど新しいかの読み。
 //! - [`lines`] は、判じに使う線の値の組。
 //! - [`permit`] は、CPU の割り当てを置いてよいかの判じ。
+//! - [`queue`] は、頼みの列: 頼みを、自動で割り当ててよいかの判じ。
 //! - [`run`] は、回を始めてよいかの判じ。
 //! - [`state`] は、値の出どころごとの新しさと、全体が使えるか。
-//!
-//! 割り当てを自動で出してよいかの判じは、後の PR で足す。
 
 pub mod asks;
 pub mod freshness;
 pub mod lines;
 pub mod permit;
+pub mod queue;
 pub mod run;
 pub mod state;

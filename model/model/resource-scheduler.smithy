@@ -35,6 +35,12 @@ service ResourceScheduler {
         ListRuns
         ListNotices
         TakeNotice
+        AskPermit
+        WithdrawAsk
+        ListAsks
+        GetScope
+        PutScope
+        SetAuto
     ]
     errors: [
         Forbidden
@@ -508,6 +514,10 @@ operation PlacePermit {
 
         /// 呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。
         load1: Double
+
+        /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す
+        /// （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。
+        askId: String
 
         @required
         lines: Lines
@@ -1190,6 +1200,378 @@ operation TakeNotice {
         /// この呼びで受け取った（もう受け取ってあった・知らない番号なら偽）。
         @required
         taken: Boolean
+    }
+
+    errors: [
+        ValidationException
+    ]
+}
+
+// ---- 頼みの列 ----
+
+/// 自動で割り当ててよい範囲（環境の受け持ちが置く）。
+structure Scope {
+    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+    @required
+    kinds: Kinds
+
+    /// 1 つの割り当ての長さの上限（分）。
+    @required
+    maxMinutes: Integer
+
+    /// 割り当ての内の回数の上限。
+    @required
+    maxRuns: Integer
+
+    /// 30 分の内の回数の上限。
+    @required
+    maxPer30: Integer
+
+    /// 割り当てる時の 1 分の load の線（これ以上なら割り当てない）。
+    @required
+    loadBelow: Integer
+
+    /// 頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。
+    @required
+    pollSeconds: Integer
+
+    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+    @required
+    keeperWaitMinutes: Integer
+}
+
+/// 頼みの状態。
+enum AskState {
+    /// 列で待っている。
+    WAITING = "waiting"
+
+    /// 割り当てを置いた。
+    PLACED = "placed"
+
+    /// 取り下げた。
+    WITHDRAWN = "withdrawn"
+
+    /// 聞きに来ないので、列から外した。
+    EXPIRED = "expired"
+}
+
+/// 自動では今割り当てない訳。
+enum HoldReason {
+    /// 範囲の外。環境の受け持ちの判じが要る。
+    OUTSIDE = "outside"
+
+    /// 自動を止めている。環境の受け持ちの判じが要る。
+    AUTO_OFF = "autoOff"
+
+    /// 列の前に、待っている頼みが在る。
+    NOT_HEAD = "notHead"
+
+    /// 計測の値が古いか、欠けている。
+    METRICS = "metrics"
+
+    /// load が範囲の線（`loadBelow`）以上。
+    LOAD = "load"
+
+    /// 時刻の重なる割り当てが在る。
+    BUSY = "busy"
+
+    /// 軽い割り当ての 2 つ目で、load が線（`lightLoad`）以上。
+    PAIR_LOAD = "pairLoad"
+}
+
+/// 範囲の外になる訳。
+enum OutsideReason {
+    /// 軽い割り当てで流せる形でない。
+    NOT_LIGHT = "notLight"
+
+    /// 種が無いか、範囲の種でない物が在る。
+    KIND = "kind"
+
+    /// 長さが範囲の上限を越える。
+    MINUTES = "minutes"
+
+    /// 回数が範囲の上限を越える。
+    RUNS = "runs"
+
+    /// 30 分の回数が範囲の上限を越える。
+    PER30 = "per30"
+}
+
+list OutsideReasons {
+    member: OutsideReason
+}
+
+/// 頼み 1 つ。
+structure Ask {
+    /// 頼んだ側が作った id。
+    @required
+    id: String
+
+    @required
+    key: String
+
+    @required
+    project: String
+
+    @required
+    what: String
+
+    @required
+    minutes: Integer
+
+    /// 軽い割り当てで流せる形だと、頼んだ側が確かめた。
+    @required
+    light: Boolean
+
+    @required
+    kinds: Kinds
+
+    runs: Integer
+
+    per30: Integer
+
+    @required
+    state: AskState
+
+    /// 環境の受け持ちの判じを待っているか（最後の判じ）。
+    @required
+    keeper: Boolean
+
+    /// 自動で割り当てなかった訳（最後の判じ）。
+    hold: HoldReason
+
+    /// 範囲の外の訳（`hold` が `outside` の時）。
+    @required
+    outside: OutsideReasons
+
+    /// 最後の判じに使った 1 分の load（計測から読めた時）。
+    load1: Double
+
+    /// 最後に判じた時刻。
+    judgedAt: DateTime
+
+    /// 頼んだ時刻。
+    @required
+    askedAt: DateTime
+
+    /// 最後に聞きに来た時刻。
+    @required
+    seenAt: DateTime
+
+    /// 置いた割り当ての番号（`placed` の時）。
+    permitId: Long
+
+    /// 自動で置いたか（偽なら、環境の受け持ちが置いた）。
+    @required
+    auto: Boolean
+}
+
+list Asks {
+    member: Ask
+}
+
+/// 頼んだ結果。
+enum AskOutcome {
+    /// 割り当てを置いた（`permit`）。
+    PLACED = "placed"
+
+    /// 列で待つ。聞き直しに来る（`pollSeconds` の内に）。
+    WAITING = "waiting"
+
+    /// 環境の受け持ちの判じが要る。今の道（受け持ちへの頼み）で送る。列には順が残る。
+    KEEPER = "keeper"
+
+    /// この id の頼みは、もう閉じている（取り下げた・聞きに来ないので外した）。続けるなら、新しい id で頼み直す。
+    CLOSED = "closed"
+}
+
+/// 割り当てを頼む・聞き直す。判じと書き込みを、1 つの transaction でする。
+///
+/// - 初めての `id` なら、列の後ろに並べてから判じる。同じ `id` なら聞き直しで、列の順はそのまま（中身は初めの物を使う）。
+/// - 範囲（`GetScope`）の内の頼みで、自動が効いていて、列の頭で、計測の値が新しく、load が範囲の線より低く、
+///   時刻の重なる割り当てが無ければ（軽い割り当て 1 つとは重ねてよい。`PlacePermit` と同じ判じ）、
+///   今からの軽い割り当てを置く（`placed`）。
+/// - 置けなければ列で待つ（`waiting`。訳は `hold`）。`pollSeconds` の内に、同じ `id` で聞き直す。聞きに来ない頼みは外す。
+/// - 範囲の外の頼みと、自動を止めている間の頼みは、環境の受け持ちの判じに回す（`keeper`）。列には順が残り、
+///   後ろの頼みは追い越さない。受け持ちが `PlacePermit` の `askId` で割り当てるか、`WithdrawAsk` で取り下げるか、
+///   `keeperWaitMinutes` が過ぎると、列から外れる。
+/// - `placed` を受けたら、同じ `id` でもう 1 度聞く（受け取りの印）。自動で置いた割り当ては、`pollSeconds` の内に
+///   印も回の始まりも無ければ、取り消す（答えが届かなかった頼みの割り当てを残さない）。
+/// - どの結果も 200 で返す。
+@http(method: "POST", uri: "/asks")
+@tags(["頼みの列"])
+operation AskPermit {
+    input := {
+        /// 頼む側が作る id（英数字と `-` の 8 字から 64 字）。
+        @required
+        id: String
+
+        /// 割り当てを受けるメンバーの Key。
+        @required
+        key: String
+
+        @required
+        project: String
+
+        /// 何を流すか（1 行）。
+        @required
+        what: String
+
+        /// 長さ（分）。
+        @required
+        minutes: Integer
+
+        /// 軽い割り当てで流せる形だと、頼む側が命令の字から確かめた。
+        light: Boolean
+
+        kinds: Kinds
+
+        runs: Integer
+
+        per30: Integer
+
+        @required
+        lines: Lines
+
+        /// 頼む者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        @required
+        outcome: AskOutcome
+
+        @required
+        ask: Ask
+
+        /// 置いた割り当て（`placed` の時）。
+        permit: Permit
+
+        /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+        ahead: Integer
+
+        /// 重なる割り当て（`hold` が `busy`・`pairLoad` の時）。
+        @required
+        holding: Permits
+
+        /// 同じ長さの割り当てが入る、いちばん早い始まり（`hold` が `busy` の時）。
+        free: DateTime
+
+        /// 判じた時の今。
+        @required
+        now: DateTime
+    }
+
+    errors: [
+        ValidationException
+        LinesMismatch
+    ]
+}
+
+/// 待っている頼みを取り下げる。置いた後の頼みは取り下げない（割り当ては `RemovePermit` で消す）。
+@http(method: "POST", uri: "/asks/{id}/withdraw")
+@tags(["頼みの列"])
+operation WithdrawAsk {
+    input := {
+        @required
+        @httpLabel
+        id: String
+
+        /// 取り下げる者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        /// この呼びで取り下げた（待っていない頼み・知らない id なら偽）。
+        @required
+        withdrawn: Boolean
+
+        /// 頼みの今（知らない id なら無い）。
+        ask: Ask
+    }
+
+    errors: [
+        ValidationException
+    ]
+}
+
+/// 列で待っている頼み。頼んだ順。
+@readonly
+@http(method: "GET", uri: "/asks")
+@tags(["頼みの列"])
+operation ListAsks {
+    input := {}
+
+    output := {
+        @required
+        asks: Asks
+
+        @required
+        now: DateTime
+    }
+}
+
+/// 自動で割り当ててよい範囲と、自動を効かせているか。範囲をまだ置いていなければ、初めの値を返す。
+@readonly
+@http(method: "GET", uri: "/scope")
+@tags(["頼みの列"])
+operation GetScope {
+    input := {}
+
+    output := {
+        @required
+        scope: Scope
+
+        /// 自動を効かせているか。初めは止めたまま。
+        @required
+        auto: Boolean
+    }
+}
+
+/// 範囲を置く（環境の受け持ちの操作）。
+@idempotent
+@http(method: "PUT", uri: "/scope")
+@tags(["頼みの列"])
+operation PutScope {
+    input := {
+        @required
+        scope: Scope
+
+        /// 置く者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        @required
+        scope: Scope
+    }
+
+    errors: [
+        ValidationException
+    ]
+}
+
+/// 自動を止める・戻す（環境の受け持ちの操作）。止めている間は、範囲の内の頼みも受け持ちの判じに回す。
+@idempotent
+@http(method: "PUT", uri: "/auto")
+@tags(["頼みの列"])
+operation SetAuto {
+    input := {
+        /// 効かせるなら真、止めるなら偽。
+        @required
+        on: Boolean
+
+        /// 替える者の名（記録に残す）。
+        @required
+        by: String
+    }
+
+    output := {
+        @required
+        auto: Boolean
     }
 
     errors: [

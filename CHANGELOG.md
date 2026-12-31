@@ -8,3 +8,4 @@
 - 線の値の組を覚える操作（`GetLines`・`PutLines`）と、割り当てを置く・読む・消す操作（`PlacePermit`・`ListPermits`・`RemovePermit`）を足した。置く時の重なりの判じと書き込みは、1 つの transaction でする。書く操作の 503 は「書けたか分からない」と答える（送り直す前に読んで確かめる）。
 - 回（命令 1 度の流し）を始めてよいかを判じて記す操作（`BeginRun`）と、心拍（`BeatRun`）・終わり（`EndRun`）・流れている回の読み（`ListRuns`）を足した。判じと始まりの書き込みは、1 つの transaction でする。
 - 割り当てのいつまでを「新しく回を始めるのを止める時刻」にした: 流れている回が在る間は、いつまでを過ぎても空けない（`heldUntil`）。回が長さの上限（軽い回 5 分・Blender 10 分・ほか 60 分）を越えたら空けて、知らせ（`ListNotices`・`TakeNotice`）を控える。線の値に `blenderRunSeconds` を足した。
+- 頼みの列を足した: 割り当てを頼む・聞き直す（`AskPermit`）・取り下げる（`WithdrawAsk`）・列を読む（`ListAsks`）と、自動で割り当ててよい範囲（`GetScope`・`PutScope`）・自動を止める／戻す（`SetAuto`）。範囲の内の頼みには、列の頭で、計測の値が新しく load が低く、重なる割り当てが無い時に、同じ transaction で軽い割り当てを置く。自動は、初めは止めてある。`PlacePermit` に `askId` を足した。

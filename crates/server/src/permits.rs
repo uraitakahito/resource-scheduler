@@ -18,6 +18,7 @@ use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::lines;
 use crate::notices;
+use crate::queue;
 use crate::runs;
 
 /// 名（`by`・`project`）の長さの上限。
@@ -71,7 +72,7 @@ impl Stored {
         })
     }
 
-    fn slot(&self) -> Slot {
+    pub(crate) fn slot(&self) -> Slot {
         Slot {
             id: self.id,
             key: self.key.clone(),
@@ -117,7 +118,7 @@ impl Stored {
     }
 }
 
-fn kind_model(kind: Kind) -> model::Kind {
+pub(crate) fn kind_model(kind: Kind) -> model::Kind {
     match kind {
         Kind::Cargo => model::Kind::Cargo,
         Kind::Vitest => model::Kind::Vitest,
@@ -247,6 +248,60 @@ pub(crate) async fn model_of(
     Ok(find(conn, id, operation).await?.as_ref().map(Stored::model))
 }
 
+/// 割り当ての行を書く（判じた後に呼ぶ）。
+pub(crate) async fn insert(
+    conn: &mut SqliteConnection,
+    ask: &Ask,
+    project: &str,
+    from: i64,
+    until: i64,
+    by: &str,
+    operation: &str,
+) -> Result<Stored, Failure> {
+    let kinds_text = ask
+        .kinds
+        .iter()
+        .map(|kind| kind.as_str())
+        .collect::<Vec<_>>()
+        .join(",");
+    let id: i64 = sqlx::query_scalar(
+        "insert into permits (key, project, what, from_at, until_at, light, raw, holds_pushes,
+           kinds, runs, per30, created_at, created_by)
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
+    )
+    .bind(&ask.key)
+    .bind(project)
+    .bind(&ask.what)
+    .bind(from)
+    .bind(until)
+    .bind(ask.light)
+    .bind(ask.raw)
+    .bind(ask.holds_pushes)
+    .bind(&kinds_text)
+    .bind(ask.runs)
+    .bind(ask.per30)
+    .bind(db::now())
+    .bind(by)
+    .fetch_one(conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    Ok(Stored {
+        id,
+        key: ask.key.clone(),
+        project: project.to_owned(),
+        what: ask.what.clone(),
+        from,
+        until,
+        light: ask.light,
+        raw: ask.raw,
+        holds_pushes: ask.holds_pushes,
+        kinds: ask.kinds.clone(),
+        runs: ask.runs,
+        per30: ask.per30,
+        held_until: None,
+    })
+}
+
 pub async fn place_permit(
     db: Arc<Db>,
     input: PlacePermitInput,
@@ -261,6 +316,7 @@ pub async fn place_permit(
     let mut kinds: Vec<Kind> = input.kinds.iter().flatten().map(kind_core).collect();
     kinds.sort_unstable();
     kinds.dedup();
+    let ask_id = input.ask_id.as_deref().map(queue::ask_id).transpose()?;
     let ask = Ask {
         key: input.key,
         what: input.what.trim().to_owned(),
@@ -282,6 +338,8 @@ pub async fn place_permit(
     let now = now_ms / 1000;
     // 回の長さの上限を越えた回は、先に知らせを控える（その回の割り当ては、もう空いている物として読む）。
     notices::sweep(&mut tx, now_ms, &lines, OP).await?;
+    // 聞きに来なくなった頼みと、受け取りの印の無い自動の割り当てを、先に片付ける。
+    queue::sweep(&mut tx, now_ms, OP).await?;
     let held = holding(&mut tx, now_ms, Some(&lines), OP).await?;
     let slots: Vec<Slot> = held.iter().map(Stored::slot).collect();
     let placed = place(now, &slots, &ask, &lines).map_err(|refused| Failure::invalid(refused.0))?;
@@ -293,50 +351,12 @@ pub async fn place_permit(
     };
     let output = match placed {
         Placed::Yes { from, until } => {
-            let kinds_text = ask
-                .kinds
-                .iter()
-                .map(|kind| kind.as_str())
-                .collect::<Vec<_>>()
-                .join(",");
-            let id: i64 = sqlx::query_scalar(
-                "insert into permits (key, project, what, from_at, until_at, light, raw, holds_pushes,
-                   kinds, runs, per30, created_at, created_by)
-                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
-            )
-            .bind(&ask.key)
-            .bind(&project)
-            .bind(&ask.what)
-            .bind(from)
-            .bind(until)
-            .bind(ask.light)
-            .bind(ask.raw)
-            .bind(ask.holds_pushes)
-            .bind(&kinds_text)
-            .bind(ask.runs)
-            .bind(ask.per30)
-            .bind(db::now())
-            .bind(&by)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(|e| Failure::db(OP, e))?;
-            let stored = Stored {
-                id,
-                key: ask.key.clone(),
-                project,
-                what: ask.what.clone(),
-                from,
-                until,
-                light: ask.light,
-                raw: ask.raw,
-                holds_pushes: ask.holds_pushes,
-                kinds: ask.kinds.clone(),
-                runs: ask.runs,
-                per30: ask.per30,
-                held_until: None,
-            };
+            let stored = insert(&mut tx, &ask, &project, from, until, &by, OP).await?;
+            if let Some(ask_id) = &ask_id {
+                queue::placed_by_keeper(&mut tx, ask_id, &ask.key, stored.id, now_ms, OP).await?;
+            }
             tracing::info!(
-                id,
+                id = stored.id,
                 key = ask.key,
                 from,
                 until,

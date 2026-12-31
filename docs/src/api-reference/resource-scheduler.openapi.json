@@ -6,6 +6,328 @@
     "description": "CPU 負荷の高い命令に資源の割り当てを出す、手元のサーバー。\n\n- URL は `http://127.0.0.1:8812/`。\n- 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。\n- 本文を読めない時は、どの操作も 400（型は `SerializationException`）。\n- 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。書く操作の 503 は、書けたか分からない（送り直す前に読んで確かめる）。\n- 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{\"message\": …}`。"
   },
   "paths": {
+    "/asks": {
+      "get": {
+        "description": "列で待っている頼み。頼んだ順。",
+        "operationId": "ListAsks",
+        "responses": {
+          "200": {
+            "description": "ListAsks 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListAsksResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "頼みの列"
+        ]
+      },
+      "post": {
+        "description": "割り当てを頼む・聞き直す。判じと書き込みを、1 つの transaction でする。\n\n- 初めての `id` なら、列の後ろに並べてから判じる。同じ `id` なら聞き直しで、列の順はそのまま（中身は初めの物を使う）。\n- 範囲（`GetScope`）の内の頼みで、自動が効いていて、列の頭で、計測の値が新しく、load が範囲の線より低く、\n  時刻の重なる割り当てが無ければ（軽い割り当て 1 つとは重ねてよい。`PlacePermit` と同じ判じ）、\n  今からの軽い割り当てを置く（`placed`）。\n- 置けなければ列で待つ（`waiting`。訳は `hold`）。`pollSeconds` の内に、同じ `id` で聞き直す。聞きに来ない頼みは外す。\n- 範囲の外の頼みと、自動を止めている間の頼みは、環境の受け持ちの判じに回す（`keeper`）。列には順が残り、\n  後ろの頼みは追い越さない。受け持ちが `PlacePermit` の `askId` で割り当てるか、`WithdrawAsk` で取り下げるか、\n  `keeperWaitMinutes` が過ぎると、列から外れる。\n- `placed` を受けたら、同じ `id` でもう 1 度聞く（受け取りの印）。自動で置いた割り当ては、`pollSeconds` の内に\n  印も回の始まりも無ければ、取り消す（答えが届かなかった頼みの割り当てを残さない）。\n- どの結果も 200 で返す。",
+        "operationId": "AskPermit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskPermitRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "AskPermit 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskPermitResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "LinesMismatch 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinesMismatchResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "頼みの列"
+        ]
+      }
+    },
+    "/asks/{id}/withdraw": {
+      "post": {
+        "description": "待っている頼みを取り下げる。置いた後の頼みは取り下げない（割り当ては `RemovePermit` で消す）。",
+        "operationId": "WithdrawAsk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawAskRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "WithdrawAsk 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WithdrawAskResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "頼みの列"
+        ]
+      }
+    },
+    "/auto": {
+      "put": {
+        "description": "自動を止める・戻す（環境の受け持ちの操作）。止めている間は、範囲の内の頼みも受け持ちの判じに回す。",
+        "operationId": "SetAuto",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAutoRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SetAuto 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetAutoResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "頼みの列"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "動いているかと、resource-scheduler の今の時刻。",
@@ -921,6 +1243,146 @@
         ]
       }
     },
+    "/scope": {
+      "get": {
+        "description": "自動で割り当ててよい範囲と、自動を効かせているか。範囲をまだ置いていなければ、初めの値を返す。",
+        "operationId": "GetScope",
+        "responses": {
+          "200": {
+            "description": "GetScope 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetScopeResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "頼みの列"
+        ]
+      },
+      "put": {
+        "description": "範囲を置く（環境の受け持ちの操作）。",
+        "operationId": "PutScope",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutScopeRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "PutScope 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PutScopeResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "頼みの列"
+        ]
+      }
+    },
     "/state": {
       "get": {
         "description": "host の今の状態（計測 machine-metrics から読んだ値）と、その値が判じに使えるほど新しいか。\n\n- 計測に聞けない時も 200 で返す。問いが 1 つでも落ちれば `usable` は false で、`metricsError` に訳の鍵が入る。\n- `usable` が false の間、resource-scheduler は割り当てを自動で出さない。",
@@ -985,6 +1447,221 @@
   },
   "components": {
     "schemas": {
+      "Ask": {
+        "type": "object",
+        "description": "頼み 1 つ。",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "頼んだ側が作った id。"
+          },
+          "key": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "number"
+          },
+          "light": {
+            "type": "boolean",
+            "description": "軽い割り当てで流せる形だと、頼んだ側が確かめた。"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            }
+          },
+          "runs": {
+            "type": "number"
+          },
+          "per30": {
+            "type": "number"
+          },
+          "state": {
+            "$ref": "#/components/schemas/AskState"
+          },
+          "keeper": {
+            "type": "boolean",
+            "description": "環境の受け持ちの判じを待っているか（最後の判じ）。"
+          },
+          "hold": {
+            "$ref": "#/components/schemas/HoldReason"
+          },
+          "outside": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutsideReason"
+            },
+            "description": "範囲の外の訳（`hold` が `outside` の時）。"
+          },
+          "load1": {
+            "type": "number",
+            "description": "最後の判じに使った 1 分の load（計測から読めた時）。",
+            "format": "double"
+          },
+          "judgedAt": {
+            "type": "string",
+            "description": "最後に判じた時刻。",
+            "format": "date-time"
+          },
+          "askedAt": {
+            "type": "string",
+            "description": "頼んだ時刻。",
+            "format": "date-time"
+          },
+          "seenAt": {
+            "type": "string",
+            "description": "最後に聞きに来た時刻。",
+            "format": "date-time"
+          },
+          "permitId": {
+            "type": "number",
+            "description": "置いた割り当ての番号（`placed` の時）。"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "自動で置いたか（偽なら、環境の受け持ちが置いた）。"
+          }
+        },
+        "required": [
+          "askedAt",
+          "auto",
+          "id",
+          "keeper",
+          "key",
+          "kinds",
+          "light",
+          "minutes",
+          "outside",
+          "project",
+          "seenAt",
+          "state",
+          "what"
+        ]
+      },
+      "AskOutcome": {
+        "type": "string",
+        "description": "頼んだ結果。",
+        "enum": [
+          "placed",
+          "waiting",
+          "keeper",
+          "closed"
+        ]
+      },
+      "AskPermitRequestContent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "頼む側が作る id（英数字と `-` の 8 字から 64 字）。"
+          },
+          "key": {
+            "type": "string",
+            "description": "割り当てを受けるメンバーの Key。"
+          },
+          "project": {
+            "type": "string"
+          },
+          "what": {
+            "type": "string",
+            "description": "何を流すか（1 行）。"
+          },
+          "minutes": {
+            "type": "number",
+            "description": "長さ（分）。"
+          },
+          "light": {
+            "type": "boolean",
+            "description": "軽い割り当てで流せる形だと、頼む側が命令の字から確かめた。"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            }
+          },
+          "runs": {
+            "type": "number"
+          },
+          "per30": {
+            "type": "number"
+          },
+          "lines": {
+            "$ref": "#/components/schemas/Lines"
+          },
+          "by": {
+            "type": "string",
+            "description": "頼む者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "id",
+          "key",
+          "lines",
+          "minutes",
+          "project",
+          "what"
+        ]
+      },
+      "AskPermitResponseContent": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/AskOutcome"
+          },
+          "ask": {
+            "$ref": "#/components/schemas/Ask"
+          },
+          "permit": {
+            "$ref": "#/components/schemas/Permit"
+          },
+          "ahead": {
+            "type": "number",
+            "description": "列の前で待っている頼みの数（`waiting`・`keeper` の時）。"
+          },
+          "holding": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permit"
+            },
+            "description": "重なる割り当て（`hold` が `busy`・`pairLoad` の時）。"
+          },
+          "free": {
+            "type": "string",
+            "description": "同じ長さの割り当てが入る、いちばん早い始まり（`hold` が `busy` の時）。",
+            "format": "date-time"
+          },
+          "now": {
+            "type": "string",
+            "description": "判じた時の今。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "ask",
+          "holding",
+          "now",
+          "outcome"
+        ]
+      },
+      "AskState": {
+        "type": "string",
+        "description": "頼みの状態。",
+        "enum": [
+          "waiting",
+          "placed",
+          "withdrawn",
+          "expired"
+        ]
+      },
       "BeatRunRequestContent": {
         "type": "object",
         "properties": {
@@ -1281,6 +1958,22 @@
           }
         }
       },
+      "GetScopeResponseContent": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "auto": {
+            "type": "boolean",
+            "description": "自動を効かせているか。初めは止めたまま。"
+          }
+        },
+        "required": [
+          "auto",
+          "scope"
+        ]
+      },
       "GetStateResponseContent": {
         "type": "object",
         "properties": {
@@ -1363,6 +2056,19 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "HoldReason": {
+        "type": "string",
+        "description": "自動では今割り当てない訳。",
+        "enum": [
+          "outside",
+          "autoOff",
+          "notHead",
+          "metrics",
+          "load",
+          "busy",
+          "pairLoad"
         ]
       },
       "HostProcess": {
@@ -1505,6 +2211,26 @@
           "message"
         ]
       },
+      "ListAsksResponseContent": {
+        "type": "object",
+        "properties": {
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ask"
+            }
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "asks",
+          "now"
+        ]
+      },
       "ListNoticesResponseContent": {
         "type": "object",
         "properties": {
@@ -1618,6 +2344,17 @@
         "description": "知らせの種類。",
         "enum": [
           "runOverCap"
+        ]
+      },
+      "OutsideReason": {
+        "type": "string",
+        "description": "範囲の外になる訳。",
+        "enum": [
+          "notLight",
+          "kind",
+          "minutes",
+          "runs",
+          "per30"
         ]
       },
       "PayloadTooLargeResponseContent": {
@@ -1770,6 +2507,10 @@
             "description": "呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。",
             "format": "double"
           },
+          "askId": {
+            "type": "string",
+            "description": "列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す\n（環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。"
+          },
           "lines": {
             "$ref": "#/components/schemas/Lines"
           },
@@ -1845,6 +2586,33 @@
         },
         "required": [
           "lines"
+        ]
+      },
+      "PutScopeRequestContent": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          },
+          "by": {
+            "type": "string",
+            "description": "置く者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "scope"
+        ]
+      },
+      "PutScopeResponseContent": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/Scope"
+          }
+        },
+        "required": [
+          "scope"
         ]
       },
       "Refusal": {
@@ -2164,6 +2932,80 @@
           "push"
         ]
       },
+      "Scope": {
+        "type": "object",
+        "description": "自動で割り当ててよい範囲（環境の受け持ちが置く）。",
+        "properties": {
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kind"
+            },
+            "description": "自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。"
+          },
+          "maxMinutes": {
+            "type": "number",
+            "description": "1 つの割り当ての長さの上限（分）。"
+          },
+          "maxRuns": {
+            "type": "number",
+            "description": "割り当ての内の回数の上限。"
+          },
+          "maxPer30": {
+            "type": "number",
+            "description": "30 分の内の回数の上限。"
+          },
+          "loadBelow": {
+            "type": "number",
+            "description": "割り当てる時の 1 分の load の線（これ以上なら割り当てない）。"
+          },
+          "pollSeconds": {
+            "type": "number",
+            "description": "頼んだ側が聞き直しに来る間隔の上限（秒）。これだけ聞きに来ない頼みは、列から外す。"
+          },
+          "keeperWaitMinutes": {
+            "type": "number",
+            "description": "環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。"
+          }
+        },
+        "required": [
+          "keeperWaitMinutes",
+          "kinds",
+          "loadBelow",
+          "maxMinutes",
+          "maxPer30",
+          "maxRuns",
+          "pollSeconds"
+        ]
+      },
+      "SetAutoRequestContent": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "効かせるなら真、止めるなら偽。"
+          },
+          "by": {
+            "type": "string",
+            "description": "替える者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "on"
+        ]
+      },
+      "SetAutoResponseContent": {
+        "type": "object",
+        "properties": {
+          "auto": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "auto"
+        ]
+      },
       "ShortWhy": {
         "type": "string",
         "description": "短い物として流せない訳。",
@@ -2279,6 +3121,33 @@
         "required": [
           "message"
         ]
+      },
+      "WithdrawAskRequestContent": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "取り下げる者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by"
+        ]
+      },
+      "WithdrawAskResponseContent": {
+        "type": "object",
+        "properties": {
+          "withdrawn": {
+            "type": "boolean",
+            "description": "この呼びで取り下げた（待っていない頼み・知らない id なら偽）。"
+          },
+          "ask": {
+            "$ref": "#/components/schemas/Ask"
+          }
+        },
+        "required": [
+          "withdrawn"
+        ]
       }
     }
   },
@@ -2306,6 +3175,10 @@
     {
       "name": "知らせ",
       "description": "環境の受け持ちに見てほしい出来事。"
+    },
+    {
+      "name": "頼みの列",
+      "description": "割り当ての頼みの列と、自動で割り当ててよい範囲。"
     }
   ]
 }

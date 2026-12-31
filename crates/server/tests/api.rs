@@ -1472,3 +1472,373 @@ async fn a_run_in_the_next_permit_waits_while_the_one_before_is_held() {
     let go = app.begin("run-0003", "member-b", other).await;
     assert_eq!(go["outcome"], "go", "{go}");
 }
+
+// ---- 頼みの列 ----
+
+impl App {
+    /// 計測が新しく、load が低い（3.5）物。
+    async fn with_fresh_metrics() -> (App, FakeMetrics) {
+        let at = unix_now();
+        let fake = FakeMetrics::start(move |ask| full(ask, at, at)).await;
+        let app = App::with_metrics(Metrics::new(&fake.api)).await;
+        (app, fake)
+    }
+
+    /// 割り当てを頼む（聞き直す）。`extra` の欄を、既定の頼み（範囲の内: 軽い cargo・20 分）に重ねる。
+    async fn ask(&self, id: &str, key: &str, extra: Value) -> Value {
+        let mut body = json!({
+            "id": id, "key": key, "project": "project-a", "what": "cargo test（debug）",
+            "minutes": 20, "light": true, "kinds": ["cargo"], "lines": lines(), "by": "member"
+        });
+        for (name, value) in extra.as_object().expect("欄の表") {
+            body[name] = value.clone();
+        }
+        let (status, _, answer) = self.json(Method::POST, "/asks", body).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        answer
+    }
+
+    async fn auto(&self, on: bool) {
+        let (status, _, answer) = self
+            .json(Method::PUT, "/auto", json!({ "on": on, "by": "devops-a" }))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        assert_eq!(answer["auto"], on);
+    }
+
+    /// 待っている頼みの id（頼んだ順）。
+    async fn waiting_ids(&self) -> Vec<String> {
+        self.get("/asks").await["asks"]
+            .as_array()
+            .expect("頼みの並び")
+            .iter()
+            .map(|ask| ask["id"].as_str().expect("id").to_owned())
+            .collect()
+    }
+
+    /// 頼みを、`seconds` 秒だけ過去へずらす（時刻を進めた事にする）。
+    async fn age_asks(&self, seconds: i64) {
+        sqlx::query(
+            "update asks set seen_ms = seen_ms - ?, asked_ms = asked_ms - ?,
+               placed_ms = placed_ms - ?",
+        )
+        .bind(seconds * 1000)
+        .bind(seconds * 1000)
+        .bind(seconds * 1000)
+        .execute(self.db.write())
+        .await
+        .expect("頼みをずらす");
+    }
+}
+
+#[tokio::test]
+async fn auto_is_off_at_first_and_asks_go_to_the_keeper() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    let scope = app.get("/scope").await;
+    assert_eq!(scope["auto"], false);
+    assert_eq!(scope["scope"]["maxMinutes"], 20);
+    assert_eq!(
+        scope["scope"]["kinds"],
+        json!(["cargo", "vitest", "playwright"])
+    );
+    // 自動を止めている間は、範囲の内の頼みも、環境の受け持ちの判じに回す。割り当ては置かない。
+    let asked = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(asked["outcome"], "keeper");
+    assert_eq!(asked["ask"]["hold"], "autoOff");
+    assert_eq!(asked["ahead"], 0);
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    assert_eq!(app.waiting_ids().await, ["ask-0001"]);
+}
+
+#[tokio::test]
+async fn an_ask_inside_the_scope_is_placed_when_auto_is_on() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    let asked = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(asked["outcome"], "placed", "{asked}");
+    let permit = &asked["permit"];
+    assert_eq!(permit["key"], "member-a");
+    assert_eq!(permit["light"], true);
+    assert_eq!(permit["kinds"], json!(["cargo"]));
+    // 回数は、頼みに無ければ範囲の上限。長さは頼みのまま。
+    assert_eq!(permit["runs"], 5);
+    assert_eq!(permit["per30"], 5);
+    assert_eq!(
+        secs_of(&permit["until"]) - secs_of(&permit["from"]),
+        20 * 60
+    );
+    assert_eq!(asked["ask"]["auto"], true);
+    assert_eq!(asked["ask"]["load1"], 3.5);
+    // 答えが届かなくても、同じ id で聞き直せば、同じ割り当てが見える（2 つは置かない）。
+    let again = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(again["outcome"], "placed");
+    assert_eq!(again["permit"]["id"], permit["id"]);
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    // 置いた割り当ての内で、回を始められる。
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(begun["outcome"], "go", "{begun}");
+    // 別の Key の id は使えない。
+    let (status, _, _) = app
+        .json(
+            Method::POST,
+            "/asks",
+            json!({
+                "id": "ask-0001", "key": "member-b", "project": "project-a", "what": "cargo test",
+                "minutes": 20, "light": true, "kinds": ["cargo"], "lines": lines(), "by": "member"
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn asks_wait_in_order_and_only_the_head_is_placed() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    // 軽い割り当ては 2 つまで重なる。3 つ目は列で待つ。
+    // （始まりの秒が同じ割り当てとは重ねないので、試験では 1 分ずらす。）
+    assert_eq!(
+        app.ask("ask-0001", "member-a", json!({})).await["outcome"],
+        "placed"
+    );
+    app.age(1).await;
+    assert_eq!(
+        app.ask("ask-0002", "member-b", json!({})).await["outcome"],
+        "placed"
+    );
+    app.age(1).await;
+    let third = app.ask("ask-0003", "member-c", json!({})).await;
+    assert_eq!(third["outcome"], "waiting");
+    assert_eq!(third["ask"]["hold"], "busy");
+    assert_eq!(third["ahead"], 0);
+    assert_eq!(third["holding"].as_array().map(Vec::len), Some(2));
+    assert!(third["free"].is_string());
+    // 後ろの頼みは、頭を追い越さない。
+    let fourth = app.ask("ask-0004", "member-d", json!({})).await;
+    assert_eq!(fourth["outcome"], "waiting");
+    assert_eq!(fourth["ask"]["hold"], "notHead");
+    assert_eq!(fourth["ahead"], 1);
+    assert_eq!(app.waiting_ids().await, ["ask-0003", "ask-0004"]);
+    // 前の割り当てが返ると、聞き直した頭に置く。後ろはまだ待つ。
+    let from = secs_of(&app.ask("ask-0001", "member-a", json!({})).await["permit"]["from"]);
+    let (_, _, removed) = app
+        .json(
+            Method::POST,
+            "/permits/remove",
+            json!({ "key": "member-a", "from": rfc3339(from), "how": "end", "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(removed["removed"], true);
+    assert_eq!(
+        app.ask("ask-0004", "member-d", json!({})).await["ask"]["hold"],
+        "notHead"
+    );
+    assert_eq!(
+        app.ask("ask-0003", "member-c", json!({})).await["outcome"],
+        "placed"
+    );
+    assert_eq!(app.waiting_ids().await, ["ask-0004"]);
+    // 頭になった頼みを取り下げると、列から外れる。
+    let (_, _, gone) = app
+        .json(
+            Method::POST,
+            "/asks/ask-0004/withdraw",
+            json!({ "by": "member" }),
+        )
+        .await;
+    assert_eq!(gone["withdrawn"], true);
+    assert_eq!(gone["ask"]["state"], "withdrawn");
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    // 閉じた頼みの id で聞き直すと、閉じていると返す。
+    assert_eq!(
+        app.ask("ask-0004", "member-d", json!({})).await["outcome"],
+        "closed"
+    );
+}
+
+#[tokio::test]
+async fn an_ask_outside_the_scope_waits_for_the_keeper_and_is_not_overtaken() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    // 範囲の外: 軽い形でない・種が範囲に無い・長さが上限を越える。
+    let heavy = app
+        .ask(
+            "ask-0001",
+            "member-a",
+            json!({ "light": false, "kinds": ["image"], "minutes": 30, "what": "image の build" }),
+        )
+        .await;
+    assert_eq!(heavy["outcome"], "keeper");
+    assert_eq!(heavy["ask"]["hold"], "outside");
+    assert_eq!(
+        heavy["ask"]["outside"],
+        json!(["notLight", "kind", "minutes"])
+    );
+    // 受け持ちの判じを待つ頼みが頭の間は、範囲の内の頼みも追い越さない。
+    let light = app.ask("ask-0002", "member-b", json!({})).await;
+    assert_eq!(light["outcome"], "waiting");
+    assert_eq!(light["ask"]["hold"], "notHead");
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    // 受け持ちの判じを待つ頼みは、聞きに来なくても 60 分は列に残る。範囲の内の頼みは 30 秒で外れる。
+    app.age_asks(40).await;
+    assert_eq!(app.waiting_ids().await, ["ask-0001"]);
+    let back = app.ask("ask-0002", "member-b", json!({})).await;
+    assert_eq!(back["outcome"], "closed");
+    assert_eq!(back["ask"]["state"], "expired");
+    // 受け持ちが、その頼みに手で割り当てると、列から外れる。
+    let (_, _, placed) = app
+        .place(
+            "member-a",
+            json!({ "kinds": ["image"], "askId": "ask-0001", "what": "image の build" }),
+        )
+        .await;
+    assert_eq!(placed["outcome"], "placed");
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    let seen = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(seen["outcome"], "placed");
+    assert_eq!(seen["permit"]["id"], placed["permit"]["id"]);
+    assert_eq!(seen["ask"]["auto"], false);
+    // 新しい頼みは列の頭になるが、受け持ちの置いた割り当てと重なるので待つ。
+    let next = app.ask("ask-0003", "member-b", json!({})).await;
+    assert_eq!(next["outcome"], "waiting");
+    assert_eq!(next["ask"]["hold"], "busy");
+}
+
+#[tokio::test]
+async fn nothing_is_placed_while_metrics_are_stale_or_load_is_high() {
+    // 計測に繋がらない。
+    let app = App::new().await;
+    app.auto(true).await;
+    let asked = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(asked["outcome"], "waiting");
+    assert_eq!(asked["ask"]["hold"], "metrics");
+    // 計測の一部が古い（memory pressure が 200 秒前）。
+    let at = unix_now();
+    let fake = FakeMetrics::start(move |ask| full(ask, at, at - 200.0)).await;
+    let stale = App::with_metrics(Metrics::new(&fake.api)).await;
+    stale.auto(true).await;
+    assert_eq!(
+        stale.ask("ask-0001", "member-a", json!({})).await["ask"]["hold"],
+        "metrics"
+    );
+    // load が範囲の線（20）以上。
+    let busy = FakeMetrics::start(move |ask| match ask {
+        asks::LOAD1 => vector(&[(&[], 20.0)]),
+        other => full(other, at, at),
+    })
+    .await;
+    let loaded = App::with_metrics(Metrics::new(&busy.api)).await;
+    loaded.auto(true).await;
+    let held = loaded.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(held["outcome"], "waiting");
+    assert_eq!(held["ask"]["hold"], "load");
+    assert_eq!(held["ask"]["load1"], 20.0);
+    assert_eq!(loaded.get("/permits").await["permits"], json!([]));
+}
+
+#[tokio::test]
+async fn an_auto_permit_is_cancelled_when_the_asker_never_comes_back() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    // 受け取りの印（聞き直し）も回の始まりも無いまま 30 秒たつと、次の書く操作が取り消す。
+    assert_eq!(
+        app.ask("ask-0001", "member-a", json!({})).await["outcome"],
+        "placed"
+    );
+    app.age_asks(31).await;
+    let next = app.ask("ask-0002", "member-b", json!({})).await;
+    assert_eq!(next["outcome"], "placed");
+    let keys: Vec<Value> = app.get("/permits").await["permits"]
+        .as_array()
+        .expect("割り当ての並び")
+        .iter()
+        .map(|permit| permit["key"].clone())
+        .collect();
+    assert_eq!(keys, [json!("member-b")]);
+    let lost = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(lost["outcome"], "closed");
+    assert_eq!(lost["ask"]["state"], "expired");
+    // 聞き直した（受け取りの印の在る）頼みの割り当ては、残る。
+    assert_eq!(
+        app.ask("ask-0002", "member-b", json!({})).await["outcome"],
+        "placed"
+    );
+    app.age_asks(31).await;
+    app.age(1).await;
+    assert_eq!(
+        app.ask("ask-0003", "member-c", json!({})).await["outcome"],
+        "placed"
+    );
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+    // 印が無くても、回を始めた割り当ては残る。
+    let begun = app.begin("run-0001", "member-c", json!({})).await;
+    assert_eq!(begun["outcome"], "go", "{begun}");
+    app.age_asks(31).await;
+    app.ask("ask-0004", "member-d", json!({})).await;
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
+}
+
+#[tokio::test]
+async fn the_scope_is_put_by_the_keeper_and_checked() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    let mut scope = app.get("/scope").await["scope"].clone();
+    // 種は、軽い割り当ての種だけ。数は 1 以上。
+    for (name, value) in [
+        ("kinds", json!(["cargo", "image"])),
+        ("kinds", json!([])),
+        ("pollSeconds", json!(0)),
+    ] {
+        let mut bad = scope.clone();
+        bad[name] = value;
+        let (status, _, _) = app
+            .json(
+                Method::PUT,
+                "/scope",
+                json!({ "scope": bad, "by": "devops-a" }),
+            )
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{name}");
+    }
+    // 範囲を狭めると、前は内だった頼みが外になる。
+    scope["maxMinutes"] = json!(10);
+    scope["kinds"] = json!(["vitest"]);
+    let (status, _, put) = app
+        .json(
+            Method::PUT,
+            "/scope",
+            json!({ "scope": scope, "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{put}");
+    assert_eq!(app.get("/scope").await["scope"]["maxMinutes"], 10);
+    let asked = app.ask("ask-0001", "member-a", json!({})).await;
+    assert_eq!(asked["outcome"], "keeper");
+    assert_eq!(asked["ask"]["outside"], json!(["kind", "minutes"]));
+    // 自動を止めると、範囲の内の頼みも受け持ちへ回る。
+    app.auto(false).await;
+    let inside = app
+        .ask(
+            "ask-0002",
+            "member-b",
+            json!({ "kinds": ["vitest"], "minutes": 10 }),
+        )
+        .await;
+    assert_eq!(inside["ask"]["hold"], "autoOff");
+}
