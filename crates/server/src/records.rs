@@ -5,7 +5,8 @@
 //! - 入れる（[`import_records`]）: host の file の仕組みが書いた割り当てと回を、判じないで入れる
 //!   （写しの送りと、手の道から戻す時）。受けるのは「手の道の間」だけ。サービスの道の間は、
 //!   push の確かめの回（割り当てを取らない回）だけを受ける。
-//! - 同じ記録を 2 度入れても、行は増えない: 割り当ては Key と始まり、回は id で同じ物と見る。
+//! - 同じ記録を 2 度入れても、行は増えない: 割り当ては Key と始まり（消した記録は、消した時刻も）、
+//!   回は id で同じ物と見る。
 use std::collections::HashSet;
 use std::sync::Arc;
 
@@ -250,33 +251,61 @@ fn at(label: String, failure: Failure) -> Failure {
     }
 }
 
-/// Key と始まりの合う割り当ての、いちばん新しい行（番号と、消したか）。
-async fn find_permit(
+/// Key と始まりの合う割り当ての行（番号・消した時刻の字・消し方）。古い順。
+async fn same_permits(
     conn: &mut SqliteConnection,
     key: &str,
     from: i64,
     operation: &str,
-) -> Result<Option<(i64, bool)>, Failure> {
-    let row = sqlx::query(
-        "select id, removed_at is not null as removed from permits
-         where key = ? and from_at = ? order by id desc limit 1",
+) -> Result<Vec<(i64, Option<String>, Option<String>)>, Failure> {
+    let rows = sqlx::query(
+        "select id, removed_at, removed_how from permits where key = ? and from_at = ? order by id",
+    )
+    .bind(key)
+    .bind(from)
+    .fetch_all(conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    rows.iter()
+        .map(|row| {
+            Ok((
+                row.try_get("id")?,
+                row.try_get("removed_at")?,
+                row.try_get("removed_how")?,
+            ))
+        })
+        .collect::<Result<Vec<_>, sqlx::Error>>()
+        .map_err(|e| Failure::db(operation, e))
+}
+
+/// 回を結ぶ割り当ての行: Key と始まりの合う、始まる前に取り消していない行のいちばん新しい物
+/// （取り消した割り当てに、回は無い）。
+async fn permit_of_run(
+    conn: &mut SqliteConnection,
+    key: &str,
+    from: i64,
+    operation: &str,
+) -> Result<Option<i64>, Failure> {
+    sqlx::query_scalar(
+        "select id from permits
+         where key = ? and from_at = ? and (removed_how is null or removed_how <> 'cancel')
+         order by id desc limit 1",
     )
     .bind(key)
     .bind(from)
     .fetch_optional(conn)
     .await
-    .map_err(|e| Failure::db(operation, e))?;
-    let Some(row) = row else {
-        return Ok(None);
-    };
-    let id: i64 = row.try_get("id").map_err(|e| Failure::db(operation, e))?;
-    let removed: i64 = row
-        .try_get("removed")
-        .map_err(|e| Failure::db(operation, e))?;
-    Ok(Some((id, removed != 0)))
+    .map_err(|e| Failure::db(operation, e))
 }
 
 /// 割り当てを 1 つ入れる。番号と、新しく足したかを返す。
+///
+/// Key と始まりの合う行のうち、どれに当てるか:
+/// - 消した記録は、消した時刻も同じ行が在れば、もう入っている。
+/// - まだ消していない行が在れば、記録の中身に替える（消した記録なら、消した事にする）。
+/// - 始まってから終えた（`end`）行だけが在れば、遅れて届いた古い記録として受け流す
+///   （始まった割り当ては、同じ始まりで置き直せない）。
+/// - 始まる前に取り消した（`cancel`）行だけが在る・行が無い時は、新しい行にする（置き直し）。
 async fn put_permit(
     conn: &mut SqliteConnection,
     permit: &NewPermit,
@@ -288,36 +317,44 @@ async fn put_permit(
         None => (None, None),
     };
     let removed_by = removed_at.map(|_| by);
-    match find_permit(conn, &permit.key, permit.from, operation).await? {
-        // 消した割り当ての記録を、もう 1 度受けた。
-        Some((id, true)) if permit.removed.is_some() => return Ok((id, false)),
-        // 消した後に、同じ Key・同じ始まりで置き直した割り当て。新しい行にする。
-        Some((_, true)) | None => {}
-        Some((id, false)) => {
-            sqlx::query(
-                "update permits set project = ?, what = ?, until_at = ?, light = ?, raw = ?,
-                   holds_pushes = ?, kinds = ?, runs = ?, per30 = ?, removed_at = ?, removed_how = ?,
-                   removed_by = ?
-                 where id = ?",
-            )
-            .bind(&permit.project)
-            .bind(&permit.what)
-            .bind(permit.until)
-            .bind(permit.light)
-            .bind(permit.raw)
-            .bind(permit.holds_pushes)
-            .bind(&permit.kinds)
-            .bind(permit.runs)
-            .bind(permit.per30)
-            .bind(removed_at)
-            .bind(how)
-            .bind(removed_by)
-            .bind(id)
-            .execute(&mut *conn)
-            .await
-            .map_err(|e| Failure::db(operation, e))?;
-            return Ok((id, false));
-        }
+    let rows = same_permits(conn, &permit.key, permit.from, operation).await?;
+    if let Some(at) = removed_at
+        && let Some((id, _, _)) = rows.iter().find(|(_, old, _)| old.as_deref() == Some(at))
+    {
+        return Ok((*id, false));
+    }
+    let live = rows.iter().find(|(_, at, _)| at.is_none());
+    let ended = rows
+        .iter()
+        .rev()
+        .find(|(_, _, how)| how.as_deref() == Some("end"));
+    if let Some((id, _, _)) = live {
+        sqlx::query(
+            "update permits set project = ?, what = ?, until_at = ?, light = ?, raw = ?,
+               holds_pushes = ?, kinds = ?, runs = ?, per30 = ?, removed_at = ?, removed_how = ?,
+               removed_by = ?
+             where id = ?",
+        )
+        .bind(&permit.project)
+        .bind(&permit.what)
+        .bind(permit.until)
+        .bind(permit.light)
+        .bind(permit.raw)
+        .bind(permit.holds_pushes)
+        .bind(&permit.kinds)
+        .bind(permit.runs)
+        .bind(permit.per30)
+        .bind(removed_at)
+        .bind(how)
+        .bind(removed_by)
+        .bind(*id)
+        .execute(&mut *conn)
+        .await
+        .map_err(|e| Failure::db(operation, e))?;
+        return Ok((*id, false));
+    }
+    if let Some((id, _, _)) = ended {
+        return Ok((*id, false));
     }
     let id: i64 = sqlx::query_scalar(
         "insert into permits (key, project, what, from_at, until_at, light, raw, holds_pushes,
@@ -346,7 +383,10 @@ async fn put_permit(
     Ok((id, true))
 }
 
-/// 並べなかった、今効いている・先の割り当てを、消した事にする。消した数を返す。
+/// 並べなかった割り当てを、消した事にする。消した数を返す。
+///
+/// 見るのは、出す操作（[`export_records`]）と同じ集まり: 今効いている・先の割り当てと、いつまでを過ぎても
+/// 流れている回が在るので空けていない割り当て。
 async fn drop_unlisted(
     conn: &mut SqliteConnection,
     listed: &HashSet<i64>,
@@ -355,18 +395,11 @@ async fn drop_unlisted(
     operation: &str,
 ) -> Result<usize, Failure> {
     let now = now_ms / 1000;
-    let rows =
-        sqlx::query("select id, from_at from permits where removed_at is null and until_at > ?")
-            .bind(now)
-            .fetch_all(&mut *conn)
-            .await
-            .map_err(|e| Failure::db(operation, e))?;
+    let lines = lines::stored(&mut *conn, operation).await?;
+    let held = permits::holding(conn, now_ms, lines.as_ref(), operation).await?;
     let mut dropped = 0;
-    for row in &rows {
-        let id: i64 = row.try_get("id").map_err(|e| Failure::db(operation, e))?;
-        let from: i64 = row
-            .try_get("from_at")
-            .map_err(|e| Failure::db(operation, e))?;
+    for permit in &held {
+        let (id, from) = (permit.id, permit.starts());
         if listed.contains(&id) {
             continue;
         }
@@ -394,21 +427,15 @@ async fn put_run(
     by: &str,
     operation: &str,
 ) -> Result<bool, Failure> {
-    let permit = match run.permit_from {
-        Some(from) => match find_permit(conn, &run.key, from, operation).await? {
-            Some((id, _)) => Some(id),
-            None => {
-                return Err(Failure::invalid(
-                    "Key と permitFrom の合う割り当てが無い（先に permits で入れる）",
-                ));
-            }
-        },
-        None => None,
-    };
     let end = run.end.as_ref();
     if let Some(old) = runs::find(&mut *conn, &run.id, operation).await? {
         if old.key() != run.key {
             return Err(Failure::invalid("同じ id の回が、別の Key で在る"));
+        }
+        // 流し方の違う回は替えない（サービスの道の間に、push の回の記録で、割り当ての内の回を終わった事に
+        // させない。結ぶ割り当ても、在る回では引き直さない）。
+        if old.mode() != run.mode {
+            return Err(Failure::invalid("同じ id の回が、別の mode で在る"));
         }
         // 終わった回は替えない（遅れて届いた古い記録で、終わりを消さない）。
         if old.ended() {
@@ -440,6 +467,17 @@ async fn put_run(
         .map_err(|e| Failure::db(operation, e))?;
         return Ok(false);
     }
+    let permit = match run.permit_from {
+        Some(from) => match permit_of_run(conn, &run.key, from, operation).await? {
+            Some(id) => Some(id),
+            None => {
+                return Err(Failure::invalid(
+                    "Key と permitFrom の合う割り当てが無い（先に permits で入れる）",
+                ));
+            }
+        },
+        None => None,
+    };
     sqlx::query(
         "insert into runs (id, key, project, role, kind, mode, at_ms, permit_id, light, worktree,
            real_worktree, repo, dir, shape, print, target, command, load1, pid, pid_started, idle,

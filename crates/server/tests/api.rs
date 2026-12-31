@@ -2280,7 +2280,7 @@ async fn records_go_in_without_judging_only_while_manual() {
     .await;
     assert_eq!(app.get("/records").await["runs"], json!([]));
 
-    // 消した割り当ての記録。同じ Key・同じ始まりで置き直した記録は、新しい行になる。
+    // 消した割り当ての記録。始まってから終えた割り当ては、消す前の古い記録が遅れて届いても、生き返らない。
     let mut removed = permit_record("member-a", now - 60, 30);
     removed["removed"] = json!(rfc3339(now - 2));
     removed["removedHow"] = json!("end");
@@ -2297,11 +2297,24 @@ async fn records_go_in_without_judging_only_while_manual() {
             .map(Vec::len),
         Some(1)
     );
-    let back = app
+    let stale = app
         .import(json!({ "permits": [permit_record("member-a", now - 60, 30)], "by": "devops-a" }))
         .await;
-    assert_eq!(back["permitsAdded"], 1);
+    assert_eq!(
+        (&stale["permitsAdded"], &stale["permitsKnown"]),
+        (&json!(0), &json!(1))
+    );
+    assert_eq!(
+        app.get("/records").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(1)
+    );
     // replacePermits: 並べなかった割り当てを、消した事にする。
+    let later = app
+        .import(json!({ "permits": [permit_record("member-c", now + 600, 30)], "by": "devops-a" }))
+        .await;
+    assert_eq!(later["permitsAdded"], 1);
     let only = app
         .import(json!({
             "permits": [permit_record("member-b", now - 30, 30)], "replacePermits": true,
@@ -2315,6 +2328,108 @@ async fn records_go_in_without_judging_only_while_manual() {
     let left = app.get("/records").await["permits"].clone();
     assert_eq!(left.as_array().map(Vec::len), Some(1), "{left}");
     assert_eq!(left[0]["key"], "member-b");
+}
+
+/// DB の割り当ての行の数（消した行も）。
+async fn permit_rows(app: &App) -> i64 {
+    sqlx::query_scalar("select count(*) from permits")
+        .fetch_one(app.db.read())
+        .await
+        .expect("数えられる")
+}
+
+#[tokio::test]
+async fn a_cancelled_and_replaced_permit_does_not_grow_when_sent_twice() {
+    let app = App::new().await;
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    // 始まる前に取り消した割り当てと、同じ Key・同じ始まりで置き直した割り当て（file に書かれた順）。
+    let mut cancelled = permit_record("member-a", now + 600, 30);
+    cancelled["removed"] = json!(rfc3339(now - 30));
+    cancelled["removedHow"] = json!("cancel");
+    let file = json!({
+        "permits": [cancelled, permit_record("member-a", now + 600, 30)], "by": "devops-a"
+    });
+    let first = app.import(file.clone()).await;
+    assert_eq!(first["permitsAdded"], 2);
+    assert_eq!(permit_rows(&app).await, 2);
+    // もう 1 度入れても、行は増えず、置き直した割り当ては生きたまま。
+    let again = app.import(file).await;
+    assert_eq!(
+        (&again["permitsAdded"], &again["permitsKnown"]),
+        (&json!(0), &json!(2))
+    );
+    assert_eq!(permit_rows(&app).await, 2);
+    let out = app.get("/records").await["permits"].clone();
+    assert_eq!(out.as_array().map(Vec::len), Some(1), "{out}");
+}
+
+#[tokio::test]
+async fn a_push_record_cannot_touch_a_run_inside_a_permit() {
+    let app = App::new().await;
+    let now = unix_now() as i64;
+    // 「手の道の間」に、割り当てと、その内の流れている回を入れる。
+    app.manual(true).await;
+    app.import(json!({
+        "permits": [permit_record("member-a", now - 60, 30)],
+        "runs": [run_record("run-0001", "member-a", now - 20, now - 60)],
+        "by": "devops-a"
+    }))
+    .await;
+    app.manual(false).await;
+    // サービスの道の間に、push の回の記録で、同じ id の回を終わった事にはできない。
+    let (status, kind, answer) = app
+        .json(
+            Method::POST,
+            "/records",
+            json!({
+                "runs": [{
+                    "id": "run-0001", "key": "member-a", "project": "project-a", "kind": "image",
+                    "mode": "push", "at": rfc3339(now - 20), "worktree": "/work/tree-a",
+                    "dir": ".", "shape": "container build", "command": "container build -t x .",
+                    "ended": rfc3339(now - 5), "seconds": 15.0, "status": 0
+                }],
+                "by": "member"
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{answer}");
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    let out = app.get("/records").await;
+    assert_eq!(out["runs"].as_array().map(Vec::len), Some(1), "{out}");
+    assert_eq!(out["runs"][0]["id"], "run-0001");
+}
+
+#[tokio::test]
+async fn replace_permits_drops_a_held_over_permit_that_is_not_listed() {
+    let app = App::new().await;
+    // 判じる操作を 1 度呼んで、線の値の組を覚えさせる（空けない時刻は、回の長さの上限から出す）。
+    let (status, _, _) = app.place("member-z", json!({})).await;
+    assert_eq!(status, StatusCode::OK);
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    // いつまでは過ぎたが、流れている回が在るので空けていない割り当て。
+    app.import(json!({
+        "permits": [permit_record("member-a", now - 600, 5)],
+        "runs": [run_record("run-0001", "member-a", now - 500, now - 600)],
+        "by": "devops-a"
+    }))
+    .await;
+    let held = app.get("/records").await["permits"].clone();
+    assert_eq!(held.as_array().map(Vec::len), Some(2), "{held}");
+    assert!(
+        held.as_array()
+            .expect("並び")
+            .iter()
+            .any(|permit| permit["key"] == "member-a" && permit.get("heldUntil").is_some()),
+        "{held}"
+    );
+    // 並べずに戻すと、消した事になる（回が DB で開いたままでも）。
+    let back = app
+        .import(json!({ "permits": [], "replacePermits": true, "by": "devops-a" }))
+        .await;
+    assert_eq!(back["permitsRemoved"], 2);
+    assert_eq!(app.get("/records").await["permits"], json!([]));
 }
 
 #[tokio::test]

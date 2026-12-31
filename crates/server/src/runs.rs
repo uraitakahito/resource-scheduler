@@ -134,6 +134,10 @@ impl Stored {
         self.permit_id
     }
 
+    pub(crate) fn mode(&self) -> Mode {
+        self.mode
+    }
+
     pub(crate) fn ended(&self) -> bool {
         self.ended_ms.is_some()
     }

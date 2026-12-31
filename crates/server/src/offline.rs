@@ -3,6 +3,7 @@
 //! 網を通さず、同じ Router（守りの層・判じ・transaction も同じ）へじかに 1 つ送る。環境の受け持ちが、
 //! 止めた container の volume の DB を「手の道の間」にする時などに使う。
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode};
@@ -12,6 +13,10 @@ use tower::ServiceExt;
 use crate::db::Db;
 use crate::metrics::Metrics;
 
+/// 1 つの操作を待つ長さ。止めた server の DB に打つので、守りの層のいつもの時間切れ（5 秒）では切らない
+/// （大きな記録を入れる途中で「入ったか分からない」にしない）。
+const TIMEOUT: Duration = Duration::from_secs(600);
+
 /// 操作を 1 つ送り、状態と本文（JSON の字）を返す。`body` が無ければ、本文を付けない。
 pub async fn call(
     db: Arc<Db>,
@@ -20,7 +25,7 @@ pub async fn call(
     body: Option<String>,
 ) -> Result<(StatusCode, String), Box<dyn std::error::Error>> {
     // 計測は読まない操作だけを打つ。誰も待ち受けない口を指しておく。
-    let router = crate::app(db, Arc::new(Metrics::new("http://127.0.0.1:1")));
+    let router = crate::app_with(db, Arc::new(Metrics::new("http://127.0.0.1:1")), TIMEOUT);
     let mut request = Request::builder()
         .method(method)
         .uri(path)
