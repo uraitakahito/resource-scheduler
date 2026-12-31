@@ -9,6 +9,7 @@
 - [回](runs.md)
 - [知らせ](notices.md)
 - [頼みの列](queue.md)
+- [手の道の間](manual.md)
 
 # 作る
 

@@ -20,6 +20,7 @@ use sqlx::{Row, Sqlite, SqliteConnection};
 use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::lines;
+use crate::mode;
 use crate::notices;
 use crate::permits::{self, kind_core, one_line};
 
@@ -528,6 +529,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         .transpose()?;
 
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で判じない）。
     let now_ms = db::now_millis();
     let now = DateTime::from_millis(now_ms);
@@ -708,6 +710,7 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
         .map(|value| amount("load1", value))
         .transpose()?;
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
     let row = sqlx::query(concat!(
         "update runs set beat_ms = ?, idle = coalesce(?, idle)
@@ -768,6 +771,7 @@ pub async fn end_run(db: Arc<Db>, input: EndRunInput) -> Result<EndRunOutput, En
     let stuck = input.stuck.unwrap_or(false);
 
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
     let row = sqlx::query(concat!(
         "update runs set ended_ms = ?, ended_how = 'end', seconds = ?, status = ?, signal = ?,

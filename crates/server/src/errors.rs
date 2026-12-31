@@ -17,12 +17,16 @@ pub fn reply(status: StatusCode, kind: &'static str, message: &str) -> Response 
 }
 
 use resource_scheduler_sdk::error::{
-    AskPermitError, BeatRunError, BeginRunError, EndRunError, GetLinesError, GetScopeError,
-    InternalError, LinesMismatch, ListAsksError, ListNoticesError, ListPermitsError, ListRunsError,
-    PlacePermitError, PutLinesError, PutScopeError, RemovePermitError, SetAutoError,
-    TakeNoticeError, Unavailable, ValidationException, WithdrawAskError,
+    AskPermitError, BeatRunError, BeginRunError, EndRunError, GetLinesError, GetManualError,
+    GetScopeError, InternalError, LinesMismatch, ListAsksError, ListNoticesError, ListPermitsError,
+    ListRunsError, ManualMode, PlacePermitError, PutLinesError, PutScopeError, RemovePermitError,
+    SetAutoError, SetManualError, TakeNoticeError, Unavailable, ValidationException,
+    WithdrawAskError,
 };
 
+/// 「手の道の間」の字。
+const MANUAL: &str =
+    "手の道の間です。resource-scheduler は書きません（判じは、host の file の仕組みでします）";
 /// 混んでいる時の字。
 const BUSY: &str = "混んでいます。少し待って送り直してください";
 /// server の中の失敗の字（訳は記録にだけ書く）。
@@ -39,6 +43,8 @@ pub enum Failure {
     Invalid(String),
     /// 線の値の組が、覚えた組と違う（409）。
     Lines(String),
+    /// 「手の道の間」なので、書かない（409）。
+    Manual,
 }
 
 impl Failure {
@@ -63,6 +69,12 @@ impl Failure {
     fn busy() -> Unavailable {
         Unavailable {
             message: BUSY.to_owned(),
+        }
+    }
+
+    fn manual() -> ManualMode {
+        ManualMode {
+            message: MANUAL.to_owned(),
         }
     }
 
@@ -94,7 +106,7 @@ macro_rules! from_failure_plain {
                 match failure {
                     Failure::Busy => $error::Unavailable(Failure::busy()),
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
-                    other @ (Failure::Invalid(_) | Failure::Lines(_)) => {
+                    other @ (Failure::Invalid(_) | Failure::Lines(_) | Failure::Manual) => {
                         $error::InternalError(other.unexpected())
                     }
                 }
@@ -103,7 +115,25 @@ macro_rules! from_failure_plain {
     )*};
 }
 
-/// 引数の誤りを返す操作。
+/// 引数の誤りだけを返す操作（「手の道の間」も書く操作）。
+macro_rules! from_failure_always {
+    ($($error:ident),*) => {$(
+        impl From<Failure> for $error {
+            fn from(failure: Failure) -> Self {
+                match failure {
+                    Failure::Busy => $error::Unavailable(Failure::busy()),
+                    Failure::Internal => $error::InternalError(Failure::internal_error()),
+                    Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
+                    other @ (Failure::Lines(_) | Failure::Manual) => {
+                        $error::InternalError(other.unexpected())
+                    }
+                }
+            }
+        }
+    )*};
+}
+
+/// 引数の誤りを返す、書く操作（「手の道の間」は断る）。
 macro_rules! from_failure_invalid {
     ($($error:ident),*) => {$(
         impl From<Failure> for $error {
@@ -112,6 +142,7 @@ macro_rules! from_failure_invalid {
                     Failure::Busy => $error::Unavailable(Failure::busy()),
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
+                    Failure::Manual => $error::ManualMode(Failure::manual()),
                     other @ Failure::Lines(_) => $error::InternalError(other.unexpected()),
                 }
             }
@@ -129,6 +160,7 @@ macro_rules! from_failure_judged {
                     Failure::Internal => $error::InternalError(Failure::internal_error()),
                     Failure::Invalid(m) => $error::ValidationException(Failure::validation(m)),
                     Failure::Lines(message) => $error::LinesMismatch(LinesMismatch { message }),
+                    Failure::Manual => $error::ManualMode(Failure::manual()),
                 }
             }
         }
@@ -141,7 +173,8 @@ from_failure_plain!(
     ListRunsError,
     ListNoticesError,
     ListAsksError,
-    GetScopeError
+    GetScopeError,
+    GetManualError
 );
 from_failure_invalid!(
     PutLinesError,
@@ -154,3 +187,4 @@ from_failure_invalid!(
     SetAutoError
 );
 from_failure_judged!(PlacePermitError, BeginRunError, AskPermitError);
+from_failure_always!(SetManualError);

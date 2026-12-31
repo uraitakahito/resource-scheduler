@@ -11,6 +11,8 @@ pub(crate) mod shape_get_health;
 
 pub(crate) mod shape_get_lines;
 
+pub(crate) mod shape_get_manual;
+
 pub(crate) mod shape_get_scope;
 
 pub(crate) mod shape_get_state;
@@ -32,6 +34,8 @@ pub(crate) mod shape_put_scope;
 pub(crate) mod shape_remove_permit;
 
 pub(crate) mod shape_set_auto;
+
+pub(crate) mod shape_set_manual;
 
 pub(crate) mod shape_take_notice;
 
@@ -63,6 +67,8 @@ pub(crate) mod shape_get_health_output;
 
 pub(crate) mod shape_get_lines_output;
 
+pub(crate) mod shape_get_manual_output;
+
 pub(crate) mod shape_get_scope_output;
 
 pub(crate) mod shape_get_state_output;
@@ -79,6 +85,8 @@ pub(crate) mod shape_list_permits_output;
 
 pub(crate) mod shape_list_runs_output;
 
+pub(crate) mod shape_manual_mode;
+
 pub(crate) mod shape_payload_too_large;
 
 pub(crate) mod shape_place_permit_output;
@@ -90,6 +98,8 @@ pub(crate) mod shape_put_scope_output;
 pub(crate) mod shape_remove_permit_output;
 
 pub(crate) mod shape_set_auto_output;
+
+pub(crate) mod shape_set_manual_output;
 
 pub(crate) mod shape_take_notice_input;
 

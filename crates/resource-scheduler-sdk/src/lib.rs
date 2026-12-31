@@ -188,6 +188,7 @@
 //!        .end_run(end_run)
 //!        .get_health(get_health)
 //!        .get_lines(get_lines)
+//!        .get_manual(get_manual)
 //!        .get_scope(get_scope)
 //!        .get_state(get_state)
 //!        .list_asks(list_asks)
@@ -199,6 +200,7 @@
 //!        .put_scope(put_scope)
 //!        .remove_permit(remove_permit)
 //!        .set_auto(set_auto)
+//!        .set_manual(set_manual)
 //!        .take_notice(take_notice)
 //!        .withdraw_ask(withdraw_ask)
 //!        .build()
@@ -239,6 +241,10 @@
 //! }
 //!
 //! async fn get_lines(input: input::GetLinesInput) -> Result<output::GetLinesOutput, error::GetLinesError> {
+//!     todo!()
+//! }
+//!
+//! async fn get_manual(input: input::GetManualInput) -> Result<output::GetManualOutput, error::GetManualError> {
 //!     todo!()
 //! }
 //!
@@ -283,6 +289,10 @@
 //! }
 //!
 //! async fn set_auto(input: input::SetAutoInput) -> Result<output::SetAutoOutput, error::SetAutoError> {
+//!     todo!()
+//! }
+//!
+//! async fn set_manual(input: input::SetManualInput) -> Result<output::SetManualOutput, error::SetManualError> {
 //!     todo!()
 //! }
 //!

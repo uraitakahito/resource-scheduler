@@ -14,6 +14,7 @@ use sqlx::{Sqlite, Transaction};
 
 use crate::db::{self, Db};
 use crate::errors::Failure;
+use crate::mode;
 
 /// 設定の表の名。
 const NAME: &str = "lines";
@@ -183,6 +184,7 @@ pub async fn put_lines(db: Arc<Db>, input: PutLinesInput) -> Result<PutLinesOutp
     let lines = from_model(&input.lines)?;
     let by = crate::permits::one_line("by", &input.by)?;
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     store(&mut tx, &lines, &by, OP).await?;
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     tracing::info!(by, "線の値の組を替えた");

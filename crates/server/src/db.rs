@@ -30,6 +30,8 @@ pub struct Db {
 /// 開けない訳。
 #[derive(Debug)]
 pub enum OpenError {
+    /// DB の file が無い（[`Db::open_existing`]）。
+    Missing(std::path::PathBuf),
     File(std::io::Error),
     Db(sqlx::Error),
     Migrate(sqlx::migrate::MigrateError),
@@ -38,6 +40,11 @@ pub enum OpenError {
 impl std::fmt::Display for OpenError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            OpenError::Missing(path) => write!(
+                f,
+                "DB の file が無い: {}（server と同じ volume を付けたか・RESOURCE_SCHEDULER_DB が合っているかを確かめる）",
+                path.display()
+            ),
             OpenError::File(e) => write!(f, "DB の file を 600 で作れない: {e}"),
             OpenError::Db(e) => write!(f, "DB を開けない: {e}"),
             OpenError::Migrate(e) => write!(f, "DB の移行に落ちた: {e}"),
@@ -123,6 +130,18 @@ impl Db {
             .await
             .map_err(OpenError::Db)?;
         Ok(Self { read, write })
+    }
+
+    /// 在る DB だけを開く。file が無ければ、作らずに断る（server を起こさずに打つ副命令の口。volume の付け忘れや
+    /// path の打ち間違いで、空の DB を作ってそこに書いてしまわないため）。
+    pub async fn open_existing(path: &Path) -> Result<Self, OpenError> {
+        let found = tokio::fs::metadata(path)
+            .await
+            .is_ok_and(|meta| meta.is_file());
+        if !found {
+            return Err(OpenError::Missing(path.to_owned()));
+        }
+        Self::open(path).await
     }
 
     /// 読む接続の pool。

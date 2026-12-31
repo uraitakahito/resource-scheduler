@@ -1,0 +1,78 @@
+//! 「手の道の間」: 環境の受け持ちが、判じを host の file の仕組み（手の道）へ切り替えている間の状態。
+//!
+//! この間、resource-scheduler は割り当ても回も頼みも書かない（読む操作にだけ応える）。書く操作は、
+//! 書く接続を取った後に [`ensure_service`] で確かめる（書く接続は 1 本なので、切り替えと書き込みが入れ違わない）。
+//! 状態は DB に持つので、止めて起こし直しても「手の道の間」のまま起きる。
+use std::sync::Arc;
+
+use resource_scheduler_sdk::error::{GetManualError, SetManualError};
+use resource_scheduler_sdk::input::{GetManualInput, SetManualInput};
+use resource_scheduler_sdk::output::{GetManualOutput, SetManualOutput};
+use sqlx::{Sqlite, SqliteConnection};
+
+use crate::db::{self, Db};
+use crate::errors::Failure;
+use crate::permits::one_line;
+
+/// settings の名。
+const NAME: &str = "manual";
+
+async fn stored<'e, E>(executor: E, operation: &str) -> Result<bool, Failure>
+where
+    E: sqlx::Executor<'e, Database = Sqlite>,
+{
+    let value: Option<String> = sqlx::query_scalar("select value from settings where name = ?")
+        .bind(NAME)
+        .fetch_optional(executor)
+        .await
+        .map_err(|e| Failure::db(operation, e))?;
+    Ok(value.as_deref() == Some("on"))
+}
+
+/// 書く操作の頭で呼ぶ（書く接続を取った後）: 「手の道の間」なら断る。
+pub(crate) async fn ensure_service(
+    conn: &mut SqliteConnection,
+    operation: &str,
+) -> Result<(), Failure> {
+    if stored(conn, operation).await? {
+        return Err(Failure::Manual);
+    }
+    Ok(())
+}
+
+pub async fn get_manual(
+    db: Arc<Db>,
+    _input: GetManualInput,
+) -> Result<GetManualOutput, GetManualError> {
+    Ok(GetManualOutput {
+        manual: stored(db.read(), "GetManual").await?,
+    })
+}
+
+pub async fn set_manual(
+    db: Arc<Db>,
+    input: SetManualInput,
+) -> Result<SetManualOutput, SetManualError> {
+    const OP: &str = "SetManual";
+    let by = one_line("by", &input.by)?;
+    let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    let was = stored(&mut *tx, OP).await?;
+    sqlx::query(
+        "insert into settings (name, value, updated_at, updated_by) values (?, ?, ?, ?)
+         on conflict (name) do update set value = excluded.value,
+           updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+    )
+    .bind(NAME)
+    .bind(if input.on { "on" } else { "off" })
+    .bind(db::now())
+    .bind(&by)
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| Failure::db(OP, e))?;
+    tx.commit().await.map_err(|e| Failure::db(OP, e))?;
+    tracing::info!(by, on = input.on, was, "手の道の間を替えた");
+    Ok(SetManualOutput {
+        manual: input.on,
+        was,
+    })
+}

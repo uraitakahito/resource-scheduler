@@ -111,11 +111,11 @@
             }
           },
           "409": {
-            "description": "LinesMismatch 409 response",
+            "description": "ManualMode 409 response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LinesMismatchResponseContent"
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -211,6 +211,16 @@
               }
             }
           },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
+                }
+              }
+            }
+          },
           "413": {
             "description": "PayloadTooLarge 413 response",
             "content": {
@@ -288,6 +298,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -493,6 +513,16 @@
               }
             }
           },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
+                }
+              }
+            }
+          },
           "413": {
             "description": "PayloadTooLarge 413 response",
             "content": {
@@ -526,6 +556,146 @@
         },
         "tags": [
           "線の値"
+        ]
+      }
+    },
+    "/manual": {
+      "get": {
+        "description": "「手の道の間」か。",
+        "operationId": "GetManual",
+        "responses": {
+          "200": {
+            "description": "GetManual 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetManualResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "手の道の間"
+        ]
+      },
+      "put": {
+        "description": "「手の道の間」にする・外す（環境の受け持ちの操作）。\n\n- 「手の道の間」は、判じを host の file の仕組み（手の道）へ切り替えている間。この間、resource-scheduler は\n  割り当ても回も頼みも書かない: 書く操作は、この操作のほか全て 409 `ManualMode` で断る。読む操作は応える。\n- 状態は DB に持つ。止めて起こし直しても、外すまで「手の道の間」のまま。\n- 書く操作と入れ違わない（書く接続は 1 本。この操作が済んだ後に、書き込みは起きない）。",
+        "operationId": "SetManual",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetManualRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SetManual 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetManualResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "手の道の間"
         ]
       }
     },
@@ -641,6 +811,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -786,11 +966,11 @@
             }
           },
           "409": {
-            "description": "LinesMismatch 409 response",
+            "description": "ManualMode 409 response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LinesMismatchResponseContent"
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -872,6 +1052,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -1017,11 +1207,11 @@
             }
           },
           "409": {
-            "description": "LinesMismatch 409 response",
+            "description": "ManualMode 409 response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LinesMismatchResponseContent"
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -1116,6 +1306,16 @@
               }
             }
           },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
+                }
+              }
+            }
+          },
           "413": {
             "description": "PayloadTooLarge 413 response",
             "content": {
@@ -1203,6 +1403,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -1343,6 +1553,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
                 }
               }
             }
@@ -1958,6 +2178,17 @@
           }
         }
       },
+      "GetManualResponseContent": {
+        "type": "object",
+        "properties": {
+          "manual": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "manual"
+        ]
+      },
       "GetScopeResponseContent": {
         "type": "object",
         "properties": {
@@ -2199,18 +2430,6 @@
           "shortWindowMinutes"
         ]
       },
-      "LinesMismatchResponseContent": {
-        "type": "object",
-        "description": "線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。\n値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。",
-        "properties": {
-          "message": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "message"
-        ]
-      },
       "ListAsksResponseContent": {
         "type": "object",
         "properties": {
@@ -2289,6 +2508,18 @@
         "required": [
           "now",
           "runs"
+        ]
+      },
+      "ManualModeResponseContent": {
+        "type": "object",
+        "description": "「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。\n送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
         ]
       },
       "NamedCores": {
@@ -3006,6 +3237,39 @@
           "auto"
         ]
       },
+      "SetManualRequestContent": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "「手の道の間」にするなら真、外すなら偽。"
+          },
+          "by": {
+            "type": "string",
+            "description": "替える者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "on"
+        ]
+      },
+      "SetManualResponseContent": {
+        "type": "object",
+        "properties": {
+          "manual": {
+            "type": "boolean"
+          },
+          "was": {
+            "type": "boolean",
+            "description": "替える前の状態。"
+          }
+        },
+        "required": [
+          "manual",
+          "was"
+        ]
+      },
       "ShortWhy": {
         "type": "string",
         "description": "短い物として流せない訳。",
@@ -3179,6 +3443,10 @@
     {
       "name": "頼みの列",
       "description": "割り当ての頼みの列と、自動で割り当ててよい範囲。"
+    },
+    {
+      "name": "手の道の間",
+      "description": "判じを host の file の仕組みへ切り替えている間は、書かない。"
     }
   ]
 }

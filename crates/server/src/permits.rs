@@ -17,6 +17,7 @@ use sqlx::{Row, Sqlite, SqliteConnection};
 use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::lines;
+use crate::mode;
 use crate::notices;
 use crate::queue;
 use crate::runs;
@@ -332,6 +333,7 @@ pub async fn place_permit(
     };
 
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     lines::agree(&mut tx, &lines, &by, OP).await?;
     // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で判じない）。
     let now_ms = db::now_millis();
@@ -420,6 +422,7 @@ pub async fn remove_permit(
         RemoveHow::Cancel => "cancel",
     };
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
     let now = now_ms / 1000;
     // 消せるのは、空けていない割り当て（いつまでが今より後か、流れている回が在って空けていない物）だけ。

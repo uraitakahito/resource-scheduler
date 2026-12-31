@@ -27,7 +27,7 @@ use crate::db::{self, Db};
 use crate::errors::Failure;
 use crate::metrics::Metrics;
 use crate::permits::{self, kind_core, kind_model, one_line};
-use crate::{lines, notices, runs, state};
+use crate::{lines, mode, notices, runs, state};
 
 /// settings の名: 範囲と、自動を効かせているか。
 const SCOPE: &str = "scope";
@@ -488,6 +488,7 @@ pub async fn ask_permit(
     };
 
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で判じない）。
     let now_ms = db::now_millis();
     let now = now_ms / 1000;
@@ -756,6 +757,7 @@ pub async fn withdraw_ask(
     let id = ask_id(&input.id)?;
     let by = one_line("by", &input.by)?;
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
     sweep(&mut tx, now_ms, OP).await?;
     let done = sqlx::query(
@@ -826,6 +828,7 @@ pub async fn put_scope(db: Arc<Db>, input: PutScopeInput) -> Result<PutScopeOutp
     let scope = scope_core(&input.scope)?;
     let by = one_line("by", &input.by)?;
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     store_setting(&mut tx, SCOPE, &scope_json(&scope), &by, OP).await?;
     tx.commit().await.map_err(|e| Failure::db(OP, e))?;
     tracing::info!(by, "範囲を置いた");
@@ -838,6 +841,7 @@ pub async fn set_auto(db: Arc<Db>, input: SetAutoInput) -> Result<SetAutoOutput,
     const OP: &str = "SetAuto";
     let by = one_line("by", &input.by)?;
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
     let value = if input.on { "on" } else { "off" };
     store_setting(&mut tx, AUTO, value, &by, OP).await?;
     if input.on {

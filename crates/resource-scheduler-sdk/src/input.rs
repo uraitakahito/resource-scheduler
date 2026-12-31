@@ -787,6 +787,52 @@ impl SetAutoInput {
         crate::input::set_auto_input::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GetManualInput {}
+impl crate::constrained::Constrained for crate::input::GetManualInput {
+    type Unconstrained = crate::input::get_manual_input_internal::Builder;
+}
+impl GetManualInput {
+    /// Creates a new builder-style object to manufacture [`GetManualInput`](crate::input::GetManualInput).
+    pub fn builder() -> crate::input::get_manual_input::Builder {
+        crate::input::get_manual_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct SetManualInput {
+    /// 「手の道の間」にするなら真、外すなら偽。
+    pub on: bool,
+    /// 替える者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl SetManualInput {
+    /// 「手の道の間」にするなら真、外すなら偽。
+    pub fn on(&self) -> bool {
+        self.on
+    }
+    /// 替える者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::SetManualInput {
+    type Unconstrained = crate::input::set_manual_input_internal::Builder;
+}
+impl SetManualInput {
+    /// Creates a new builder-style object to manufacture [`SetManualInput`](crate::input::SetManualInput).
+    pub fn builder() -> crate::input::set_manual_input::Builder {
+        crate::input::set_manual_input::Builder::default()
+    }
+}
 /// See [`GetHealthInput`](crate::input::GetHealthInput).
 pub(crate) mod get_health_input_internal {
 
@@ -4484,6 +4530,238 @@ pub mod set_auto_input {
             self,
         ) -> Result<crate::input::SetAutoInput, ConstraintViolation> {
             Ok(crate::input::SetAutoInput {
+                on: self.on.ok_or(ConstraintViolation::MissingOn)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`GetManualInput`](crate::input::GetManualInput).
+pub(crate) mod get_manual_input_internal {
+
+    impl ::std::convert::From<Builder> for crate::input::GetManualInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetManualInput`](crate::input::GetManualInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`GetManualInput`](crate::input::GetManualInput).
+        pub fn build(self) -> crate::input::GetManualInput {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(self) -> crate::input::GetManualInput {
+            crate::input::GetManualInput {}
+        }
+    }
+}
+/// See [`GetManualInput`](crate::input::GetManualInput).
+pub mod get_manual_input {
+
+    impl ::std::convert::From<Builder> for crate::input::GetManualInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetManualInput`](crate::input::GetManualInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`GetManualInput`](crate::input::GetManualInput).
+        pub fn build(self) -> crate::input::GetManualInput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetManualInput {
+            crate::input::GetManualInput {}
+        }
+    }
+}
+/// See [`SetManualInput`](crate::input::SetManualInput).
+pub(crate) mod set_manual_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `on` was not provided but it is required when building `SetManualInput`.
+        MissingOn,
+        /// `by` was not provided but it is required when building `SetManualInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingOn => write!(
+                    f,
+                    "`on` was not provided but it is required when building `SetManualInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `SetManualInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingOn => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/on' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/on",
+                },
+                ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/by' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/by",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::SetManualInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::SetManualInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`SetManualInput`](crate::input::SetManualInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) on: ::std::option::Option<bool>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 「手の道の間」にするなら真、外すなら偽。
+        pub(crate) fn set_on(mut self, input: impl ::std::convert::Into<bool>) -> Self {
+            self.on = Some(input.into());
+            self
+        }
+        /// 替える者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`SetManualInput`](crate::input::SetManualInput).
+        ///
+        /// The builder fails to construct a [`SetManualInput`](crate::input::SetManualInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::SetManualInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::SetManualInput, ConstraintViolation> {
+            Ok(crate::input::SetManualInput {
+                on: self.on.ok_or(ConstraintViolation::MissingOn)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`SetManualInput`](crate::input::SetManualInput).
+pub mod set_manual_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `on` was not provided but it is required when building `SetManualInput`.
+        MissingOn,
+        /// `by` was not provided but it is required when building `SetManualInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingOn => write!(
+                    f,
+                    "`on` was not provided but it is required when building `SetManualInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `SetManualInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::SetManualInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`SetManualInput`](crate::input::SetManualInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) on: ::std::option::Option<bool>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 「手の道の間」にするなら真、外すなら偽。
+        pub fn on(mut self, input: bool) -> Self {
+            self.on = Some(input);
+            self
+        }
+        /// 替える者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`SetManualInput`](crate::input::SetManualInput).
+        ///
+        /// The builder fails to construct a [`SetManualInput`](crate::input::SetManualInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::SetManualInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::SetManualInput, ConstraintViolation> {
+            Ok(crate::input::SetManualInput {
                 on: self.on.ok_or(ConstraintViolation::MissingOn)?,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
             })

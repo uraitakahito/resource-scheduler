@@ -248,6 +248,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetLinesE
 pub enum PutLinesError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -261,6 +263,7 @@ impl ::std::fmt::Display for PutLinesError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             PutLinesError::ValidationException(_inner) => _inner.fmt(f),
+            PutLinesError::ManualMode(_inner) => _inner.fmt(f),
             PutLinesError::Forbidden(_inner) => _inner.fmt(f),
             PutLinesError::PayloadTooLarge(_inner) => _inner.fmt(f),
             PutLinesError::InternalError(_inner) => _inner.fmt(f),
@@ -272,6 +275,10 @@ impl PutLinesError {
     /// Returns `true` if the error kind is `PutLinesError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, PutLinesError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `PutLinesError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, PutLinesError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `PutLinesError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -293,6 +300,7 @@ impl PutLinesError {
     pub fn name(&self) -> &'static str {
         match &self {
             PutLinesError::ValidationException(_inner) => _inner.name(),
+            PutLinesError::ManualMode(_inner) => _inner.name(),
             PutLinesError::Forbidden(_inner) => _inner.name(),
             PutLinesError::PayloadTooLarge(_inner) => _inner.name(),
             PutLinesError::InternalError(_inner) => _inner.name(),
@@ -304,6 +312,7 @@ impl ::std::error::Error for PutLinesError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             PutLinesError::ValidationException(_inner) => Some(_inner),
+            PutLinesError::ManualMode(_inner) => Some(_inner),
             PutLinesError::Forbidden(_inner) => Some(_inner),
             PutLinesError::PayloadTooLarge(_inner) => Some(_inner),
             PutLinesError::InternalError(_inner) => Some(_inner),
@@ -314,6 +323,11 @@ impl ::std::error::Error for PutLinesError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::PutLinesError {
     fn from(variant: crate::error::ValidationException) -> crate::error::PutLinesError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::PutLinesError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::PutLinesError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::PutLinesError {
@@ -345,6 +359,8 @@ pub enum PlacePermitError {
     ValidationException(crate::error::ValidationException),
     /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -359,6 +375,7 @@ impl ::std::fmt::Display for PlacePermitError {
         match &self {
             PlacePermitError::ValidationException(_inner) => _inner.fmt(f),
             PlacePermitError::LinesMismatch(_inner) => _inner.fmt(f),
+            PlacePermitError::ManualMode(_inner) => _inner.fmt(f),
             PlacePermitError::Forbidden(_inner) => _inner.fmt(f),
             PlacePermitError::PayloadTooLarge(_inner) => _inner.fmt(f),
             PlacePermitError::InternalError(_inner) => _inner.fmt(f),
@@ -374,6 +391,10 @@ impl PlacePermitError {
     /// Returns `true` if the error kind is `PlacePermitError::LinesMismatch`.
     pub fn is_lines_mismatch(&self) -> bool {
         matches!(&self, PlacePermitError::LinesMismatch(_))
+    }
+    /// Returns `true` if the error kind is `PlacePermitError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, PlacePermitError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `PlacePermitError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -396,6 +417,7 @@ impl PlacePermitError {
         match &self {
             PlacePermitError::ValidationException(_inner) => _inner.name(),
             PlacePermitError::LinesMismatch(_inner) => _inner.name(),
+            PlacePermitError::ManualMode(_inner) => _inner.name(),
             PlacePermitError::Forbidden(_inner) => _inner.name(),
             PlacePermitError::PayloadTooLarge(_inner) => _inner.name(),
             PlacePermitError::InternalError(_inner) => _inner.name(),
@@ -408,6 +430,7 @@ impl ::std::error::Error for PlacePermitError {
         match &self {
             PlacePermitError::ValidationException(_inner) => Some(_inner),
             PlacePermitError::LinesMismatch(_inner) => Some(_inner),
+            PlacePermitError::ManualMode(_inner) => Some(_inner),
             PlacePermitError::Forbidden(_inner) => Some(_inner),
             PlacePermitError::PayloadTooLarge(_inner) => Some(_inner),
             PlacePermitError::InternalError(_inner) => Some(_inner),
@@ -423,6 +446,11 @@ impl ::std::convert::From<crate::error::ValidationException> for crate::error::P
 impl ::std::convert::From<crate::error::LinesMismatch> for crate::error::PlacePermitError {
     fn from(variant: crate::error::LinesMismatch) -> crate::error::PlacePermitError {
         Self::LinesMismatch(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::PlacePermitError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::PlacePermitError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::PlacePermitError {
@@ -533,6 +561,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListPermi
 pub enum RemovePermitError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -546,6 +576,7 @@ impl ::std::fmt::Display for RemovePermitError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             RemovePermitError::ValidationException(_inner) => _inner.fmt(f),
+            RemovePermitError::ManualMode(_inner) => _inner.fmt(f),
             RemovePermitError::Forbidden(_inner) => _inner.fmt(f),
             RemovePermitError::PayloadTooLarge(_inner) => _inner.fmt(f),
             RemovePermitError::InternalError(_inner) => _inner.fmt(f),
@@ -557,6 +588,10 @@ impl RemovePermitError {
     /// Returns `true` if the error kind is `RemovePermitError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, RemovePermitError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `RemovePermitError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, RemovePermitError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `RemovePermitError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -578,6 +613,7 @@ impl RemovePermitError {
     pub fn name(&self) -> &'static str {
         match &self {
             RemovePermitError::ValidationException(_inner) => _inner.name(),
+            RemovePermitError::ManualMode(_inner) => _inner.name(),
             RemovePermitError::Forbidden(_inner) => _inner.name(),
             RemovePermitError::PayloadTooLarge(_inner) => _inner.name(),
             RemovePermitError::InternalError(_inner) => _inner.name(),
@@ -589,6 +625,7 @@ impl ::std::error::Error for RemovePermitError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             RemovePermitError::ValidationException(_inner) => Some(_inner),
+            RemovePermitError::ManualMode(_inner) => Some(_inner),
             RemovePermitError::Forbidden(_inner) => Some(_inner),
             RemovePermitError::PayloadTooLarge(_inner) => Some(_inner),
             RemovePermitError::InternalError(_inner) => Some(_inner),
@@ -599,6 +636,11 @@ impl ::std::error::Error for RemovePermitError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::RemovePermitError {
     fn from(variant: crate::error::ValidationException) -> crate::error::RemovePermitError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::RemovePermitError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::RemovePermitError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::RemovePermitError {
@@ -630,6 +672,8 @@ pub enum BeginRunError {
     ValidationException(crate::error::ValidationException),
     /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -644,6 +688,7 @@ impl ::std::fmt::Display for BeginRunError {
         match &self {
             BeginRunError::ValidationException(_inner) => _inner.fmt(f),
             BeginRunError::LinesMismatch(_inner) => _inner.fmt(f),
+            BeginRunError::ManualMode(_inner) => _inner.fmt(f),
             BeginRunError::Forbidden(_inner) => _inner.fmt(f),
             BeginRunError::PayloadTooLarge(_inner) => _inner.fmt(f),
             BeginRunError::InternalError(_inner) => _inner.fmt(f),
@@ -659,6 +704,10 @@ impl BeginRunError {
     /// Returns `true` if the error kind is `BeginRunError::LinesMismatch`.
     pub fn is_lines_mismatch(&self) -> bool {
         matches!(&self, BeginRunError::LinesMismatch(_))
+    }
+    /// Returns `true` if the error kind is `BeginRunError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, BeginRunError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `BeginRunError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -681,6 +730,7 @@ impl BeginRunError {
         match &self {
             BeginRunError::ValidationException(_inner) => _inner.name(),
             BeginRunError::LinesMismatch(_inner) => _inner.name(),
+            BeginRunError::ManualMode(_inner) => _inner.name(),
             BeginRunError::Forbidden(_inner) => _inner.name(),
             BeginRunError::PayloadTooLarge(_inner) => _inner.name(),
             BeginRunError::InternalError(_inner) => _inner.name(),
@@ -693,6 +743,7 @@ impl ::std::error::Error for BeginRunError {
         match &self {
             BeginRunError::ValidationException(_inner) => Some(_inner),
             BeginRunError::LinesMismatch(_inner) => Some(_inner),
+            BeginRunError::ManualMode(_inner) => Some(_inner),
             BeginRunError::Forbidden(_inner) => Some(_inner),
             BeginRunError::PayloadTooLarge(_inner) => Some(_inner),
             BeginRunError::InternalError(_inner) => Some(_inner),
@@ -708,6 +759,11 @@ impl ::std::convert::From<crate::error::ValidationException> for crate::error::B
 impl ::std::convert::From<crate::error::LinesMismatch> for crate::error::BeginRunError {
     fn from(variant: crate::error::LinesMismatch) -> crate::error::BeginRunError {
         Self::LinesMismatch(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::BeginRunError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::BeginRunError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::BeginRunError {
@@ -737,6 +793,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeginRunE
 pub enum BeatRunError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -750,6 +808,7 @@ impl ::std::fmt::Display for BeatRunError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             BeatRunError::ValidationException(_inner) => _inner.fmt(f),
+            BeatRunError::ManualMode(_inner) => _inner.fmt(f),
             BeatRunError::Forbidden(_inner) => _inner.fmt(f),
             BeatRunError::PayloadTooLarge(_inner) => _inner.fmt(f),
             BeatRunError::InternalError(_inner) => _inner.fmt(f),
@@ -761,6 +820,10 @@ impl BeatRunError {
     /// Returns `true` if the error kind is `BeatRunError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, BeatRunError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `BeatRunError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, BeatRunError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `BeatRunError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -782,6 +845,7 @@ impl BeatRunError {
     pub fn name(&self) -> &'static str {
         match &self {
             BeatRunError::ValidationException(_inner) => _inner.name(),
+            BeatRunError::ManualMode(_inner) => _inner.name(),
             BeatRunError::Forbidden(_inner) => _inner.name(),
             BeatRunError::PayloadTooLarge(_inner) => _inner.name(),
             BeatRunError::InternalError(_inner) => _inner.name(),
@@ -793,6 +857,7 @@ impl ::std::error::Error for BeatRunError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             BeatRunError::ValidationException(_inner) => Some(_inner),
+            BeatRunError::ManualMode(_inner) => Some(_inner),
             BeatRunError::Forbidden(_inner) => Some(_inner),
             BeatRunError::PayloadTooLarge(_inner) => Some(_inner),
             BeatRunError::InternalError(_inner) => Some(_inner),
@@ -803,6 +868,11 @@ impl ::std::error::Error for BeatRunError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::BeatRunError {
     fn from(variant: crate::error::ValidationException) -> crate::error::BeatRunError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::BeatRunError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::BeatRunError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::BeatRunError {
@@ -832,6 +902,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeatRunEr
 pub enum EndRunError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -845,6 +917,7 @@ impl ::std::fmt::Display for EndRunError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             EndRunError::ValidationException(_inner) => _inner.fmt(f),
+            EndRunError::ManualMode(_inner) => _inner.fmt(f),
             EndRunError::Forbidden(_inner) => _inner.fmt(f),
             EndRunError::PayloadTooLarge(_inner) => _inner.fmt(f),
             EndRunError::InternalError(_inner) => _inner.fmt(f),
@@ -856,6 +929,10 @@ impl EndRunError {
     /// Returns `true` if the error kind is `EndRunError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, EndRunError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `EndRunError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, EndRunError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `EndRunError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -877,6 +954,7 @@ impl EndRunError {
     pub fn name(&self) -> &'static str {
         match &self {
             EndRunError::ValidationException(_inner) => _inner.name(),
+            EndRunError::ManualMode(_inner) => _inner.name(),
             EndRunError::Forbidden(_inner) => _inner.name(),
             EndRunError::PayloadTooLarge(_inner) => _inner.name(),
             EndRunError::InternalError(_inner) => _inner.name(),
@@ -888,6 +966,7 @@ impl ::std::error::Error for EndRunError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             EndRunError::ValidationException(_inner) => Some(_inner),
+            EndRunError::ManualMode(_inner) => Some(_inner),
             EndRunError::Forbidden(_inner) => Some(_inner),
             EndRunError::PayloadTooLarge(_inner) => Some(_inner),
             EndRunError::InternalError(_inner) => Some(_inner),
@@ -898,6 +977,11 @@ impl ::std::error::Error for EndRunError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::EndRunError {
     fn from(variant: crate::error::ValidationException) -> crate::error::EndRunError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::EndRunError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::EndRunError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::EndRunError {
@@ -1089,6 +1173,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::ListNotic
 pub enum TakeNoticeError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -1102,6 +1188,7 @@ impl ::std::fmt::Display for TakeNoticeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             TakeNoticeError::ValidationException(_inner) => _inner.fmt(f),
+            TakeNoticeError::ManualMode(_inner) => _inner.fmt(f),
             TakeNoticeError::Forbidden(_inner) => _inner.fmt(f),
             TakeNoticeError::PayloadTooLarge(_inner) => _inner.fmt(f),
             TakeNoticeError::InternalError(_inner) => _inner.fmt(f),
@@ -1113,6 +1200,10 @@ impl TakeNoticeError {
     /// Returns `true` if the error kind is `TakeNoticeError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, TakeNoticeError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `TakeNoticeError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, TakeNoticeError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `TakeNoticeError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -1134,6 +1225,7 @@ impl TakeNoticeError {
     pub fn name(&self) -> &'static str {
         match &self {
             TakeNoticeError::ValidationException(_inner) => _inner.name(),
+            TakeNoticeError::ManualMode(_inner) => _inner.name(),
             TakeNoticeError::Forbidden(_inner) => _inner.name(),
             TakeNoticeError::PayloadTooLarge(_inner) => _inner.name(),
             TakeNoticeError::InternalError(_inner) => _inner.name(),
@@ -1145,6 +1237,7 @@ impl ::std::error::Error for TakeNoticeError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             TakeNoticeError::ValidationException(_inner) => Some(_inner),
+            TakeNoticeError::ManualMode(_inner) => Some(_inner),
             TakeNoticeError::Forbidden(_inner) => Some(_inner),
             TakeNoticeError::PayloadTooLarge(_inner) => Some(_inner),
             TakeNoticeError::InternalError(_inner) => Some(_inner),
@@ -1155,6 +1248,11 @@ impl ::std::error::Error for TakeNoticeError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::TakeNoticeError {
     fn from(variant: crate::error::ValidationException) -> crate::error::TakeNoticeError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::TakeNoticeError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::TakeNoticeError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::TakeNoticeError {
@@ -1186,6 +1284,8 @@ pub enum AskPermitError {
     ValidationException(crate::error::ValidationException),
     /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -1200,6 +1300,7 @@ impl ::std::fmt::Display for AskPermitError {
         match &self {
             AskPermitError::ValidationException(_inner) => _inner.fmt(f),
             AskPermitError::LinesMismatch(_inner) => _inner.fmt(f),
+            AskPermitError::ManualMode(_inner) => _inner.fmt(f),
             AskPermitError::Forbidden(_inner) => _inner.fmt(f),
             AskPermitError::PayloadTooLarge(_inner) => _inner.fmt(f),
             AskPermitError::InternalError(_inner) => _inner.fmt(f),
@@ -1215,6 +1316,10 @@ impl AskPermitError {
     /// Returns `true` if the error kind is `AskPermitError::LinesMismatch`.
     pub fn is_lines_mismatch(&self) -> bool {
         matches!(&self, AskPermitError::LinesMismatch(_))
+    }
+    /// Returns `true` if the error kind is `AskPermitError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, AskPermitError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `AskPermitError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -1237,6 +1342,7 @@ impl AskPermitError {
         match &self {
             AskPermitError::ValidationException(_inner) => _inner.name(),
             AskPermitError::LinesMismatch(_inner) => _inner.name(),
+            AskPermitError::ManualMode(_inner) => _inner.name(),
             AskPermitError::Forbidden(_inner) => _inner.name(),
             AskPermitError::PayloadTooLarge(_inner) => _inner.name(),
             AskPermitError::InternalError(_inner) => _inner.name(),
@@ -1249,6 +1355,7 @@ impl ::std::error::Error for AskPermitError {
         match &self {
             AskPermitError::ValidationException(_inner) => Some(_inner),
             AskPermitError::LinesMismatch(_inner) => Some(_inner),
+            AskPermitError::ManualMode(_inner) => Some(_inner),
             AskPermitError::Forbidden(_inner) => Some(_inner),
             AskPermitError::PayloadTooLarge(_inner) => Some(_inner),
             AskPermitError::InternalError(_inner) => Some(_inner),
@@ -1264,6 +1371,11 @@ impl ::std::convert::From<crate::error::ValidationException> for crate::error::A
 impl ::std::convert::From<crate::error::LinesMismatch> for crate::error::AskPermitError {
     fn from(variant: crate::error::LinesMismatch) -> crate::error::AskPermitError {
         Self::LinesMismatch(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::AskPermitError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::AskPermitError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::AskPermitError {
@@ -1293,6 +1405,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::AskPermit
 pub enum WithdrawAskError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -1306,6 +1420,7 @@ impl ::std::fmt::Display for WithdrawAskError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             WithdrawAskError::ValidationException(_inner) => _inner.fmt(f),
+            WithdrawAskError::ManualMode(_inner) => _inner.fmt(f),
             WithdrawAskError::Forbidden(_inner) => _inner.fmt(f),
             WithdrawAskError::PayloadTooLarge(_inner) => _inner.fmt(f),
             WithdrawAskError::InternalError(_inner) => _inner.fmt(f),
@@ -1317,6 +1432,10 @@ impl WithdrawAskError {
     /// Returns `true` if the error kind is `WithdrawAskError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, WithdrawAskError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `WithdrawAskError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, WithdrawAskError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `WithdrawAskError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -1338,6 +1457,7 @@ impl WithdrawAskError {
     pub fn name(&self) -> &'static str {
         match &self {
             WithdrawAskError::ValidationException(_inner) => _inner.name(),
+            WithdrawAskError::ManualMode(_inner) => _inner.name(),
             WithdrawAskError::Forbidden(_inner) => _inner.name(),
             WithdrawAskError::PayloadTooLarge(_inner) => _inner.name(),
             WithdrawAskError::InternalError(_inner) => _inner.name(),
@@ -1349,6 +1469,7 @@ impl ::std::error::Error for WithdrawAskError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             WithdrawAskError::ValidationException(_inner) => Some(_inner),
+            WithdrawAskError::ManualMode(_inner) => Some(_inner),
             WithdrawAskError::Forbidden(_inner) => Some(_inner),
             WithdrawAskError::PayloadTooLarge(_inner) => Some(_inner),
             WithdrawAskError::InternalError(_inner) => Some(_inner),
@@ -1359,6 +1480,11 @@ impl ::std::error::Error for WithdrawAskError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::WithdrawAskError {
     fn from(variant: crate::error::ValidationException) -> crate::error::WithdrawAskError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::WithdrawAskError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::WithdrawAskError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::WithdrawAskError {
@@ -1550,6 +1676,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetScopeE
 pub enum PutScopeError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -1563,6 +1691,7 @@ impl ::std::fmt::Display for PutScopeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             PutScopeError::ValidationException(_inner) => _inner.fmt(f),
+            PutScopeError::ManualMode(_inner) => _inner.fmt(f),
             PutScopeError::Forbidden(_inner) => _inner.fmt(f),
             PutScopeError::PayloadTooLarge(_inner) => _inner.fmt(f),
             PutScopeError::InternalError(_inner) => _inner.fmt(f),
@@ -1574,6 +1703,10 @@ impl PutScopeError {
     /// Returns `true` if the error kind is `PutScopeError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, PutScopeError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `PutScopeError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, PutScopeError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `PutScopeError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -1595,6 +1728,7 @@ impl PutScopeError {
     pub fn name(&self) -> &'static str {
         match &self {
             PutScopeError::ValidationException(_inner) => _inner.name(),
+            PutScopeError::ManualMode(_inner) => _inner.name(),
             PutScopeError::Forbidden(_inner) => _inner.name(),
             PutScopeError::PayloadTooLarge(_inner) => _inner.name(),
             PutScopeError::InternalError(_inner) => _inner.name(),
@@ -1606,6 +1740,7 @@ impl ::std::error::Error for PutScopeError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             PutScopeError::ValidationException(_inner) => Some(_inner),
+            PutScopeError::ManualMode(_inner) => Some(_inner),
             PutScopeError::Forbidden(_inner) => Some(_inner),
             PutScopeError::PayloadTooLarge(_inner) => Some(_inner),
             PutScopeError::InternalError(_inner) => Some(_inner),
@@ -1616,6 +1751,11 @@ impl ::std::error::Error for PutScopeError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::PutScopeError {
     fn from(variant: crate::error::ValidationException) -> crate::error::PutScopeError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::PutScopeError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::PutScopeError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::PutScopeError {
@@ -1645,6 +1785,8 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::PutScopeE
 pub enum SetAutoError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
@@ -1658,6 +1800,7 @@ impl ::std::fmt::Display for SetAutoError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match &self {
             SetAutoError::ValidationException(_inner) => _inner.fmt(f),
+            SetAutoError::ManualMode(_inner) => _inner.fmt(f),
             SetAutoError::Forbidden(_inner) => _inner.fmt(f),
             SetAutoError::PayloadTooLarge(_inner) => _inner.fmt(f),
             SetAutoError::InternalError(_inner) => _inner.fmt(f),
@@ -1669,6 +1812,10 @@ impl SetAutoError {
     /// Returns `true` if the error kind is `SetAutoError::ValidationException`.
     pub fn is_validation_exception(&self) -> bool {
         matches!(&self, SetAutoError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `SetAutoError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, SetAutoError::ManualMode(_))
     }
     /// Returns `true` if the error kind is `SetAutoError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -1690,6 +1837,7 @@ impl SetAutoError {
     pub fn name(&self) -> &'static str {
         match &self {
             SetAutoError::ValidationException(_inner) => _inner.name(),
+            SetAutoError::ManualMode(_inner) => _inner.name(),
             SetAutoError::Forbidden(_inner) => _inner.name(),
             SetAutoError::PayloadTooLarge(_inner) => _inner.name(),
             SetAutoError::InternalError(_inner) => _inner.name(),
@@ -1701,6 +1849,7 @@ impl ::std::error::Error for SetAutoError {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match &self {
             SetAutoError::ValidationException(_inner) => Some(_inner),
+            SetAutoError::ManualMode(_inner) => Some(_inner),
             SetAutoError::Forbidden(_inner) => Some(_inner),
             SetAutoError::PayloadTooLarge(_inner) => Some(_inner),
             SetAutoError::InternalError(_inner) => Some(_inner),
@@ -1711,6 +1860,11 @@ impl ::std::error::Error for SetAutoError {
 impl ::std::convert::From<crate::error::ValidationException> for crate::error::SetAutoError {
     fn from(variant: crate::error::ValidationException) -> crate::error::SetAutoError {
         Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::SetAutoError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::SetAutoError {
+        Self::ManualMode(variant)
     }
 }
 impl ::std::convert::From<crate::error::Forbidden> for crate::error::SetAutoError {
@@ -1730,6 +1884,182 @@ impl ::std::convert::From<crate::error::InternalError> for crate::error::SetAuto
 }
 impl ::std::convert::From<crate::error::Unavailable> for crate::error::SetAutoError {
     fn from(variant: crate::error::Unavailable) -> crate::error::SetAutoError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `GetManual` operation.
+/// Each variant represents an error that can occur for the `GetManual` operation.
+#[derive(::std::fmt::Debug)]
+pub enum GetManualError {
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for GetManualError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            GetManualError::Forbidden(_inner) => _inner.fmt(f),
+            GetManualError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            GetManualError::InternalError(_inner) => _inner.fmt(f),
+            GetManualError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl GetManualError {
+    /// Returns `true` if the error kind is `GetManualError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, GetManualError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `GetManualError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, GetManualError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `GetManualError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, GetManualError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `GetManualError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, GetManualError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            GetManualError::Forbidden(_inner) => _inner.name(),
+            GetManualError::PayloadTooLarge(_inner) => _inner.name(),
+            GetManualError::InternalError(_inner) => _inner.name(),
+            GetManualError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for GetManualError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            GetManualError::Forbidden(_inner) => Some(_inner),
+            GetManualError::PayloadTooLarge(_inner) => Some(_inner),
+            GetManualError::InternalError(_inner) => Some(_inner),
+            GetManualError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::GetManualError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::GetManualError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::GetManualError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::GetManualError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::GetManualError {
+    fn from(variant: crate::error::InternalError) -> crate::error::GetManualError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::GetManualError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::GetManualError {
+        Self::Unavailable(variant)
+    }
+}
+
+/// Error type for the `SetManual` operation.
+/// Each variant represents an error that can occur for the `SetManual` operation.
+#[derive(::std::fmt::Debug)]
+pub enum SetManualError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for SetManualError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            SetManualError::ValidationException(_inner) => _inner.fmt(f),
+            SetManualError::Forbidden(_inner) => _inner.fmt(f),
+            SetManualError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            SetManualError::InternalError(_inner) => _inner.fmt(f),
+            SetManualError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl SetManualError {
+    /// Returns `true` if the error kind is `SetManualError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, SetManualError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `SetManualError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, SetManualError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `SetManualError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, SetManualError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `SetManualError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, SetManualError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `SetManualError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, SetManualError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            SetManualError::ValidationException(_inner) => _inner.name(),
+            SetManualError::Forbidden(_inner) => _inner.name(),
+            SetManualError::PayloadTooLarge(_inner) => _inner.name(),
+            SetManualError::InternalError(_inner) => _inner.name(),
+            SetManualError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for SetManualError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            SetManualError::ValidationException(_inner) => Some(_inner),
+            SetManualError::Forbidden(_inner) => Some(_inner),
+            SetManualError::PayloadTooLarge(_inner) => Some(_inner),
+            SetManualError::InternalError(_inner) => Some(_inner),
+            SetManualError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::SetManualError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::SetManualError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::SetManualError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::SetManualError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::SetManualError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::SetManualError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::SetManualError {
+    fn from(variant: crate::error::InternalError) -> crate::error::SetManualError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::SetManualError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::SetManualError {
         Self::Unavailable(variant)
     }
 }
@@ -1923,6 +2253,42 @@ impl ValidationException {
     /// Creates a new builder-style object to manufacture [`ValidationException`](crate::error::ValidationException).
     pub fn builder() -> crate::error::validation_exception::Builder {
         crate::error::validation_exception::Builder::default()
+    }
+}
+
+/// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ManualMode {
+    #[allow(missing_docs)] // documentation missing in model
+    pub message: ::std::string::String,
+}
+impl ManualMode {
+    /// Returns the error message.
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+    #[doc(hidden)]
+    /// Returns the error name.
+    pub fn name(&self) -> &'static str {
+        "ManualMode"
+    }
+}
+impl ::std::fmt::Display for ManualMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        ::std::write!(f, "ManualMode")?;
+        {
+            ::std::write!(f, ": {}", &self.message)?;
+        }
+        Ok(())
+    }
+}
+impl ::std::error::Error for ManualMode {}
+impl ManualMode {
+    /// Creates a new builder-style object to manufacture [`ManualMode`](crate::error::ManualMode).
+    pub fn builder() -> crate::error::manual_mode::Builder {
+        crate::error::manual_mode::Builder::default()
     }
 }
 
@@ -2240,6 +2606,61 @@ pub mod validation_exception {
             Ok(crate::error::ValidationException {
                 message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
                 field_list: self.field_list,
+            })
+        }
+    }
+}
+/// See [`ManualMode`](crate::error::ManualMode).
+pub mod manual_mode {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `message` was not provided but it is required when building `ManualMode`.
+        MissingMessage,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingMessage => write!(
+                    f,
+                    "`message` was not provided but it is required when building `ManualMode`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::error::ManualMode {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ManualMode`](crate::error::ManualMode).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) message: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn message(mut self, input: ::std::string::String) -> Self {
+            self.message = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ManualMode`](crate::error::ManualMode).
+        ///
+        /// The builder fails to construct a [`ManualMode`](crate::error::ManualMode) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::error::ManualMode, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::error::ManualMode, ConstraintViolation> {
+            Ok(crate::error::ManualMode {
+                message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
             })
         }
     }
