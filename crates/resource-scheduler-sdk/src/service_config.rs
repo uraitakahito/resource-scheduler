@@ -13,10 +13,14 @@ pub(crate) fn service_config() -> &'static ::aws_smithy_http_server::config::Ser
                             .with_header_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_HEADER_READ_TIMEOUT))
                             .with_request_body(::aws_smithy_http_server::config::ServiceRequestBodyConfig::default()
                                 .with_global(global)
-                                .with_per_operation(std::collections::HashMap::from([("dev.resourcescheduler#GetHealth".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
+                                .with_per_operation(std::collections::HashMap::from([("dev.resourcescheduler#BeatRun".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
+("dev.resourcescheduler#BeginRun".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
+("dev.resourcescheduler#EndRun".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
+("dev.resourcescheduler#GetHealth".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
 ("dev.resourcescheduler#GetLines".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
 ("dev.resourcescheduler#GetState".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
 ("dev.resourcescheduler#ListPermits".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
+("dev.resourcescheduler#ListRuns".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
 ("dev.resourcescheduler#PlacePermit".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
 ("dev.resourcescheduler#PutLines".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),
 ("dev.resourcescheduler#RemovePermit".to_owned(), global.with_read_timeout(::std::option::Option::Some(::aws_smithy_http_server::settings::DEFAULT_NON_PAYLOAD_REQUEST_BODY_READ_TIMEOUT))),])))

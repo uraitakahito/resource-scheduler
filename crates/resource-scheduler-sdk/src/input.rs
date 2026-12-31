@@ -237,6 +237,285 @@ impl RemovePermitInput {
         crate::input::remove_permit_input::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct BeginRunInput {
+    /// 回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。
+    pub id: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub project: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub role: ::std::option::Option<::std::string::String>,
+    /// 割り当ての種（何を流してよいか）。
+    pub kind: crate::model::Kind,
+    /// 命令の字（記録に残す）。
+    pub command: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub worktree: ::std::string::String,
+    /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
+    pub repo: ::std::option::Option<::std::string::String>,
+    /// worktree の中の folder。
+    pub dir: ::std::string::String,
+    /// 命令の型。
+    pub shape: ::std::string::String,
+    /// 長さの覚えを分ける指紋（lock・toolchain など）。
+    pub print: ::std::string::String,
+    /// 呼ぶ側が host で読んだ 1 分の load。
+    pub load1: f64,
+    /// 作り物が無い初回（長さを知らない回とみなす）。
+    pub fresh: ::std::option::Option<bool>,
+    /// 同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。
+    pub carry: ::std::option::Option<bool>,
+    /// 軽い割り当てで流せない形なら、その訳。
+    pub light_problem: ::std::option::Option<::std::string::String>,
+    /// 軽い cargo の出力先。
+    pub target: ::std::option::Option<::std::string::String>,
+    /// Blender の render。
+    pub render: ::std::option::Option<bool>,
+    /// host の ps に見えた、ほかの同じ種の process（根）。
+    pub processes: ::std::option::Option<::std::vec::Vec<crate::model::HostProcess>>,
+    /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
+    pub gone: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub pid: ::std::option::Option<i64>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub pid_started: ::std::option::Option<::std::string::String>,
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub lines: crate::model::Lines,
+    /// 呼ぶ者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl BeginRunInput {
+    /// 回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn project(&self) -> &str {
+        use std::ops::Deref;
+        self.project.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn role(&self) -> ::std::option::Option<&str> {
+        self.role.as_deref()
+    }
+    /// 割り当ての種（何を流してよいか）。
+    pub fn kind(&self) -> &crate::model::Kind {
+        &self.kind
+    }
+    /// 命令の字（記録に残す）。
+    pub fn command(&self) -> &str {
+        use std::ops::Deref;
+        self.command.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn worktree(&self) -> &str {
+        use std::ops::Deref;
+        self.worktree.deref()
+    }
+    /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
+    pub fn repo(&self) -> ::std::option::Option<&str> {
+        self.repo.as_deref()
+    }
+    /// worktree の中の folder。
+    pub fn dir(&self) -> &str {
+        use std::ops::Deref;
+        self.dir.deref()
+    }
+    /// 命令の型。
+    pub fn shape(&self) -> &str {
+        use std::ops::Deref;
+        self.shape.deref()
+    }
+    /// 長さの覚えを分ける指紋（lock・toolchain など）。
+    pub fn print(&self) -> &str {
+        use std::ops::Deref;
+        self.print.deref()
+    }
+    /// 呼ぶ側が host で読んだ 1 分の load。
+    pub fn load1(&self) -> f64 {
+        self.load1
+    }
+    /// 作り物が無い初回（長さを知らない回とみなす）。
+    pub fn fresh(&self) -> ::std::option::Option<bool> {
+        self.fresh
+    }
+    /// 同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。
+    pub fn carry(&self) -> ::std::option::Option<bool> {
+        self.carry
+    }
+    /// 軽い割り当てで流せない形なら、その訳。
+    pub fn light_problem(&self) -> ::std::option::Option<&str> {
+        self.light_problem.as_deref()
+    }
+    /// 軽い cargo の出力先。
+    pub fn target(&self) -> ::std::option::Option<&str> {
+        self.target.as_deref()
+    }
+    /// Blender の render。
+    pub fn render(&self) -> ::std::option::Option<bool> {
+        self.render
+    }
+    /// host の ps に見えた、ほかの同じ種の process（根）。
+    pub fn processes(&self) -> ::std::option::Option<&[crate::model::HostProcess]> {
+        self.processes.as_deref()
+    }
+    /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
+    pub fn gone(&self) -> ::std::option::Option<&[::std::string::String]> {
+        self.gone.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn pid(&self) -> ::std::option::Option<i64> {
+        self.pid
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn pid_started(&self) -> ::std::option::Option<&str> {
+        self.pid_started.as_deref()
+    }
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub fn lines(&self) -> &crate::model::Lines {
+        &self.lines
+    }
+    /// 呼ぶ者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::BeginRunInput {
+    type Unconstrained = crate::input::begin_run_input_internal::Builder;
+}
+impl BeginRunInput {
+    /// Creates a new builder-style object to manufacture [`BeginRunInput`](crate::input::BeginRunInput).
+    pub fn builder() -> crate::input::begin_run_input::Builder {
+        crate::input::begin_run_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct BeatRunInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub id: ::std::string::String,
+    /// 組み終えて binary を流しているだけの cargo run か。
+    pub idle: ::std::option::Option<bool>,
+    /// 呼ぶ側が host で読んだ 1 分の load。
+    pub load1: ::std::option::Option<f64>,
+}
+impl BeatRunInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    /// 組み終えて binary を流しているだけの cargo run か。
+    pub fn idle(&self) -> ::std::option::Option<bool> {
+        self.idle
+    }
+    /// 呼ぶ側が host で読んだ 1 分の load。
+    pub fn load1(&self) -> ::std::option::Option<f64> {
+        self.load1
+    }
+}
+impl crate::constrained::Constrained for crate::input::BeatRunInput {
+    type Unconstrained = crate::input::beat_run_input_internal::Builder;
+}
+impl BeatRunInput {
+    /// Creates a new builder-style object to manufacture [`BeatRunInput`](crate::input::BeatRunInput).
+    pub fn builder() -> crate::input::beat_run_input::Builder {
+        crate::input::beat_run_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct EndRunInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub id: ::std::string::String,
+    /// 長さ（秒）。
+    pub seconds: f64,
+    /// 終了コード（signal で終わった時は無い）。
+    pub status: ::std::option::Option<i32>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub signal: ::std::option::Option<::std::string::String>,
+    /// 命令が止めた訳（長さの上限・load の線）。
+    pub stopped: ::std::option::Option<::std::string::String>,
+    /// 止めきれなかった process が、まだ居る。
+    pub stuck: ::std::option::Option<bool>,
+    /// cargo run の、組んだ binary が起きるまでの秒。
+    pub built: ::std::option::Option<f64>,
+    /// 呼ぶ者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl EndRunInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    /// 長さ（秒）。
+    pub fn seconds(&self) -> f64 {
+        self.seconds
+    }
+    /// 終了コード（signal で終わった時は無い）。
+    pub fn status(&self) -> ::std::option::Option<i32> {
+        self.status
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn signal(&self) -> ::std::option::Option<&str> {
+        self.signal.as_deref()
+    }
+    /// 命令が止めた訳（長さの上限・load の線）。
+    pub fn stopped(&self) -> ::std::option::Option<&str> {
+        self.stopped.as_deref()
+    }
+    /// 止めきれなかった process が、まだ居る。
+    pub fn stuck(&self) -> ::std::option::Option<bool> {
+        self.stuck
+    }
+    /// cargo run の、組んだ binary が起きるまでの秒。
+    pub fn built(&self) -> ::std::option::Option<f64> {
+        self.built
+    }
+    /// 呼ぶ者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::EndRunInput {
+    type Unconstrained = crate::input::end_run_input_internal::Builder;
+}
+impl EndRunInput {
+    /// Creates a new builder-style object to manufacture [`EndRunInput`](crate::input::EndRunInput).
+    pub fn builder() -> crate::input::end_run_input::Builder {
+        crate::input::end_run_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ListRunsInput {}
+impl crate::constrained::Constrained for crate::input::ListRunsInput {
+    type Unconstrained = crate::input::list_runs_input_internal::Builder;
+}
+impl ListRunsInput {
+    /// Creates a new builder-style object to manufacture [`ListRunsInput`](crate::input::ListRunsInput).
+    pub fn builder() -> crate::input::list_runs_input::Builder {
+        crate::input::list_runs_input::Builder::default()
+    }
+}
 /// See [`GetHealthInput`](crate::input::GetHealthInput).
 pub(crate) mod get_health_input_internal {
 
@@ -1316,6 +1595,1240 @@ pub mod remove_permit_input {
                 how: self.how.ok_or(ConstraintViolation::MissingHow)?,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
             })
+        }
+    }
+}
+/// See [`BeginRunInput`](crate::input::BeginRunInput).
+pub(crate) mod begin_run_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `BeginRunInput`.
+        MissingId,
+        /// `key` was not provided but it is required when building `BeginRunInput`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `BeginRunInput`.
+        MissingProject,
+        /// `kind` was not provided but it is required when building `BeginRunInput`.
+        MissingKind,
+        /// Constraint violation occurred building member `kind` when building `BeginRunInput`.
+        #[doc(hidden)]
+        Kind(crate::model::kind_internal::ConstraintViolation),
+        /// `command` was not provided but it is required when building `BeginRunInput`.
+        MissingCommand,
+        /// `worktree` was not provided but it is required when building `BeginRunInput`.
+        MissingWorktree,
+        /// `dir` was not provided but it is required when building `BeginRunInput`.
+        MissingDir,
+        /// `shape` was not provided but it is required when building `BeginRunInput`.
+        MissingShape,
+        /// `print` was not provided but it is required when building `BeginRunInput`.
+        MissingPrint,
+        /// `load1` was not provided but it is required when building `BeginRunInput`.
+        MissingLoad1,
+        /// Constraint violation occurred building member `processes` when building `BeginRunInput`.
+        #[doc(hidden)]
+        Processes(crate::model::host_processes_internal::ConstraintViolation),
+        /// `lines` was not provided but it is required when building `BeginRunInput`.
+        MissingLines,
+        /// Constraint violation occurred building member `lines` when building `BeginRunInput`.
+        #[doc(hidden)]
+        Lines(crate::model::lines_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `BeginRunInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(f, "`id` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingKey => write!(f, "`key` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingProject => write!(f, "`project` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingKind => write!(f, "`kind` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::Kind(_) => write!(f, "constraint violation occurred building member `kind` when building `BeginRunInput`"),
+                ConstraintViolation::MissingCommand => write!(f, "`command` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingWorktree => write!(f, "`worktree` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingDir => write!(f, "`dir` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingShape => write!(f, "`shape` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingPrint => write!(f, "`print` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::MissingLoad1 => write!(f, "`load1` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::Processes(_) => write!(f, "constraint violation occurred building member `processes` when building `BeginRunInput`"),
+                ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `BeginRunInput`"),
+                ConstraintViolation::Lines(_) => write!(f, "constraint violation occurred building member `lines` when building `BeginRunInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `BeginRunInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+            ConstraintViolation::MissingId => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/id' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/id",
+                                            },
+            ConstraintViolation::MissingKey => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/key' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/key",
+                                            },
+            ConstraintViolation::MissingProject => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/project' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/project",
+                                            },
+            ConstraintViolation::MissingKind => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/kind' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/kind",
+                                            },
+            ConstraintViolation::Kind(inner) => inner.as_validation_exception_field(path + "/kind"),
+            ConstraintViolation::MissingCommand => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/command' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/command",
+                                            },
+            ConstraintViolation::MissingWorktree => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/worktree' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/worktree",
+                                            },
+            ConstraintViolation::MissingDir => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/dir' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/dir",
+                                            },
+            ConstraintViolation::MissingShape => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/shape' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/shape",
+                                            },
+            ConstraintViolation::MissingPrint => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/print' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/print",
+                                            },
+            ConstraintViolation::MissingLoad1 => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/load1' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/load1",
+                                            },
+            ConstraintViolation::Processes(inner) => inner.as_validation_exception_field(path + "/processes"),
+            ConstraintViolation::MissingLines => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/lines' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/lines",
+                                            },
+            ConstraintViolation::Lines(inner) => inner.as_validation_exception_field(path + "/lines"),
+            ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/by' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/by",
+                                            },
+        }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::BeginRunInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::BeginRunInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeginRunInput`](crate::input::BeginRunInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) role: ::std::option::Option<::std::string::String>,
+        pub(crate) kind:
+            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Kind>>,
+        pub(crate) command: ::std::option::Option<::std::string::String>,
+        pub(crate) worktree: ::std::option::Option<::std::string::String>,
+        pub(crate) repo: ::std::option::Option<::std::string::String>,
+        pub(crate) dir: ::std::option::Option<::std::string::String>,
+        pub(crate) shape: ::std::option::Option<::std::string::String>,
+        pub(crate) print: ::std::option::Option<::std::string::String>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) fresh: ::std::option::Option<bool>,
+        pub(crate) carry: ::std::option::Option<bool>,
+        pub(crate) light_problem: ::std::option::Option<::std::string::String>,
+        pub(crate) target: ::std::option::Option<::std::string::String>,
+        pub(crate) render: ::std::option::Option<bool>,
+        pub(crate) processes: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::host_processes_constrained::HostProcessesConstrained,
+            >,
+        >,
+        pub(crate) gone: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) pid_started: ::std::option::Option<::std::string::String>,
+        pub(crate) lines:
+            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。
+        pub(crate) fn set_id(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.id = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_key(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.key = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_project(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.project = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_role(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.role = input.map(|v| v.into());
+            self
+        }
+        /// 割り当ての種（何を流してよいか）。
+        pub(crate) fn set_kind(
+            mut self,
+            input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Kind>>,
+        ) -> Self {
+            self.kind = Some(input.into());
+            self
+        }
+        /// 命令の字（記録に残す）。
+        pub(crate) fn set_command(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.command = Some(input.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_worktree(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.worktree = Some(input.into());
+            self
+        }
+        /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
+        pub(crate) fn set_repo(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.repo = input.map(|v| v.into());
+            self
+        }
+        /// worktree の中の folder。
+        pub(crate) fn set_dir(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.dir = Some(input.into());
+            self
+        }
+        /// 命令の型。
+        pub(crate) fn set_shape(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.shape = Some(input.into());
+            self
+        }
+        /// 長さの覚えを分ける指紋（lock・toolchain など）。
+        pub(crate) fn set_print(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.print = Some(input.into());
+            self
+        }
+        /// 呼ぶ側が host で読んだ 1 分の load。
+        pub(crate) fn set_load1(mut self, input: impl ::std::convert::Into<f64>) -> Self {
+            self.load1 = Some(input.into());
+            self
+        }
+        /// 作り物が無い初回（長さを知らない回とみなす）。
+        pub(crate) fn set_fresh(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.fresh = input.map(|v| v.into());
+            self
+        }
+        /// 同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。
+        pub(crate) fn set_carry(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.carry = input.map(|v| v.into());
+            self
+        }
+        /// 軽い割り当てで流せない形なら、その訳。
+        pub(crate) fn set_light_problem(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.light_problem = input.map(|v| v.into());
+            self
+        }
+        /// 軽い cargo の出力先。
+        pub(crate) fn set_target(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.target = input.map(|v| v.into());
+            self
+        }
+        /// Blender の render。
+        pub(crate) fn set_render(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.render = input.map(|v| v.into());
+            self
+        }
+        /// host の ps に見えた、ほかの同じ種の process（根）。
+        pub(crate) fn set_processes(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::host_processes_constrained::HostProcessesConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.processes = input.map(|v| v.into());
+            self
+        }
+        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
+        pub(crate) fn set_gone(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::vec::Vec<::std::string::String>>>,
+        ) -> Self {
+            self.gone = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_pid(mut self, input: Option<impl ::std::convert::Into<i64>>) -> Self {
+            self.pid = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_pid_started(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.pid_started = input.map(|v| v.into());
+            self
+        }
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub(crate) fn set_lines(
+            mut self,
+            input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        ) -> Self {
+            self.lines = Some(input.into());
+            self
+        }
+        /// 呼ぶ者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`BeginRunInput`](crate::input::BeginRunInput).
+        ///
+        /// The builder fails to construct a [`BeginRunInput`](crate::input::BeginRunInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::BeginRunInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::BeginRunInput, ConstraintViolation> {
+            Ok(crate::input::BeginRunInput {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                role: self.role,
+                kind: self
+                    .kind
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::Kind))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingKind)?,
+                command: self.command.ok_or(ConstraintViolation::MissingCommand)?,
+                worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
+                repo: self.repo,
+                dir: self.dir.ok_or(ConstraintViolation::MissingDir)?,
+                shape: self.shape.ok_or(ConstraintViolation::MissingShape)?,
+                print: self.print.ok_or(ConstraintViolation::MissingPrint)?,
+                load1: self.load1.ok_or(ConstraintViolation::MissingLoad1)?,
+                fresh: self.fresh,
+                carry: self.carry,
+                light_problem: self.light_problem,
+                target: self.target,
+                render: self.render,
+                processes: self
+                    .processes
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| {
+                        res.map(|v| v.into())
+                            .map_err(ConstraintViolation::Processes)
+                    })
+                    .transpose()?,
+                gone: self.gone,
+                pid: self.pid,
+                pid_started: self.pid_started,
+                lines: self
+                    .lines
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::Lines))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingLines)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`BeginRunInput`](crate::input::BeginRunInput).
+pub mod begin_run_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `BeginRunInput`.
+        MissingId,
+        /// `key` was not provided but it is required when building `BeginRunInput`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `BeginRunInput`.
+        MissingProject,
+        /// `kind` was not provided but it is required when building `BeginRunInput`.
+        MissingKind,
+        /// `command` was not provided but it is required when building `BeginRunInput`.
+        MissingCommand,
+        /// `worktree` was not provided but it is required when building `BeginRunInput`.
+        MissingWorktree,
+        /// `dir` was not provided but it is required when building `BeginRunInput`.
+        MissingDir,
+        /// `shape` was not provided but it is required when building `BeginRunInput`.
+        MissingShape,
+        /// `print` was not provided but it is required when building `BeginRunInput`.
+        MissingPrint,
+        /// `load1` was not provided but it is required when building `BeginRunInput`.
+        MissingLoad1,
+        /// `lines` was not provided but it is required when building `BeginRunInput`.
+        MissingLines,
+        /// `by` was not provided but it is required when building `BeginRunInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingProject => write!(
+                    f,
+                    "`project` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingKind => write!(
+                    f,
+                    "`kind` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingCommand => write!(
+                    f,
+                    "`command` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingWorktree => write!(
+                    f,
+                    "`worktree` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingDir => write!(
+                    f,
+                    "`dir` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingShape => write!(
+                    f,
+                    "`shape` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingPrint => write!(
+                    f,
+                    "`print` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingLoad1 => write!(
+                    f,
+                    "`load1` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingLines => write!(
+                    f,
+                    "`lines` was not provided but it is required when building `BeginRunInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `BeginRunInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::BeginRunInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeginRunInput`](crate::input::BeginRunInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) role: ::std::option::Option<::std::string::String>,
+        pub(crate) kind: ::std::option::Option<crate::model::Kind>,
+        pub(crate) command: ::std::option::Option<::std::string::String>,
+        pub(crate) worktree: ::std::option::Option<::std::string::String>,
+        pub(crate) repo: ::std::option::Option<::std::string::String>,
+        pub(crate) dir: ::std::option::Option<::std::string::String>,
+        pub(crate) shape: ::std::option::Option<::std::string::String>,
+        pub(crate) print: ::std::option::Option<::std::string::String>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) fresh: ::std::option::Option<bool>,
+        pub(crate) carry: ::std::option::Option<bool>,
+        pub(crate) light_problem: ::std::option::Option<::std::string::String>,
+        pub(crate) target: ::std::option::Option<::std::string::String>,
+        pub(crate) render: ::std::option::Option<bool>,
+        pub(crate) processes: ::std::option::Option<::std::vec::Vec<crate::model::HostProcess>>,
+        pub(crate) gone: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) pid_started: ::std::option::Option<::std::string::String>,
+        pub(crate) lines: ::std::option::Option<crate::model::Lines>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 回の id（英数字と `-` の 8 字から 64 字。呼ぶ側が回ごとに作る）。
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn project(mut self, input: ::std::string::String) -> Self {
+            self.project = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn role(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.role = input;
+            self
+        }
+        /// 割り当ての種（何を流してよいか）。
+        pub fn kind(mut self, input: crate::model::Kind) -> Self {
+            self.kind = Some(input);
+            self
+        }
+        /// 命令の字（記録に残す）。
+        pub fn command(mut self, input: ::std::string::String) -> Self {
+            self.command = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn worktree(mut self, input: ::std::string::String) -> Self {
+            self.worktree = Some(input);
+            self
+        }
+        /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
+        pub fn repo(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.repo = input;
+            self
+        }
+        /// worktree の中の folder。
+        pub fn dir(mut self, input: ::std::string::String) -> Self {
+            self.dir = Some(input);
+            self
+        }
+        /// 命令の型。
+        pub fn shape(mut self, input: ::std::string::String) -> Self {
+            self.shape = Some(input);
+            self
+        }
+        /// 長さの覚えを分ける指紋（lock・toolchain など）。
+        pub fn print(mut self, input: ::std::string::String) -> Self {
+            self.print = Some(input);
+            self
+        }
+        /// 呼ぶ側が host で読んだ 1 分の load。
+        pub fn load1(mut self, input: f64) -> Self {
+            self.load1 = Some(input);
+            self
+        }
+        /// 作り物が無い初回（長さを知らない回とみなす）。
+        pub fn fresh(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.fresh = input;
+            self
+        }
+        /// 同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。
+        pub fn carry(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.carry = input;
+            self
+        }
+        /// 軽い割り当てで流せない形なら、その訳。
+        pub fn light_problem(
+            mut self,
+            input: ::std::option::Option<::std::string::String>,
+        ) -> Self {
+            self.light_problem = input;
+            self
+        }
+        /// 軽い cargo の出力先。
+        pub fn target(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.target = input;
+            self
+        }
+        /// Blender の render。
+        pub fn render(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.render = input;
+            self
+        }
+        /// host の ps に見えた、ほかの同じ種の process（根）。
+        pub fn processes(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::HostProcess>>,
+        ) -> Self {
+            self.processes = input;
+            self
+        }
+        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
+        pub fn gone(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        ) -> Self {
+            self.gone = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn pid(mut self, input: ::std::option::Option<i64>) -> Self {
+            self.pid = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn pid_started(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.pid_started = input;
+            self
+        }
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub fn lines(mut self, input: crate::model::Lines) -> Self {
+            self.lines = Some(input);
+            self
+        }
+        /// 呼ぶ者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`BeginRunInput`](crate::input::BeginRunInput).
+        ///
+        /// The builder fails to construct a [`BeginRunInput`](crate::input::BeginRunInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::BeginRunInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::BeginRunInput, ConstraintViolation> {
+            Ok(crate::input::BeginRunInput {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                role: self.role,
+                kind: self.kind.ok_or(ConstraintViolation::MissingKind)?,
+                command: self.command.ok_or(ConstraintViolation::MissingCommand)?,
+                worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
+                repo: self.repo,
+                dir: self.dir.ok_or(ConstraintViolation::MissingDir)?,
+                shape: self.shape.ok_or(ConstraintViolation::MissingShape)?,
+                print: self.print.ok_or(ConstraintViolation::MissingPrint)?,
+                load1: self.load1.ok_or(ConstraintViolation::MissingLoad1)?,
+                fresh: self.fresh,
+                carry: self.carry,
+                light_problem: self.light_problem,
+                target: self.target,
+                render: self.render,
+                processes: self.processes,
+                gone: self.gone,
+                pid: self.pid,
+                pid_started: self.pid_started,
+                lines: self.lines.ok_or(ConstraintViolation::MissingLines)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`BeatRunInput`](crate::input::BeatRunInput).
+pub(crate) mod beat_run_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `BeatRunInput`.
+        MissingId,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `BeatRunInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingId => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/id' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/id",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::BeatRunInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::BeatRunInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeatRunInput`](crate::input::BeatRunInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) idle: ::std::option::Option<bool>,
+        pub(crate) load1: ::std::option::Option<f64>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_id(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.id = Some(input.into());
+            self
+        }
+        /// 組み終えて binary を流しているだけの cargo run か。
+        pub(crate) fn set_idle(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.idle = input.map(|v| v.into());
+            self
+        }
+        /// 呼ぶ側が host で読んだ 1 分の load。
+        pub(crate) fn set_load1(mut self, input: Option<impl ::std::convert::Into<f64>>) -> Self {
+            self.load1 = input.map(|v| v.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`BeatRunInput`](crate::input::BeatRunInput).
+        ///
+        /// The builder fails to construct a [`BeatRunInput`](crate::input::BeatRunInput) if a [`ConstraintViolation`] occurs.
+        ///
+        pub fn build(self) -> Result<crate::input::BeatRunInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::BeatRunInput, ConstraintViolation> {
+            Ok(crate::input::BeatRunInput {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                idle: self.idle,
+                load1: self.load1,
+            })
+        }
+    }
+}
+/// See [`BeatRunInput`](crate::input::BeatRunInput).
+pub mod beat_run_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `BeatRunInput`.
+        MissingId,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `BeatRunInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::BeatRunInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`BeatRunInput`](crate::input::BeatRunInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) idle: ::std::option::Option<bool>,
+        pub(crate) load1: ::std::option::Option<f64>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        /// 組み終えて binary を流しているだけの cargo run か。
+        pub fn idle(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.idle = input;
+            self
+        }
+        /// 呼ぶ側が host で読んだ 1 分の load。
+        pub fn load1(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load1 = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`BeatRunInput`](crate::input::BeatRunInput).
+        ///
+        /// The builder fails to construct a [`BeatRunInput`](crate::input::BeatRunInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::BeatRunInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::BeatRunInput, ConstraintViolation> {
+            Ok(crate::input::BeatRunInput {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                idle: self.idle,
+                load1: self.load1,
+            })
+        }
+    }
+}
+/// See [`EndRunInput`](crate::input::EndRunInput).
+pub(crate) mod end_run_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `EndRunInput`.
+        MissingId,
+        /// `seconds` was not provided but it is required when building `EndRunInput`.
+        MissingSeconds,
+        /// `by` was not provided but it is required when building `EndRunInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `EndRunInput`"
+                ),
+                ConstraintViolation::MissingSeconds => write!(
+                    f,
+                    "`seconds` was not provided but it is required when building `EndRunInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `EndRunInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+            ConstraintViolation::MissingId => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/id' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/id",
+                                            },
+            ConstraintViolation::MissingSeconds => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/seconds' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/seconds",
+                                            },
+            ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/by' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/by",
+                                            },
+        }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::EndRunInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::EndRunInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`EndRunInput`](crate::input::EndRunInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) seconds: ::std::option::Option<f64>,
+        pub(crate) status: ::std::option::Option<i32>,
+        pub(crate) signal: ::std::option::Option<::std::string::String>,
+        pub(crate) stopped: ::std::option::Option<::std::string::String>,
+        pub(crate) stuck: ::std::option::Option<bool>,
+        pub(crate) built: ::std::option::Option<f64>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_id(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.id = Some(input.into());
+            self
+        }
+        /// 長さ（秒）。
+        pub(crate) fn set_seconds(mut self, input: impl ::std::convert::Into<f64>) -> Self {
+            self.seconds = Some(input.into());
+            self
+        }
+        /// 終了コード（signal で終わった時は無い）。
+        pub(crate) fn set_status(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.status = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_signal(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.signal = input.map(|v| v.into());
+            self
+        }
+        /// 命令が止めた訳（長さの上限・load の線）。
+        pub(crate) fn set_stopped(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.stopped = input.map(|v| v.into());
+            self
+        }
+        /// 止めきれなかった process が、まだ居る。
+        pub(crate) fn set_stuck(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.stuck = input.map(|v| v.into());
+            self
+        }
+        /// cargo run の、組んだ binary が起きるまでの秒。
+        pub(crate) fn set_built(mut self, input: Option<impl ::std::convert::Into<f64>>) -> Self {
+            self.built = input.map(|v| v.into());
+            self
+        }
+        /// 呼ぶ者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`EndRunInput`](crate::input::EndRunInput).
+        ///
+        /// The builder fails to construct a [`EndRunInput`](crate::input::EndRunInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::EndRunInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::EndRunInput, ConstraintViolation> {
+            Ok(crate::input::EndRunInput {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                seconds: self.seconds.ok_or(ConstraintViolation::MissingSeconds)?,
+                status: self.status,
+                signal: self.signal,
+                stopped: self.stopped,
+                stuck: self.stuck,
+                built: self.built,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`EndRunInput`](crate::input::EndRunInput).
+pub mod end_run_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `EndRunInput`.
+        MissingId,
+        /// `seconds` was not provided but it is required when building `EndRunInput`.
+        MissingSeconds,
+        /// `by` was not provided but it is required when building `EndRunInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `EndRunInput`"
+                ),
+                ConstraintViolation::MissingSeconds => write!(
+                    f,
+                    "`seconds` was not provided but it is required when building `EndRunInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `EndRunInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::EndRunInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`EndRunInput`](crate::input::EndRunInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) seconds: ::std::option::Option<f64>,
+        pub(crate) status: ::std::option::Option<i32>,
+        pub(crate) signal: ::std::option::Option<::std::string::String>,
+        pub(crate) stopped: ::std::option::Option<::std::string::String>,
+        pub(crate) stuck: ::std::option::Option<bool>,
+        pub(crate) built: ::std::option::Option<f64>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        /// 長さ（秒）。
+        pub fn seconds(mut self, input: f64) -> Self {
+            self.seconds = Some(input);
+            self
+        }
+        /// 終了コード（signal で終わった時は無い）。
+        pub fn status(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.status = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn signal(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.signal = input;
+            self
+        }
+        /// 命令が止めた訳（長さの上限・load の線）。
+        pub fn stopped(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.stopped = input;
+            self
+        }
+        /// 止めきれなかった process が、まだ居る。
+        pub fn stuck(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.stuck = input;
+            self
+        }
+        /// cargo run の、組んだ binary が起きるまでの秒。
+        pub fn built(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.built = input;
+            self
+        }
+        /// 呼ぶ者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`EndRunInput`](crate::input::EndRunInput).
+        ///
+        /// The builder fails to construct a [`EndRunInput`](crate::input::EndRunInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::EndRunInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::EndRunInput, ConstraintViolation> {
+            Ok(crate::input::EndRunInput {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                seconds: self.seconds.ok_or(ConstraintViolation::MissingSeconds)?,
+                status: self.status,
+                signal: self.signal,
+                stopped: self.stopped,
+                stuck: self.stuck,
+                built: self.built,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ListRunsInput`](crate::input::ListRunsInput).
+pub(crate) mod list_runs_input_internal {
+
+    impl ::std::convert::From<Builder> for crate::input::ListRunsInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListRunsInput`](crate::input::ListRunsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`ListRunsInput`](crate::input::ListRunsInput).
+        pub fn build(self) -> crate::input::ListRunsInput {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(self) -> crate::input::ListRunsInput {
+            crate::input::ListRunsInput {}
+        }
+    }
+}
+/// See [`ListRunsInput`](crate::input::ListRunsInput).
+pub mod list_runs_input {
+
+    impl ::std::convert::From<Builder> for crate::input::ListRunsInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListRunsInput`](crate::input::ListRunsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`ListRunsInput`](crate::input::ListRunsInput).
+        pub fn build(self) -> crate::input::ListRunsInput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::ListRunsInput {
+            crate::input::ListRunsInput {}
         }
     }
 }

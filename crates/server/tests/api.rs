@@ -901,3 +901,348 @@ async fn end_removes_only_a_started_permit_with_the_same_key_and_start() {
     let (_, _, next) = app.place("member-b", json!({})).await;
     assert_eq!(next["outcome"], "placed");
 }
+
+// ---- 回 ----
+
+impl App {
+    /// 回を始める。`extra` の欄を、既定の頼み（cargo test・load 3）に重ねる。
+    async fn begin(&self, id: &str, key: &str, extra: Value) -> Value {
+        let mut body = json!({
+            "id": id, "key": key, "project": "project-a", "role": "software-engineer",
+            "kind": "cargo", "command": "cargo test", "worktree": "/work/tree-a",
+            "repo": "/work/repo/.git", "dir": ".", "shape": "cargo test", "print": "print-1",
+            "load1": 3.0, "carry": true, "pid": 4242, "pidStarted": "Thu Dec 31 12:00:00 2026",
+            "lines": lines(), "by": "member"
+        });
+        for (name, value) in extra.as_object().expect("欄の表") {
+            body[name] = value.clone();
+        }
+        let (status, _, body) = self.json(Method::POST, "/runs", body).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body
+    }
+
+    /// 回の終わりを記す（0 で終わった回）。
+    async fn end(&self, id: &str, seconds: f64) -> Value {
+        let (status, _, body) = self
+            .json(
+                Method::POST,
+                &format!("/runs/{id}/end"),
+                json!({ "seconds": seconds, "status": 0, "by": "member" }),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        body
+    }
+
+    /// 心拍を送る。
+    async fn beat(&self, id: &str, body: Value) -> (StatusCode, Option<String>, Value) {
+        self.json(Method::POST, &format!("/runs/{id}/beat"), body)
+            .await
+    }
+
+    async fn running_ids(&self) -> Vec<String> {
+        self.get("/runs").await["runs"]
+            .as_array()
+            .expect("並び")
+            .iter()
+            .map(|run| run["id"].as_str().expect("id").to_owned())
+            .collect()
+    }
+}
+
+#[tokio::test]
+async fn a_run_without_a_permit_or_a_known_length_is_refused() {
+    let app = App::new().await;
+    let body = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(body["outcome"], "no");
+    assert_eq!(body["refusal"]["code"], "noPermit");
+    assert_eq!(body["refusal"]["reason"], "notShort");
+    assert_eq!(body["refusal"]["short"], json!(["unknown"]));
+    assert_eq!(body["refusal"]["wait"], false);
+    assert_eq!(app.running_ids().await, Vec::<String>::new());
+    // 判じる操作なので、線の値の組を覚える。
+    assert_eq!(app.get("/lines").await["lines"], lines());
+}
+
+#[tokio::test]
+async fn a_run_in_the_own_permit_goes_and_holds_the_same_kind() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    let body = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(body["outcome"], "go");
+    assert_eq!(body["replayed"], false);
+    assert_eq!(body["run"]["mode"], "permit");
+    assert_eq!(body["run"]["permit"], placed["permit"]["id"]);
+    assert_eq!(body["permit"]["id"], placed["permit"]["id"]);
+    assert_eq!(app.running_ids().await, ["run-0001"]);
+
+    // ほかの同じ種は待たせる（待てる断り）。種が違えば、本数では待たせない。
+    let other = app.begin("run-0002", "member-b", json!({})).await;
+    assert_eq!(other["outcome"], "no");
+    assert_eq!(other["refusal"]["code"], "busy");
+    assert_eq!(other["refusal"]["reason"], "busyKind");
+    assert_eq!(other["refusal"]["wait"], true);
+    assert_eq!(other["refusal"]["busyRuns"][0]["id"], "run-0001");
+    let vitest = app
+        .begin(
+            "run-0003",
+            "member-b",
+            json!({ "kind": "vitest", "shape": "vitest run" }),
+        )
+        .await;
+    assert_eq!(vitest["refusal"]["reason"], "notShort");
+
+    // 終わりを記すと、流れている回から消え、次が始められる。
+    let ended = app.end("run-0001", 12.5).await;
+    assert_eq!(ended["ended"], true);
+    assert_eq!(ended["run"]["seconds"], 12.5);
+    assert_eq!(ended["run"]["endedHow"], "end");
+    assert_eq!(app.running_ids().await, Vec::<String>::new());
+    // 前の回が 0 で短く終わったので、割り当ての無い者も、同じ worktree・型・指紋なら短い物として流せる。
+    let short = app.begin("run-0004", "member-b", json!({})).await;
+    assert_eq!(short["outcome"], "go");
+    assert_eq!(short["run"]["mode"], "short");
+    assert_eq!(short["run"]["permit"], Value::Null);
+}
+
+#[tokio::test]
+async fn short_runs_are_counted_across_kinds_in_the_window() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    app.end("run-0001", 10.0).await;
+    for n in 2..=4 {
+        let id = format!("run-000{n}");
+        let body = app.begin(&id, "member-b", json!({})).await;
+        assert_eq!(body["outcome"], "go", "{body}");
+        app.end(&id, 10.0).await;
+    }
+    let fourth = app.begin("run-0005", "member-b", json!({})).await;
+    assert_eq!(fourth["outcome"], "no");
+    assert_eq!(fourth["refusal"]["code"], "noPermit");
+    assert_eq!(fourth["refusal"]["short"], json!(["count"]));
+    assert_eq!(fourth["refusal"]["shortCount"], 3);
+    // 60 秒以上かかった回が在れば、その後は短い物でない。
+    app.begin("run-0006", "member-a", json!({})).await;
+    app.end("run-0006", 61.0).await;
+    let long = app.begin("run-0007", "member-c", json!({})).await;
+    assert_eq!(long["refusal"]["short"], json!(["long"]));
+}
+
+#[tokio::test]
+async fn the_same_id_sent_again_is_the_same_run() {
+    let app = App::new().await;
+    app.place("member-a", json!({ "runs": 1 })).await;
+    let first = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(first["outcome"], "go");
+    // 送り直しは、前に記した回を返し、割り当ての回数に 2 度は数えない。
+    let again = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(again["outcome"], "go");
+    assert_eq!(again["replayed"], true);
+    assert_eq!(again["run"]["at"], first["run"]["at"]);
+    app.end("run-0001", 5.0).await;
+    // 別の id は 2 回目なので、回数（1）を使い切っている。
+    let second = app.begin("run-0002", "member-a", json!({})).await;
+    assert_eq!(second["refusal"]["code"], "spent");
+    assert_eq!(second["refusal"]["reason"], "runsSpent");
+    assert_eq!(second["refusal"]["total"], 1);
+    assert_eq!(second["refusal"]["limit"], 1);
+    // ほかの Key が同じ id を使うのは誤り。
+    let mut body = json!({
+        "id": "run-0001", "key": "member-b", "project": "project-a", "kind": "cargo",
+        "command": "cargo test", "worktree": "/work/tree-a", "dir": ".", "shape": "cargo test",
+        "print": "print-1", "load1": 3.0, "lines": lines(), "by": "member"
+    });
+    let (status, kind, _) = app.json(Method::POST, "/runs", body.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    // id の形の誤り・数でない load も 400。
+    body["id"] = json!("短い");
+    let (status, _, _) = app.json(Method::POST, "/runs", body.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    body["id"] = json!("run-0009");
+    body["load1"] = json!(-1.0);
+    let (status, _, _) = app.json(Method::POST, "/runs", body).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn two_begins_at_once_start_one_run() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    let (one, two) = tokio::join!(
+        app.begin("run-0001", "member-a", json!({})),
+        app.begin("run-0002", "member-a", json!({})),
+    );
+    let outcomes = [one["outcome"].clone(), two["outcome"].clone()];
+    assert!(outcomes.contains(&json!("go")), "{outcomes:?}");
+    assert!(outcomes.contains(&json!("no")), "{outcomes:?}");
+    assert_eq!(app.running_ids().await.len(), 1);
+}
+
+#[tokio::test]
+async fn a_run_the_host_found_gone_no_longer_holds_the_kind() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    let held = app.begin("run-0002", "member-a", json!({})).await;
+    assert_eq!(held["refusal"]["reason"], "busyKind");
+    // host が、終わりの知らせの無い回の process が居ないと確かめて添える。
+    let next = app
+        .begin("run-0002", "member-a", json!({ "gone": ["run-0001"] }))
+        .await;
+    assert_eq!(next["outcome"], "go");
+    assert_eq!(app.running_ids().await, ["run-0002"]);
+    // 居なくなった回は、終わりを後から記せない（長さの覚えにもならない）。
+    let late = app.end("run-0001", 3.0).await;
+    assert_eq!(late["ended"], false);
+    assert_eq!(late["run"]["endedHow"], "gone");
+    // host の ps に見えた、記録に無い同じ種の process も数える。
+    app.end("run-0002", 5.0).await;
+    let seen = app
+        .begin(
+            "run-0003",
+            "member-a",
+            json!({ "processes": [{ "pid": 777 }] }),
+        )
+        .await;
+    assert_eq!(seen["refusal"]["reason"], "busyKind");
+    assert_eq!(seen["refusal"]["busyPids"], json!([777]));
+}
+
+#[tokio::test]
+async fn a_call_with_different_lines_cannot_begin_a_run() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    let mut other = lines();
+    other["shortLoad"] = json!(25);
+    let (status, kind, _) = app
+        .json(
+            Method::POST,
+            "/runs",
+            json!({
+                "id": "run-0001", "key": "member-a", "project": "project-a", "kind": "cargo",
+                "command": "cargo test", "worktree": "/work/tree-a", "dir": ".",
+                "shape": "cargo test", "print": "print-1", "load1": 3.0, "lines": other,
+                "by": "member"
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("LinesMismatch"));
+    assert_eq!(app.running_ids().await, Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_beat_is_known_only_while_the_run_is_open() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    let beat = |id: &'static str, body: Value| app.beat(id, body);
+    let (status, _, body) = beat("run-0001", json!({ "idle": true, "load1": 90.0 })).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["known"], true);
+    // 重い割り当ての回は、load では止めない。
+    assert_eq!(body["stop"], false);
+    let listed = app.get("/runs").await;
+    assert_eq!(listed["runs"][0]["idle"], true);
+    assert!(listed["runs"][0]["beat"].is_string());
+    // 知らない id・終わった回。
+    let (_, _, unknown) = beat("run-9999", json!({})).await;
+    assert_eq!(unknown["known"], false);
+    app.end("run-0001", 5.0).await;
+    let (_, _, after) = beat("run-0001", json!({})).await;
+    assert_eq!(after["known"], false);
+}
+
+#[tokio::test]
+async fn a_beat_stops_the_later_light_permit_when_load_is_over_the_line() {
+    let app = App::new().await;
+    let light = json!({ "light": true, "kinds": ["cargo"], "load1": 3.0 });
+    let (_, _, first) = app.place("member-b", light.clone()).await;
+    assert_eq!(first["outcome"], "placed");
+    // 先の割り当ての始まりを 10 秒前へずらす（同じ秒に始まる軽い割り当ては重ねられないため）。
+    sqlx::query("update permits set from_at = from_at - 10")
+        .execute(app.db.write())
+        .await
+        .expect("行を書き替える");
+    let (_, _, second) = app.place("member-a", light).await;
+    assert_eq!(second["outcome"], "placed", "{second}");
+    let theirs = app
+        .begin(
+            "run-0001",
+            "member-b",
+            json!({ "worktree": "/work/tree-b", "target": "/work/tree-b/target" }),
+        )
+        .await;
+    assert_eq!(theirs["outcome"], "go", "{theirs}");
+    // 重なる 2 つの割り当てで、同じ種を 1 本ずつ流せる。
+    let mine = app
+        .begin(
+            "run-0002",
+            "member-a",
+            json!({ "target": "/work/tree-a/target" }),
+        )
+        .await;
+    assert_eq!(mine["outcome"], "go", "{mine}");
+    assert_eq!(mine["run"]["light"], true);
+    let beat = |id: &'static str, load1: f64| app.beat(id, json!({ "load1": load1 }));
+    // 線（40）を越えたら、後から始まった割り当ての回だけを止める。
+    let (_, _, later) = beat("run-0002", 40.5).await;
+    assert_eq!(later["stop"], true);
+    assert_eq!(later["partner"]["key"], "member-b");
+    let (_, _, earlier) = beat("run-0001", 40.5).await;
+    assert_eq!(earlier["stop"], false);
+    let (_, _, calm) = beat("run-0002", 40.0).await;
+    assert_eq!(calm["stop"], false);
+    // 相手の割り当ての回が使った worktree では、流さない。
+    app.end("run-0002", 5.0).await;
+    let clash = app
+        .begin(
+            "run-0003",
+            "member-a",
+            json!({ "worktree": "/work/tree-b", "target": "/work/tree-a/target" }),
+        )
+        .await;
+    assert_eq!(clash["refusal"]["reason"], "lightClash");
+    assert_eq!(clash["refusal"]["clash"]["id"], "run-0001");
+    assert_eq!(clash["refusal"]["sameWorktree"], true);
+}
+
+#[tokio::test]
+async fn an_end_is_written_once_and_a_stuck_mark_can_be_cleared() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    let end = |body: Value| app.json(Method::POST, "/runs/run-0001/end", body);
+    let (_, _, first) = end(json!({
+        "seconds": 300.0, "signal": "SIGTERM", "stopped": "5 分を越えた", "stuck": true,
+        "by": "member"
+    }))
+    .await;
+    assert_eq!(first["ended"], true);
+    assert_eq!(first["run"]["stuck"], true);
+    // 止めきれなかった process が居る間は、流れている回に数える。
+    assert_eq!(app.running_ids().await, ["run-0001"]);
+    let held = app.begin("run-0002", "member-a", json!({})).await;
+    assert_eq!(held["refusal"]["reason"], "busyKind");
+    // 終わりは書き替えない。居なくなった知らせ（stuck: false）だけを受ける。
+    let (_, _, again) =
+        end(json!({ "seconds": 1.0, "status": 0, "stuck": false, "by": "member" })).await;
+    assert_eq!(again["ended"], false);
+    assert_eq!(again["run"]["seconds"], 300.0);
+    assert_eq!(again["run"]["stuck"], false);
+    assert_eq!(app.running_ids().await, Vec::<String>::new());
+    // 知らない id。
+    let (status, _, unknown) = app
+        .json(
+            Method::POST,
+            "/runs/run-9999/end",
+            json!({ "seconds": 1.0, "by": "member" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(unknown["ended"], false);
+    assert_eq!(unknown["run"], Value::Null);
+}

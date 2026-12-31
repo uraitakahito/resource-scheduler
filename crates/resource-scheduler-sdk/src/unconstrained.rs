@@ -38,3 +38,46 @@ pub(crate) mod kinds_unconstrained {
         }
     }
 }
+pub(crate) mod host_processes_unconstrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct HostProcessesUnconstrained(
+        pub(crate) std::vec::Vec<crate::model::host_process_internal::Builder>,
+    );
+
+    impl From<HostProcessesUnconstrained>
+        for crate::constrained::MaybeConstrained<
+            crate::constrained::host_processes_constrained::HostProcessesConstrained,
+        >
+    {
+        fn from(value: HostProcessesUnconstrained) -> Self {
+            Self::Unconstrained(value)
+        }
+    }
+    impl std::convert::TryFrom<HostProcessesUnconstrained>
+        for crate::constrained::host_processes_constrained::HostProcessesConstrained
+    {
+        type Error = crate::model::host_processes_internal::ConstraintViolation;
+        fn try_from(value: HostProcessesUnconstrained) -> std::result::Result<Self, Self::Error> {
+            let res: ::std::result::Result<
+                ::std::vec::Vec<crate::model::HostProcess>,
+                (
+                    usize,
+                    crate::model::host_process_internal::ConstraintViolation,
+                ),
+            > = value
+                .0
+                .into_iter()
+                .enumerate()
+                .map(|(idx, inner)| {
+                    inner
+                        .try_into()
+                        .map_err(|inner_violation| (idx, inner_violation))
+                })
+                .collect();
+            let inner =
+                res.map_err(|(idx, inner_violation)| Self::Error::Member(idx, inner_violation))?;
+            Ok(Self(inner))
+        }
+    }
+}

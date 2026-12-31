@@ -1,0 +1,1460 @@
+//! 回（CPU 負荷の高い命令 1 度の流し）を始めてよいかの判じ。
+//!
+//! 今の roster の判じ（`heavy run`）と同じ順・同じ結果にする:
+//! 1. 自分の割り当て（始まっていて、いつまでが今より後）を引く。種の欄が在り、命令の種が外なら、割り当てが無いものとして判じる。
+//! 2. 軽い割り当ての内: 形が外れれば流さない。重なる相手の割り当ての回と、同じ worktree か出力先なら流さない。
+//! 3. 割り当ての回数を使い切っていれば流さない。
+//! 4. ほかの同じ種が、手で流す本数の線以上に流れていれば待たせる。
+//! 5. 割り当ての内: 30 分の回数・軽い割り当てが重なる間の load・load の線を見る。
+//! 6. 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない。短い物の線（30 分の回数・前の回の長さ・load）を見る。
+//!
+//! host でしか分からない事（load・ps の本数・target が空か・軽い割り当ての形）は、呼ぶ側が読んで渡す。
+//! 時刻は Unix のミリ秒。割り当ての始まり・いつまでは秒。
+use crate::lines::Lines;
+use crate::permit::Kind;
+
+/// 回の流し方。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    /// 割り当ての内。
+    Permit,
+    /// 割り当ての外の短い物。
+    Short,
+    /// 素で打つ印の割り当てで、守りが通した回。
+    Raw,
+    /// push の確かめ。
+    Push,
+}
+
+impl Mode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Mode::Permit => "permit",
+            Mode::Short => "short",
+            Mode::Raw => "raw",
+            Mode::Push => "push",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Mode> {
+        [Mode::Permit, Mode::Short, Mode::Raw, Mode::Push]
+            .into_iter()
+            .find(|mode| mode.as_str() == text)
+    }
+}
+
+/// 判じに使う、効いている割り当て。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Held {
+    pub id: i64,
+    pub key: String,
+    /// 始まり（Unix の秒）。
+    pub from: i64,
+    /// いつまで（Unix の秒）。
+    pub until: i64,
+    pub light: bool,
+    /// 種。空なら、種を絞らない。
+    pub kinds: Vec<Kind>,
+    pub runs: Option<i64>,
+    pub per30: Option<i64>,
+}
+
+impl Held {
+    /// 始まっていて、いつまでが今より後か。
+    fn open(&self, now_ms: i64) -> bool {
+        self.from * 1000 <= now_ms && self.until * 1000 > now_ms
+    }
+}
+
+/// 回の終わり。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Ended {
+    /// 長さ（秒）。
+    pub seconds: f64,
+    /// 0 で終わったか。
+    pub zero: bool,
+    /// 命令が止めた回（長さの上限・load の線）。
+    pub stopped: bool,
+    /// 止めきれなかった process が、まだ居る。
+    pub stuck: bool,
+    /// cargo run の、組んだ binary が起きるまでの秒。
+    pub built: Option<f64>,
+}
+
+impl Ended {
+    /// 長さの覚えに使う長さと、0 で終わった回と見るか。止めた回・止めきれなかった回は、0 で終わっていても見ない。
+    /// 組んだ binary が起きた回は、終わり方を問わず組めた回と見る。
+    fn length(&self) -> (f64, bool) {
+        if self.stopped || self.stuck {
+            return (self.seconds, false);
+        }
+        match self.built {
+            Some(built) => (built, true),
+            None => (self.seconds, self.zero),
+        }
+    }
+}
+
+/// 前の回（流れている回も）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Past {
+    pub id: String,
+    pub key: String,
+    /// 種の字（`cargo` など。撮りは `shot`）。
+    pub kind: String,
+    pub mode: Mode,
+    /// 始めた時刻（Unix のミリ秒）。
+    pub at_ms: i64,
+    /// 割り当ての内の回なら、その割り当ての番号。
+    pub permit: Option<i64>,
+    pub light: bool,
+    pub worktree: String,
+    pub repo: Option<String>,
+    pub dir: String,
+    pub shape: String,
+    pub print: String,
+    /// 軽い cargo の出力先。
+    pub target: Option<String>,
+    /// 組み終えて binary を流しているだけの cargo run（host が知らせる）。
+    pub idle: bool,
+    pub end: Option<Ended>,
+}
+
+impl Past {
+    /// 流れているか: 止めきれなかった回は、残りが居る間。ほかは、終わりが無く、素の回でなく、
+    /// 始まりから `running_max_minutes` の内。
+    pub fn running(&self, now_ms: i64, lines: &Lines) -> bool {
+        match &self.end {
+            Some(end) => end.stuck,
+            None => {
+                self.mode != Mode::Raw
+                    && now_ms - self.at_ms <= i64::from(lines.running_max_minutes) * 60_000
+            }
+        }
+    }
+
+    fn own_key(&self) -> (&str, &str, &str, &str) {
+        (&self.worktree, &self.dir, &self.shape, &self.print)
+    }
+
+    fn repo_key(&self) -> (&str, &str, &str, &str) {
+        (
+            self.repo.as_deref().unwrap_or(&self.worktree),
+            &self.dir,
+            &self.shape,
+            &self.print,
+        )
+    }
+
+    /// 長さの覚えに使わない回（素の回・push の確かめ）。
+    fn not_remembered(&self) -> bool {
+        matches!(self.mode, Mode::Raw | Mode::Push)
+    }
+}
+
+/// host の ps に見えた、ほかの同じ種の process（根）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Proc {
+    pub pid: i64,
+    /// 記録の流れている回の子孫なら、その回の id。
+    pub run: Option<String>,
+}
+
+/// 始めたい回。
+#[derive(Clone, Debug, PartialEq)]
+pub struct Begin {
+    pub key: String,
+    pub kind: Kind,
+    pub worktree: String,
+    pub repo: Option<String>,
+    pub dir: String,
+    pub shape: String,
+    pub print: String,
+    /// host で読んだ 1 分の load。
+    pub load1: f64,
+    /// 作り物が無い初回（target が空・node_modules が無い）。
+    pub fresh: bool,
+    /// 同じ repo のほかの worktree から、長さの覚えを引き継いでよい形か。
+    pub carry: bool,
+    /// 軽い割り当てで流せない形なら、その訳（host が命令の形と cargo の設定を読んで決める）。
+    pub light_problem: Option<String>,
+    /// 軽い cargo の出力先。
+    pub target: Option<String>,
+    /// Blender の render。
+    pub render: bool,
+    /// host の ps に見えた、ほかの同じ種の process（cargo・vitest だけ）。
+    pub processes: Vec<Proc>,
+}
+
+/// 断りの重さ（今の `heavy run` の終了コードと同じ分け）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Code {
+    /// 待てば流れる（75）。
+    Busy,
+    /// この割り当てでは流せない（76）。
+    Spent,
+    /// 割り当てが無く、短い物でもない（77）。
+    NoPermit,
+}
+
+/// 短い物として流せない訳。
+#[derive(Clone, Debug, PartialEq)]
+pub enum ShortWhy {
+    /// 窓の内の回数が上限以上。
+    Count(usize),
+    /// 前に、短い物の長さ以上かかった回が在る。
+    Long,
+    /// 前の回の長さを知らない（初回・落ちた回だけ）。
+    Unknown,
+    /// load が短い物の線以上。
+    Load,
+    /// Blender の render。
+    Render,
+}
+
+/// 断りの訳。
+#[derive(Clone, Debug, PartialEq)]
+pub enum Why {
+    /// 軽い割り当てで流せない形。
+    LightShape(String),
+    /// 重なる軽い割り当ての回（`run`）が、同じ worktree か出力先を使った。
+    LightClash { run: String, same_worktree: bool },
+    /// 割り当ての回数を使い切った。
+    RunsSpent { total: usize, runs: i64 },
+    /// ほかの同じ種が流れている。`runs` は記録の回、`pids` は ps の process。
+    BusyKind { runs: Vec<String>, pids: Vec<i64> },
+    /// 30 分の回数（か回数）を使い切った。`next_ms` は次に流せる時刻、`in_permit` はそれが割り当ての内か。
+    Per30Spent {
+        window: usize,
+        per30: i64,
+        next_ms: Option<i64>,
+        in_permit: bool,
+    },
+    /// 軽い割り当てが重なっていて、load が線以上。
+    LightLoad { partner: i64 },
+    /// load が線以上（割り当ての内でも始めない）。
+    LoadLimit,
+    /// 軽い割り当てが 2 つ重なっている間は、割り当ての外の短い物を流さない。`until` は重なりが終わる時刻（秒）。
+    LightPair { until: i64 },
+    /// 割り当ての外で、短い物として流せない。
+    NotShort(Vec<ShortWhy>),
+}
+
+/// 判じの結果。
+#[derive(Clone, Debug, PartialEq)]
+pub enum Verdict {
+    /// 始めてよい。`permit` は割り当ての内ならその番号。
+    Go {
+        mode: Mode,
+        permit: Option<i64>,
+        light: bool,
+    },
+    /// 始めない。`wait` は、呼ぶ側が見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+    /// `off_kind` は、種の合わない自分の割り当ての番号。
+    No {
+        code: Code,
+        why: Why,
+        wait: bool,
+        off_kind: Option<i64>,
+    },
+}
+
+/// 割り当て `permit` の内の回の数え。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Use {
+    /// 割り当ての内の回（落ちた回・打ち直し・素の回も数える。push の確かめ・短い物・撮りは数えない）。
+    pub total: usize,
+    /// 窓（`per30_minutes`）の内の回。
+    pub window: usize,
+    /// 30 分の回数を使い切った時に、次に流せる時刻（ミリ秒）。
+    pub next_ms: Option<i64>,
+}
+
+/// 割り当ての内の回を数える。
+pub fn permit_use(runs: &[Past], permit: &Held, now_ms: i64, lines: &Lines) -> Use {
+    let window_ms = i64::from(lines.per30_minutes) * 60_000;
+    let mine = runs.iter().filter(|run| {
+        run.permit == Some(permit.id)
+            && matches!(run.mode, Mode::Permit | Mode::Raw)
+            && Kind::parse(&run.kind).is_some()
+    });
+    let mut total = 0;
+    let mut recent: Vec<i64> = Vec::new();
+    for run in mine {
+        total += 1;
+        if run.at_ms > now_ms - window_ms {
+            recent.push(run.at_ms);
+        }
+    }
+    recent.sort_unstable();
+    let next_ms = permit
+        .per30
+        .and_then(|per30| usize::try_from(per30).ok())
+        .filter(|per30| *per30 >= 1 && recent.len() >= *per30)
+        .map(|per30| recent[recent.len() - per30] + window_ms);
+    Use {
+        total,
+        window: recent.len(),
+        next_ms,
+    }
+}
+
+/// 窓（`short_window_minutes`）の内に、`key` が割り当ての外で流した短い物の数（種を合わせて。撮りも）。
+pub fn short_count(runs: &[Past], key: &str, now_ms: i64, lines: &Lines) -> usize {
+    let edge = now_ms - i64::from(lines.short_window_minutes) * 60_000;
+    runs.iter()
+        .filter(|run| run.key == key && run.mode == Mode::Short && run.at_ms > edge)
+        .count()
+}
+
+/// 前の回の長さの覚え。
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Length {
+    /// 短い物の長さ以上かかった回が在る。
+    Long,
+    /// いちばん新しい、0 で終わった回の秒。
+    Seconds(f64),
+    /// 覚えが無い。
+    None,
+}
+
+/// 同じ worktree・folder・型・指紋の、前の回の長さ。`runs` は古い順。
+fn last_length(runs: &[Past], begin: &Begin, lines: &Lines) -> Length {
+    let key = (
+        begin.worktree.as_str(),
+        begin.dir.as_str(),
+        begin.shape.as_str(),
+        begin.print.as_str(),
+    );
+    let mut latest = Length::None;
+    for run in runs {
+        if run.not_remembered() || run.own_key() != key {
+            continue;
+        }
+        let Some(end) = &run.end else { continue };
+        let (seconds, ok) = end.length();
+        if seconds >= f64::from(lines.short_seconds) {
+            return Length::Long;
+        }
+        if ok {
+            latest = Length::Seconds(seconds);
+        }
+    }
+    latest
+}
+
+/// 同じ repo のほかの worktree から引き継ぐ長さ: いちばん新しい、0 で終わった短い回の秒。長い回は見ない。
+fn carried_length(runs: &[Past], begin: &Begin, lines: &Lines) -> Length {
+    let key = (
+        begin.repo.as_deref().unwrap_or(&begin.worktree),
+        begin.dir.as_str(),
+        begin.shape.as_str(),
+        begin.print.as_str(),
+    );
+    let mut latest: Option<(i64, f64)> = None;
+    for run in runs {
+        if run.not_remembered() || run.repo_key() != key {
+            continue;
+        }
+        let Some(end) = &run.end else { continue };
+        let (seconds, ok) = end.length();
+        if !ok || seconds >= f64::from(lines.short_seconds) {
+            continue;
+        }
+        if latest.is_none_or(|(at, _)| run.at_ms > at) {
+            latest = Some((run.at_ms, seconds));
+        }
+    }
+    latest.map_or(Length::None, |(_, seconds)| Length::Seconds(seconds))
+}
+
+/// 今 `now_ms` に、回 `begin` を始めてよいか。`permits` は消していない割り当て（始まりの順）、`runs` は記録の回（古い順）。
+pub fn decide(
+    now_ms: i64,
+    permits: &[Held],
+    runs: &[Past],
+    begin: &Begin,
+    lines: &Lines,
+) -> Verdict {
+    let held = permits
+        .iter()
+        .find(|permit| permit.key == begin.key && permit.open(now_ms));
+    let slot = held.filter(|permit| permit.kinds.is_empty() || permit.kinds.contains(&begin.kind));
+    let off_kind = match (held, slot) {
+        (Some(permit), None) => Some(permit.id),
+        _ => None,
+    };
+    let no = |code: Code, why: Why, wait: bool| Verdict::No {
+        code,
+        why,
+        wait,
+        off_kind,
+    };
+    // 軽い割り当てと今重なっている相手: 別の Key の、始まって過ぎていない軽い割り当て。
+    let partner = slot.filter(|permit| permit.light).and_then(|own| {
+        permits
+            .iter()
+            .find(|permit| permit.light && permit.key != own.key && permit.open(now_ms))
+    });
+    if slot.is_some_and(|permit| permit.light) {
+        if let Some(problem) = &begin.light_problem {
+            return no(Code::Spent, Why::LightShape(problem.clone()), false);
+        }
+        let clash = partner.and_then(|partner| {
+            runs.iter().find(|run| {
+                run.permit == Some(partner.id)
+                    && (run.worktree == begin.worktree
+                        || (begin.target.is_some() && run.target == begin.target))
+            })
+        });
+        if let Some(run) = clash {
+            return no(
+                Code::Spent,
+                Why::LightClash {
+                    run: run.id.clone(),
+                    same_worktree: run.worktree == begin.worktree,
+                },
+                false,
+            );
+        }
+    }
+    let used = slot.map(|permit| permit_use(runs, permit, now_ms, lines));
+    // 回数は待っても空かないので、ほかの同じ種の待ちより前に見る。
+    if let (Some(permit), Some(used)) = (slot, used)
+        && let Some(limit) = permit.runs
+        && i64::try_from(used.total).unwrap_or(i64::MAX) >= limit
+    {
+        return no(
+            Code::Spent,
+            Why::RunsSpent {
+                total: used.total,
+                runs: limit,
+            },
+            false,
+        );
+    }
+    // ほかの同じ種の本数: 記録の流れている回と、ps の process の、多い方。
+    // 重なる相手の軽い割り当ての流れている回 1 つと、その子孫の process は数えない（2 つの割り当てでそれぞれ 1 本）。
+    let kind = begin.kind.as_str();
+    let flowing: Vec<&Past> = runs
+        .iter()
+        .filter(|run| run.kind == kind && run.running(now_ms, lines) && !idle(run, now_ms))
+        .collect();
+    let pair = partner.and_then(|partner| {
+        flowing
+            .iter()
+            .find(|run| {
+                run.permit == Some(partner.id)
+                    && run.light
+                    && !run.end.as_ref().is_some_and(|end| end.stuck)
+            })
+            .map(|run| run.id.clone())
+    });
+    let recorded: Vec<String> = flowing
+        .iter()
+        .filter(|run| Some(&run.id) != pair.as_ref())
+        .map(|run| run.id.clone())
+        .collect();
+    let pids: Vec<i64> = begin
+        .processes
+        .iter()
+        .filter(|process| pair.is_none() || process.run != pair)
+        .map(|process| process.pid)
+        .collect();
+    if recorded.len().max(pids.len()) >= lines.hand_limit as usize {
+        return no(
+            Code::Busy,
+            Why::BusyKind {
+                runs: recorded,
+                pids,
+            },
+            true,
+        );
+    }
+    if let (Some(permit), Some(used)) = (slot, used) {
+        // 30 分の回数は待つ間に空きうるので、ほかの同じ種の待ちの後に見る。
+        if let Some(per30) = permit.per30
+            && i64::try_from(used.window).unwrap_or(i64::MAX) >= per30
+        {
+            return no(
+                Code::Spent,
+                Why::Per30Spent {
+                    window: used.window,
+                    per30,
+                    next_ms: used.next_ms,
+                    in_permit: used.next_ms.is_some_and(|next| next < permit.until * 1000),
+                },
+                false,
+            );
+        }
+        // 軽い割り当てが重なっている間は、load の線（50）より先に、重なる間の線（20）を見る（以上なら待つ）。
+        if let Some(partner) = partner
+            && begin.load1 >= f64::from(lines.light_load)
+        {
+            return no(
+                Code::Busy,
+                Why::LightLoad {
+                    partner: partner.id,
+                },
+                true,
+            );
+        }
+        if begin.load1 >= f64::from(lines.load_limit) {
+            return no(Code::Busy, Why::LoadLimit, false);
+        }
+        return Verdict::Go {
+            mode: Mode::Permit,
+            permit: Some(permit.id),
+            light: permit.light,
+        };
+    }
+    // 割り当ての外。軽い割り当てが 2 つ重なっている間は、短い物を流さない。
+    let mut pair_until: Vec<i64> = permits
+        .iter()
+        .filter(|permit| permit.light && permit.open(now_ms))
+        .map(|permit| permit.until)
+        .collect();
+    if pair_until.len() >= lines.light_max as usize {
+        pair_until.sort_unstable();
+        return no(
+            Code::Busy,
+            Why::LightPair {
+                until: pair_until[0],
+            },
+            false,
+        );
+    }
+    let count = short_count(runs, &begin.key, now_ms, lines);
+    let length = if begin.fresh {
+        Length::None
+    } else {
+        match last_length(runs, begin, lines) {
+            Length::None if begin.carry => carried_length(runs, begin, lines),
+            own => own,
+        }
+    };
+    let over_count = count >= lines.short_count as usize;
+    let mut whys = Vec::new();
+    if over_count {
+        whys.push(ShortWhy::Count(count));
+    }
+    match length {
+        Length::Long => whys.push(ShortWhy::Long),
+        Length::None => whys.push(ShortWhy::Unknown),
+        Length::Seconds(_) => {}
+    }
+    if begin.load1 >= f64::from(lines.short_load) {
+        whys.push(ShortWhy::Load);
+    }
+    if begin.render {
+        whys.push(ShortWhy::Render);
+    }
+    if whys.is_empty() {
+        return Verdict::Go {
+            mode: Mode::Short,
+            permit: None,
+            light: false,
+        };
+    }
+    // load だけの越えは、待てば流れる。ほかは、割り当てが無ければ「割り当てが無い」、種が合わない割り当てが在れば「この割り当てでは流せない」。
+    let code = if whys == [ShortWhy::Load] {
+        Code::Busy
+    } else if off_kind.is_some() {
+        Code::Spent
+    } else {
+        Code::NoPermit
+    };
+    no(code, Why::NotShort(whys), false)
+}
+
+/// 流している軽い割り当ての回を止めるか: 自分の割り当て（番号 `own`）が、今重なる相手より後から始まっていて、
+/// load が `light_stop_load` を越えていれば、相手の割り当ての番号を返す（先に始まった割り当ての回は止めない）。
+pub fn light_stop(
+    now_ms: i64,
+    permits: &[Held],
+    own: i64,
+    load1: f64,
+    lines: &Lines,
+) -> Option<i64> {
+    let own = permits
+        .iter()
+        .find(|permit| permit.id == own && permit.light)?;
+    let partner = permits
+        .iter()
+        .find(|permit| permit.light && permit.key != own.key && permit.open(now_ms))?;
+    (own.from > partner.from && load1 > f64::from(lines.light_stop_load)).then_some(partner.id)
+}
+
+/// 組み終えて binary を流しているだけの cargo run か（ほかの cargo を待たせない）。
+/// 始まりから 30 秒の内は、組み始める前なので数える。
+fn idle(run: &Past, now_ms: i64) -> bool {
+    const IDLE_GRACE_MS: i64 = 30_000;
+    run.idle && run.kind == Kind::Cargo.as_str() && now_ms - run.at_ms >= IDLE_GRACE_MS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lines::tests::lines;
+
+    /// 今（ミリ秒）。
+    const NOW: i64 = 1_000_000_000;
+    const MIN: i64 = 60_000;
+
+    fn held(id: i64, key: &str, from_min: i64, minutes: i64) -> Held {
+        Held {
+            id,
+            key: key.to_owned(),
+            from: NOW / 1000 + from_min * 60,
+            until: NOW / 1000 + (from_min + minutes) * 60,
+            light: false,
+            kinds: Vec::new(),
+            runs: None,
+            per30: None,
+        }
+    }
+
+    fn light(id: i64, key: &str, from_min: i64, minutes: i64) -> Held {
+        Held {
+            light: true,
+            kinds: vec![Kind::Cargo, Kind::Vitest],
+            ..held(id, key, from_min, minutes)
+        }
+    }
+
+    fn begin(key: &str, kind: Kind) -> Begin {
+        Begin {
+            key: key.to_owned(),
+            kind,
+            worktree: "/work/tree-a".to_owned(),
+            repo: Some("/work/repo/.git".to_owned()),
+            dir: ".".to_owned(),
+            shape: "cargo test".to_owned(),
+            print: "print-1".to_owned(),
+            load1: 3.0,
+            fresh: false,
+            carry: true,
+            light_problem: None,
+            target: None,
+            render: false,
+            processes: Vec::new(),
+        }
+    }
+
+    /// `ago_min` 分前に始めた回（終わりは無い）。型は [`begin`] と同じ。
+    fn past(id: &str, key: &str, kind: &str, mode: Mode, ago_min: i64) -> Past {
+        Past {
+            id: id.to_owned(),
+            key: key.to_owned(),
+            kind: kind.to_owned(),
+            mode,
+            at_ms: NOW - ago_min * MIN,
+            permit: None,
+            light: false,
+            worktree: "/work/tree-a".to_owned(),
+            repo: Some("/work/repo/.git".to_owned()),
+            dir: ".".to_owned(),
+            shape: "cargo test".to_owned(),
+            print: "print-1".to_owned(),
+            target: None,
+            idle: false,
+            end: None,
+        }
+    }
+
+    fn ended(mut run: Past, seconds: f64, zero: bool) -> Past {
+        run.end = Some(Ended {
+            seconds,
+            zero,
+            stopped: false,
+            stuck: false,
+            built: None,
+        });
+        run
+    }
+
+    fn code(verdict: &Verdict) -> Option<Code> {
+        match verdict {
+            Verdict::Go { .. } => None,
+            Verdict::No { code, .. } => Some(*code),
+        }
+    }
+
+    #[test]
+    fn 割り当てが無く前の回を知らなければ_割り当てが無いと断る() {
+        let verdict = decide(NOW, &[], &[], &begin("member-a", Kind::Cargo), &lines());
+        assert_eq!(
+            verdict,
+            Verdict::No {
+                code: Code::NoPermit,
+                why: Why::NotShort(vec![ShortWhy::Unknown]),
+                wait: false,
+                off_kind: None
+            }
+        );
+    }
+
+    #[test]
+    fn 自分の割り当ての内なら流す() {
+        let permits = [held(1, "member-a", -5, 30)];
+        assert_eq!(
+            decide(
+                NOW,
+                &permits,
+                &[],
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::Go {
+                mode: Mode::Permit,
+                permit: Some(1),
+                light: false
+            }
+        );
+        // ほかの Key の割り当て・まだ始まっていない割り当て・過ぎた割り当ては、自分の割り当てでない。
+        for other in [
+            held(1, "member-b", -5, 30),
+            held(1, "member-a", 5, 30),
+            held(1, "member-a", -40, 30),
+        ] {
+            let verdict = decide(
+                NOW,
+                &[other],
+                &[],
+                &begin("member-a", Kind::Cargo),
+                &lines(),
+            );
+            assert_eq!(code(&verdict), Some(Code::NoPermit));
+        }
+    }
+
+    #[test]
+    fn 割り当ての内でも_load_が線以上なら待てと断る() {
+        let permits = [held(1, "member-a", -5, 30)];
+        let mut b = begin("member-a", Kind::Cargo);
+        b.load1 = 50.0;
+        let verdict = decide(NOW, &permits, &[], &b, &lines());
+        assert_eq!(
+            verdict,
+            Verdict::No {
+                code: Code::Busy,
+                why: Why::LoadLimit,
+                wait: false,
+                off_kind: None
+            }
+        );
+        b.load1 = 49.9;
+        assert!(matches!(
+            decide(NOW, &permits, &[], &b, &lines()),
+            Verdict::Go { .. }
+        ));
+    }
+
+    #[test]
+    fn 前の回が零で短く終わっていれば_割り当ての外でも短い物として流す() {
+        let runs = [ended(
+            past("r1", "member-b", "cargo", Mode::Permit, 50),
+            12.0,
+            true,
+        )];
+        assert_eq!(
+            decide(NOW, &[], &runs, &begin("member-a", Kind::Cargo), &lines()),
+            Verdict::Go {
+                mode: Mode::Short,
+                permit: None,
+                light: false
+            }
+        );
+    }
+
+    #[test]
+    fn 前の回が落ちただけなら初回のまま_六十秒以上なら短い物でない() {
+        let failed = [ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            5.0,
+            false,
+        )];
+        assert_eq!(
+            decide(NOW, &[], &failed, &begin("member-a", Kind::Cargo), &lines()),
+            Verdict::No {
+                code: Code::NoPermit,
+                why: Why::NotShort(vec![ShortWhy::Unknown]),
+                wait: false,
+                off_kind: None
+            }
+        );
+        // 後に短い回が在っても、長い回が 1 つでも在れば短い物でない。
+        let long = [
+            ended(
+                past("r1", "member-a", "cargo", Mode::Permit, 50),
+                60.0,
+                true,
+            ),
+            ended(
+                past("r2", "member-a", "cargo", Mode::Permit, 40),
+                10.0,
+                true,
+            ),
+        ];
+        assert_eq!(
+            decide(NOW, &[], &long, &begin("member-a", Kind::Cargo), &lines()),
+            Verdict::No {
+                code: Code::NoPermit,
+                why: Why::NotShort(vec![ShortWhy::Long]),
+                wait: false,
+                off_kind: None
+            }
+        );
+    }
+
+    #[test]
+    fn 止めた回と素の回と_push_の確かめは_長さの覚えにしない() {
+        let mut stopped = ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            10.0,
+            true,
+        );
+        stopped.end.as_mut().expect("終わり").stopped = true;
+        let raw = ended(past("r2", "member-a", "cargo", Mode::Raw, 45), 10.0, true);
+        let push = ended(past("r3", "member-a", "cargo", Mode::Push, 40), 10.0, true);
+        let verdict = decide(
+            NOW,
+            &[],
+            &[stopped, raw, push],
+            &begin("member-a", Kind::Cargo),
+            &lines(),
+        );
+        assert_eq!(code(&verdict), Some(Code::NoPermit));
+    }
+
+    #[test]
+    fn 組んだ_binary_が起きた回は_終わり方を問わず長さの覚えになる() {
+        let mut server = ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            900.0,
+            false,
+        );
+        server.end.as_mut().expect("終わり").built = Some(20.0);
+        assert!(matches!(
+            decide(
+                NOW,
+                &[],
+                &[server],
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::Go {
+                mode: Mode::Short,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn 指紋か_folder_が違えば別の型_作り物が無ければ初回() {
+        let runs = [ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            12.0,
+            true,
+        )];
+        let mut other_print = begin("member-a", Kind::Cargo);
+        other_print.print = "print-2".to_owned();
+        assert_eq!(
+            code(&decide(NOW, &[], &runs, &other_print, &lines())),
+            Some(Code::NoPermit)
+        );
+        let mut other_dir = begin("member-a", Kind::Cargo);
+        other_dir.dir = "crates/x".to_owned();
+        assert_eq!(
+            code(&decide(NOW, &[], &runs, &other_dir, &lines())),
+            Some(Code::NoPermit)
+        );
+        let mut fresh = begin("member-a", Kind::Cargo);
+        fresh.fresh = true;
+        assert_eq!(
+            code(&decide(NOW, &[], &runs, &fresh, &lines())),
+            Some(Code::NoPermit)
+        );
+    }
+
+    #[test]
+    fn 長さの覚えは_同じ_repo_の別の_worktree_から引き継ぐ() {
+        let runs = [ended(
+            past("r1", "member-b", "cargo", Mode::Permit, 50),
+            12.0,
+            true,
+        )];
+        let mut b = begin("member-a", Kind::Cargo);
+        b.worktree = "/work/tree-b".to_owned();
+        assert!(matches!(
+            decide(NOW, &[], &runs, &b, &lines()),
+            Verdict::Go { .. }
+        ));
+        // 引き継がない形（共有の出力先など）では、初回のまま。
+        b.carry = false;
+        assert_eq!(
+            code(&decide(NOW, &[], &runs, &b, &lines())),
+            Some(Code::NoPermit)
+        );
+        // 別の worktree の長い回では締めない（短い回だけを引き継ぐ）。
+        b.carry = true;
+        let long_elsewhere = [
+            ended(
+                past("r1", "member-b", "cargo", Mode::Permit, 50),
+                12.0,
+                true,
+            ),
+            ended(
+                past("r2", "member-b", "cargo", Mode::Permit, 40),
+                200.0,
+                true,
+            ),
+        ];
+        assert!(matches!(
+            decide(NOW, &[], &long_elsewhere, &b, &lines()),
+            Verdict::Go { .. }
+        ));
+        // 別の repo からは引き継がない。
+        b.repo = Some("/work/other/.git".to_owned());
+        assert_eq!(
+            code(&decide(NOW, &[], &runs, &b, &lines())),
+            Some(Code::NoPermit)
+        );
+    }
+
+    #[test]
+    fn 三十分の内に割り当ての外で三回流していれば断る_種を合わせて数える() {
+        let mut runs = vec![ended(
+            past("r0", "member-a", "cargo", Mode::Short, 50),
+            12.0,
+            true,
+        )];
+        for (i, kind) in ["cargo", "vitest", "shot"].iter().enumerate() {
+            let ago = 5 + i64::try_from(i).expect("数");
+            runs.push(ended(
+                past(&format!("s{i}"), "member-a", kind, Mode::Short, ago),
+                5.0,
+                true,
+            ));
+        }
+        assert_eq!(
+            decide(NOW, &[], &runs, &begin("member-a", Kind::Cargo), &lines()),
+            Verdict::No {
+                code: Code::NoPermit,
+                why: Why::NotShort(vec![ShortWhy::Count(3)]),
+                wait: false,
+                off_kind: None
+            }
+        );
+        // ほかの Key の回・窓の外の回は数えない。
+        assert!(matches!(
+            decide(NOW, &[], &runs, &begin("member-b", Kind::Cargo), &lines()),
+            Verdict::Go { .. }
+        ));
+        assert_eq!(short_count(&runs, "member-a", NOW + 26 * MIN, &lines()), 0);
+    }
+
+    #[test]
+    fn 短い物でも_load_が線以上なら待てと断る() {
+        let runs = [ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            12.0,
+            true,
+        )];
+        let mut b = begin("member-a", Kind::Cargo);
+        b.load1 = 20.0;
+        assert_eq!(
+            decide(NOW, &[], &runs, &b, &lines()),
+            Verdict::No {
+                code: Code::Busy,
+                why: Why::NotShort(vec![ShortWhy::Load]),
+                wait: false,
+                off_kind: None
+            }
+        );
+        // 長さも知らなければ、load だけの越えでないので「割り当てが無い」。
+        b.print = "print-2".to_owned();
+        assert_eq!(
+            code(&decide(NOW, &[], &runs, &b, &lines())),
+            Some(Code::NoPermit)
+        );
+    }
+
+    #[test]
+    fn ほかの同じ種が流れていれば待たせる_記録の回も_ps_の_process_も数える() {
+        let permits = [held(1, "member-a", -5, 30)];
+        // 記録の流れている回。
+        let runs = [past("r1", "member-b", "cargo", Mode::Short, 2)];
+        assert_eq!(
+            decide(
+                NOW,
+                &permits,
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::No {
+                code: Code::Busy,
+                why: Why::BusyKind {
+                    runs: vec!["r1".to_owned()],
+                    pids: Vec::new()
+                },
+                wait: true,
+                off_kind: None
+            }
+        );
+        // 種が違えば並ぶ。
+        assert!(matches!(
+            decide(
+                NOW,
+                &permits,
+                &runs,
+                &begin("member-a", Kind::Vitest),
+                &lines()
+            ),
+            Verdict::Go { .. }
+        ));
+        // ps の process。
+        let mut b = begin("member-a", Kind::Cargo);
+        b.processes = vec![Proc {
+            pid: 4242,
+            run: None,
+        }];
+        assert_eq!(
+            code(&decide(NOW, &permits, &[], &b, &lines())),
+            Some(Code::Busy)
+        );
+    }
+
+    #[test]
+    fn 終わった回_素の回_九十分より前の回は_流れていると数えない() {
+        let permits = [held(1, "member-a", -5, 30)];
+        let done = ended(past("r1", "member-b", "cargo", Mode::Short, 2), 5.0, true);
+        let raw = past("r2", "member-b", "cargo", Mode::Raw, 2);
+        let old = past("r3", "member-b", "cargo", Mode::Permit, 91);
+        let runs = [done, raw, old];
+        assert!(matches!(
+            decide(
+                NOW,
+                &permits,
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::Go { .. }
+        ));
+        // 止めきれなかった回は、終わりが在っても、残りが居る間は流れている。
+        let mut stuck = ended(
+            past("r4", "member-b", "cargo", Mode::Permit, 200),
+            300.0,
+            false,
+        );
+        stuck.end.as_mut().expect("終わり").stuck = true;
+        assert_eq!(
+            code(&decide(
+                NOW,
+                &permits,
+                &[stuck],
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            )),
+            Some(Code::Busy)
+        );
+    }
+
+    #[test]
+    fn 組み終えた_cargo_run_は待たせない_始まりから三十秒の内は数える() {
+        let permits = [held(1, "member-a", -5, 30)];
+        let mut server = past("r1", "member-b", "cargo", Mode::Permit, 10);
+        server.idle = true;
+        assert!(matches!(
+            decide(
+                NOW,
+                &permits,
+                &[server.clone()],
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::Go { .. }
+        ));
+        server.at_ms = NOW - 29_000;
+        assert_eq!(
+            code(&decide(
+                NOW,
+                &permits,
+                &[server],
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            )),
+            Some(Code::Busy)
+        );
+    }
+
+    #[test]
+    fn 回数を使い切れば_ほかが流れていても_この割り当てでは流せないと断る() {
+        let mut permit = held(1, "member-a", -20, 60);
+        permit.runs = Some(2);
+        let mut runs = Vec::new();
+        for (i, zero) in [true, false].into_iter().enumerate() {
+            // 落ちた回も数える。
+            let ago = 10 + i64::try_from(i).expect("数");
+            let mut run = ended(
+                past(&format!("r{i}"), "member-a", "cargo", Mode::Permit, ago),
+                5.0,
+                zero,
+            );
+            run.permit = Some(1);
+            runs.push(run);
+        }
+        runs.push(past("other", "member-b", "cargo", Mode::Short, 1));
+        assert_eq!(
+            decide(
+                NOW,
+                &[permit],
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::No {
+                code: Code::Spent,
+                why: Why::RunsSpent { total: 2, runs: 2 },
+                wait: false,
+                off_kind: None
+            }
+        );
+    }
+
+    #[test]
+    fn 割り当ての回数に_短い物_push_の確かめ_撮り_ほかの割り当ての回は数えない() {
+        let mut permit = held(1, "member-a", -20, 60);
+        permit.runs = Some(1);
+        let mut other = ended(past("r1", "member-a", "cargo", Mode::Permit, 15), 5.0, true);
+        other.permit = Some(99);
+        let mut shot = ended(past("r2", "member-a", "shot", Mode::Permit, 14), 5.0, true);
+        shot.permit = Some(1);
+        let short = ended(past("r3", "member-a", "cargo", Mode::Short, 13), 5.0, true);
+        let mut push = ended(past("r4", "member-a", "cargo", Mode::Push, 12), 5.0, true);
+        push.permit = Some(1);
+        let runs = [other, shot, short, push];
+        assert_eq!(permit_use(&runs, &permit, NOW, &lines()).total, 0);
+        // 素の回は数える。
+        let mut raw = ended(past("r5", "member-a", "cargo", Mode::Raw, 11), 5.0, true);
+        raw.permit = Some(1);
+        assert_eq!(permit_use(&[raw], &permit, NOW, &lines()).total, 1);
+    }
+
+    #[test]
+    fn 三十分の回数を使い切れば断り_次に流せる時刻を出す() {
+        let mut permit = held(1, "member-a", -50, 60);
+        permit.runs = Some(10);
+        permit.per30 = Some(2);
+        let mut runs = Vec::new();
+        for (i, ago) in [40, 25, 10].into_iter().enumerate() {
+            let mut run = ended(
+                past(&format!("r{i}"), "member-a", "cargo", Mode::Permit, ago),
+                5.0,
+                true,
+            );
+            run.permit = Some(1);
+            runs.push(run);
+        }
+        // 窓の内は 25 分前と 10 分前の 2 回。次は、25 分前の回が窓を出る 5 分後（割り当ては 10 分後まで）。
+        assert_eq!(
+            decide(
+                NOW,
+                &[permit.clone()],
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::No {
+                code: Code::Spent,
+                why: Why::Per30Spent {
+                    window: 2,
+                    per30: 2,
+                    next_ms: Some(NOW + 5 * MIN),
+                    in_permit: true
+                },
+                wait: false,
+                off_kind: None
+            }
+        );
+        // 次の時刻が割り当ての終わりより後なら、この割り当てではもう流せない。
+        permit.until = NOW / 1000 + 4 * 60;
+        let verdict = decide(
+            NOW,
+            &[permit],
+            &runs,
+            &begin("member-a", Kind::Cargo),
+            &lines(),
+        );
+        assert!(matches!(
+            verdict,
+            Verdict::No {
+                why: Why::Per30Spent {
+                    in_permit: false,
+                    ..
+                },
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn 種の合わない命令は_割り当てが無いものとして短い物の線で判じる() {
+        let mut permit = held(1, "member-a", -5, 30);
+        permit.kinds = vec![Kind::Vitest];
+        permit.runs = Some(5);
+        // 短い物に当たれば、短い物として流れる（割り当ての回数に入らない）。
+        let runs = [ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            12.0,
+            true,
+        )];
+        assert_eq!(
+            decide(
+                NOW,
+                &[permit.clone()],
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::Go {
+                mode: Mode::Short,
+                permit: None,
+                light: false
+            }
+        );
+        // 当たらなければ「この割り当てでは流せない」。load だけの越えは待て。
+        assert_eq!(
+            decide(
+                NOW,
+                &[permit.clone()],
+                &[],
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::No {
+                code: Code::Spent,
+                why: Why::NotShort(vec![ShortWhy::Unknown]),
+                wait: false,
+                off_kind: Some(1)
+            }
+        );
+        let mut b = begin("member-a", Kind::Cargo);
+        b.load1 = 25.0;
+        assert_eq!(
+            code(&decide(NOW, &[permit], &runs, &b, &lines())),
+            Some(Code::Busy)
+        );
+    }
+
+    #[test]
+    fn 軽い割り当ての内で_受けない形は断る() {
+        let permits = [light(1, "member-a", -5, 30)];
+        let mut b = begin("member-a", Kind::Cargo);
+        b.light_problem = Some("--release は受けない".to_owned());
+        assert_eq!(
+            decide(NOW, &permits, &[], &b, &lines()),
+            Verdict::No {
+                code: Code::Spent,
+                why: Why::LightShape("--release は受けない".to_owned()),
+                wait: false,
+                off_kind: None
+            }
+        );
+        // 重い割り当ての内なら、形は見ない。
+        let heavy = [held(1, "member-a", -5, 30)];
+        assert!(matches!(
+            decide(NOW, &heavy, &[], &b, &lines()),
+            Verdict::Go { .. }
+        ));
+    }
+
+    #[test]
+    fn 重なる相手の割り当ての回と_同じ_worktree_か出力先なら断る() {
+        let permits = [light(1, "member-b", -10, 30), light(2, "member-a", -5, 30)];
+        // 相手の割り当ての終わった回が、同じ worktree を使った。
+        let mut theirs = ended(past("r1", "member-b", "cargo", Mode::Permit, 8), 20.0, true);
+        theirs.permit = Some(1);
+        theirs.light = true;
+        theirs.target = Some("/work/target-b".to_owned());
+        let b = begin("member-a", Kind::Vitest);
+        assert_eq!(
+            decide(NOW, &permits, &[theirs.clone()], &b, &lines()),
+            Verdict::No {
+                code: Code::Spent,
+                why: Why::LightClash {
+                    run: "r1".to_owned(),
+                    same_worktree: true
+                },
+                wait: false,
+                off_kind: None
+            }
+        );
+        // 別の worktree でも、同じ出力先なら断る。別なら流す。
+        let mut other = begin("member-a", Kind::Vitest);
+        other.worktree = "/work/tree-b".to_owned();
+        other.target = Some("/work/target-b".to_owned());
+        assert!(matches!(
+            decide(NOW, &permits, &[theirs.clone()], &other, &lines()),
+            Verdict::No {
+                why: Why::LightClash {
+                    same_worktree: false,
+                    ..
+                },
+                ..
+            }
+        ));
+        other.target = Some("/work/target-a".to_owned());
+        assert_eq!(
+            decide(NOW, &permits, &[theirs], &other, &lines()),
+            Verdict::Go {
+                mode: Mode::Permit,
+                permit: Some(2),
+                light: true
+            }
+        );
+    }
+
+    #[test]
+    fn 重なる二つの軽い割り当てで_同じ種を一本ずつ流せる() {
+        let permits = [light(1, "member-b", -10, 30), light(2, "member-a", -5, 30)];
+        let mut theirs = past("r1", "member-b", "cargo", Mode::Permit, 2);
+        theirs.permit = Some(1);
+        theirs.light = true;
+        theirs.worktree = "/work/tree-b".to_owned();
+        let mut b = begin("member-a", Kind::Cargo);
+        // 相手の回の子孫の process は数えない。無関係の process は数える。
+        b.processes = vec![Proc {
+            pid: 500,
+            run: Some("r1".to_owned()),
+        }];
+        assert!(matches!(
+            decide(NOW, &permits, &[theirs.clone()], &b, &lines()),
+            Verdict::Go { light: true, .. }
+        ));
+        b.processes.push(Proc {
+            pid: 600,
+            run: None,
+        });
+        assert_eq!(
+            decide(NOW, &permits, &[theirs], &b, &lines()),
+            Verdict::No {
+                code: Code::Busy,
+                why: Why::BusyKind {
+                    runs: Vec::new(),
+                    pids: vec![600]
+                },
+                wait: true,
+                off_kind: None
+            }
+        );
+    }
+
+    #[test]
+    fn 軽い割り当てが重なる間は_load_が二十以上なら待たせる_五十以上でも断らずに待つ() {
+        let permits = [light(1, "member-b", -10, 30), light(2, "member-a", -5, 30)];
+        let mut b = begin("member-a", Kind::Cargo);
+        for load in [20.0, 55.0] {
+            b.load1 = load;
+            assert_eq!(
+                decide(NOW, &permits, &[], &b, &lines()),
+                Verdict::No {
+                    code: Code::Busy,
+                    why: Why::LightLoad { partner: 1 },
+                    wait: true,
+                    off_kind: None
+                }
+            );
+        }
+        // 重なっていなければ、20 以上でも流す（50 の線だけ）。
+        b.load1 = 30.0;
+        let alone = [light(2, "member-a", -5, 30)];
+        assert!(matches!(
+            decide(NOW, &alone, &[], &b, &lines()),
+            Verdict::Go { .. }
+        ));
+    }
+
+    #[test]
+    fn 軽い割り当てが二つ重なる間は_割り当ての外の短い物を流さない() {
+        let permits = [light(1, "member-b", -10, 30), light(2, "member-c", -5, 30)];
+        let runs = [ended(
+            past("r1", "member-a", "cargo", Mode::Permit, 50),
+            12.0,
+            true,
+        )];
+        assert_eq!(
+            decide(
+                NOW,
+                &permits,
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::No {
+                code: Code::Busy,
+                why: Why::LightPair {
+                    until: NOW / 1000 + 20 * 60
+                },
+                wait: false,
+                off_kind: None
+            }
+        );
+        // 1 つだけなら流す。
+        assert!(matches!(
+            decide(
+                NOW,
+                &permits[..1],
+                &runs,
+                &begin("member-a", Kind::Cargo),
+                &lines()
+            ),
+            Verdict::Go {
+                mode: Mode::Short,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn 重なる間に_load_が四十を越えたら_後から始まった割り当ての回を止める() {
+        let permits = [light(1, "member-b", -10, 30), light(2, "member-a", -5, 30)];
+        assert_eq!(light_stop(NOW, &permits, 2, 40.1, &lines()), Some(1));
+        // 線ちょうどは止めない。先に始まった割り当ての回は止めない。
+        assert_eq!(light_stop(NOW, &permits, 2, 40.0, &lines()), None);
+        assert_eq!(light_stop(NOW, &permits, 1, 90.0, &lines()), None);
+        // 重なっていなければ止めない。軽くない割り当ての回も止めない。
+        assert_eq!(light_stop(NOW, &permits[1..], 2, 90.0, &lines()), None);
+        let heavy = [light(1, "member-b", -10, 30), held(2, "member-a", -5, 30)];
+        assert_eq!(light_stop(NOW, &heavy, 2, 90.0, &lines()), None);
+    }
+
+    #[test]
+    fn blender_の_render_は_割り当ての外では流さない() {
+        let mut b = begin("member-a", Kind::Blender);
+        b.shape = "blender".to_owned();
+        b.render = true;
+        let mut run = ended(
+            past("r1", "member-a", "blender", Mode::Permit, 50),
+            12.0,
+            true,
+        );
+        run.shape = "blender".to_owned();
+        assert_eq!(
+            decide(NOW, &[], &[run], &b, &lines()),
+            Verdict::No {
+                code: Code::NoPermit,
+                why: Why::NotShort(vec![ShortWhy::Render]),
+                wait: false,
+                off_kind: None
+            }
+        );
+        let permits = [held(1, "member-a", -5, 30)];
+        assert!(matches!(
+            decide(NOW, &permits, &[], &b, &lines()),
+            Verdict::Go { .. }
+        ));
+    }
+}

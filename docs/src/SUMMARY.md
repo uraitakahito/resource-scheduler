@@ -6,6 +6,7 @@
 
 - [今の状態](state.md)
 - [割り当て](permits.md)
+- [回](runs.md)
 
 # 作る
 

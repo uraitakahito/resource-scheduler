@@ -399,95 +399,6 @@ impl ::std::convert::From<::std::string::String>
     }
 }
 
-/// 値の出どころ 1 つの新しさ。
-#[derive(
-    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
-)]
-pub struct Source {
-    /// 出どころの名。`host`（load・コア）・`container`・`pressure`（memory pressure）・`process`。
-    pub name: ::std::string::String,
-    /// 値の出どころが、判じに使えるほど新しいか。
-    pub status: crate::model::SourceStatus,
-    /// 取れてからの秒（`fresh`・`stale` の時）。先の時刻（`future`）なら、先に進んでいる秒。`missing` なら無い。
-    pub seconds: ::std::option::Option<i64>,
-}
-impl Source {
-    /// 出どころの名。`host`（load・コア）・`container`・`pressure`（memory pressure）・`process`。
-    pub fn name(&self) -> &str {
-        use std::ops::Deref;
-        self.name.deref()
-    }
-    /// 値の出どころが、判じに使えるほど新しいか。
-    pub fn status(&self) -> &crate::model::SourceStatus {
-        &self.status
-    }
-    /// 取れてからの秒（`fresh`・`stale` の時）。先の時刻（`future`）なら、先に進んでいる秒。`missing` なら無い。
-    pub fn seconds(&self) -> ::std::option::Option<i64> {
-        self.seconds
-    }
-}
-impl Source {
-    /// Creates a new builder-style object to manufacture [`Source`](crate::model::Source).
-    pub fn builder() -> crate::model::source::Builder {
-        crate::model::source::Builder::default()
-    }
-}
-
-/// 名ごとの、使っているコアの数。
-#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
-pub struct NamedCores {
-    #[allow(missing_docs)] // documentation missing in model
-    pub name: ::std::string::String,
-    #[allow(missing_docs)] // documentation missing in model
-    pub cores: f64,
-}
-impl NamedCores {
-    #[allow(missing_docs)] // documentation missing in model
-    pub fn name(&self) -> &str {
-        use std::ops::Deref;
-        self.name.deref()
-    }
-    #[allow(missing_docs)] // documentation missing in model
-    pub fn cores(&self) -> f64 {
-        self.cores
-    }
-}
-impl NamedCores {
-    /// Creates a new builder-style object to manufacture [`NamedCores`](crate::model::NamedCores).
-    pub fn builder() -> crate::model::named_cores::Builder {
-        crate::model::named_cores::Builder::default()
-    }
-}
-
-/// Describes one specific validation failure for an input member.
-#[derive(
-    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
-)]
-pub struct ValidationExceptionField {
-    /// A JSONPointer expression to the structure member whose value failed to satisfy the modeled constraints.
-    pub path: ::std::string::String,
-    /// A detailed description of the validation failure.
-    pub message: ::std::string::String,
-}
-impl ValidationExceptionField {
-    /// A JSONPointer expression to the structure member whose value failed to satisfy the modeled constraints.
-    pub fn path(&self) -> &str {
-        use std::ops::Deref;
-        self.path.deref()
-    }
-    /// A detailed description of the validation failure.
-    pub fn message(&self) -> &str {
-        use std::ops::Deref;
-        self.message.deref()
-    }
-}
-impl ValidationExceptionField {
-    /// Creates a new builder-style object to manufacture [`ValidationExceptionField`](crate::model::ValidationExceptionField).
-    pub fn builder() -> crate::model::validation_exception_field::Builder {
-        crate::model::validation_exception_field::Builder::default()
-    }
-}
-
 /// 割り当ての種（何を流してよいか）。
 #[derive(
     ::std::clone::Clone,
@@ -616,6 +527,947 @@ impl ::std::convert::From<::std::string::String>
     }
 }
 
+/// 回を始めてよいかの結果。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum BeginOutcome {
+    /// 始めてよい（始まりを記した）。
+    Go,
+    /// 始めない。
+    No,
+}
+pub(crate) mod begin_outcome_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#BeginOutcome' failed to satisfy constraint: Member must satisfy enum value set: [go, no]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for BeginOutcome {
+    type Error = crate::model::begin_outcome_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "go" => Ok(BeginOutcome::Go),
+            "no" => Ok(BeginOutcome::No),
+            _ => Err(crate::model::begin_outcome_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for BeginOutcome {
+    type Error = crate::model::begin_outcome_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for BeginOutcome {
+    type Err = crate::model::begin_outcome_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl BeginOutcome {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            BeginOutcome::Go => "go",
+            BeginOutcome::No => "no",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["go", "no"]
+    }
+}
+impl ::std::convert::AsRef<str> for BeginOutcome {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for BeginOutcome {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::BeginOutcome>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 回（CPU 負荷の高い命令 1 度の流し）。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct Run {
+    /// 呼ぶ側が付けた回の id。
+    pub id: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub project: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub role: ::std::option::Option<::std::string::String>,
+    /// 種の字（`cargo`・`vitest` など）。
+    pub kind: ::std::string::String,
+    /// 回の流し方。
+    pub mode: crate::model::RunMode,
+    /// 始めた時刻。
+    pub at: ::aws_smithy_types::DateTime,
+    /// 割り当ての内の回なら、その割り当ての番号。
+    pub permit: ::std::option::Option<i64>,
+    /// 軽い割り当ての内の回。
+    pub light: bool,
+    #[allow(missing_docs)] // documentation missing in model
+    pub worktree: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub repo: ::std::option::Option<::std::string::String>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub dir: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub shape: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub print: ::std::string::String,
+    /// 軽い cargo の出力先。
+    pub target: ::std::option::Option<::std::string::String>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub command: ::std::string::String,
+    /// 流す前に host で読んだ 1 分の load。
+    pub load1: f64,
+    /// host の process の pid と、その始まった時刻の字（生きているかを host が確かめるための控え）。
+    pub pid: ::std::option::Option<i64>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub pid_started: ::std::option::Option<::std::string::String>,
+    /// 組み終えて binary を流しているだけの cargo run。
+    pub idle: bool,
+    /// いちばん新しい心拍。
+    pub beat: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 時刻（RFC 3339）。
+    pub ended: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 回の終わり方。
+    pub ended_how: ::std::option::Option<crate::model::RunEndedHow>,
+    /// 長さ（秒）。
+    pub seconds: ::std::option::Option<f64>,
+    /// 終了コード。
+    pub status: ::std::option::Option<i32>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub signal: ::std::option::Option<::std::string::String>,
+    /// 命令が止めた訳。
+    pub stopped: ::std::option::Option<::std::string::String>,
+    /// 止めきれなかった process が、まだ居る（居る間は、流れている回に数える）。
+    pub stuck: bool,
+    /// cargo run の、組んだ binary が起きるまでの秒。
+    pub built: ::std::option::Option<f64>,
+}
+impl Run {
+    /// 呼ぶ側が付けた回の id。
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn project(&self) -> &str {
+        use std::ops::Deref;
+        self.project.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn role(&self) -> ::std::option::Option<&str> {
+        self.role.as_deref()
+    }
+    /// 種の字（`cargo`・`vitest` など）。
+    pub fn kind(&self) -> &str {
+        use std::ops::Deref;
+        self.kind.deref()
+    }
+    /// 回の流し方。
+    pub fn mode(&self) -> &crate::model::RunMode {
+        &self.mode
+    }
+    /// 始めた時刻。
+    pub fn at(&self) -> &::aws_smithy_types::DateTime {
+        &self.at
+    }
+    /// 割り当ての内の回なら、その割り当ての番号。
+    pub fn permit(&self) -> ::std::option::Option<i64> {
+        self.permit
+    }
+    /// 軽い割り当ての内の回。
+    pub fn light(&self) -> bool {
+        self.light
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn worktree(&self) -> &str {
+        use std::ops::Deref;
+        self.worktree.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn repo(&self) -> ::std::option::Option<&str> {
+        self.repo.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn dir(&self) -> &str {
+        use std::ops::Deref;
+        self.dir.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn shape(&self) -> &str {
+        use std::ops::Deref;
+        self.shape.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn print(&self) -> &str {
+        use std::ops::Deref;
+        self.print.deref()
+    }
+    /// 軽い cargo の出力先。
+    pub fn target(&self) -> ::std::option::Option<&str> {
+        self.target.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn command(&self) -> &str {
+        use std::ops::Deref;
+        self.command.deref()
+    }
+    /// 流す前に host で読んだ 1 分の load。
+    pub fn load1(&self) -> f64 {
+        self.load1
+    }
+    /// host の process の pid と、その始まった時刻の字（生きているかを host が確かめるための控え）。
+    pub fn pid(&self) -> ::std::option::Option<i64> {
+        self.pid
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn pid_started(&self) -> ::std::option::Option<&str> {
+        self.pid_started.as_deref()
+    }
+    /// 組み終えて binary を流しているだけの cargo run。
+    pub fn idle(&self) -> bool {
+        self.idle
+    }
+    /// いちばん新しい心拍。
+    pub fn beat(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.beat.as_ref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn ended(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.ended.as_ref()
+    }
+    /// 回の終わり方。
+    pub fn ended_how(&self) -> ::std::option::Option<&crate::model::RunEndedHow> {
+        self.ended_how.as_ref()
+    }
+    /// 長さ（秒）。
+    pub fn seconds(&self) -> ::std::option::Option<f64> {
+        self.seconds
+    }
+    /// 終了コード。
+    pub fn status(&self) -> ::std::option::Option<i32> {
+        self.status
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn signal(&self) -> ::std::option::Option<&str> {
+        self.signal.as_deref()
+    }
+    /// 命令が止めた訳。
+    pub fn stopped(&self) -> ::std::option::Option<&str> {
+        self.stopped.as_deref()
+    }
+    /// 止めきれなかった process が、まだ居る（居る間は、流れている回に数える）。
+    pub fn stuck(&self) -> bool {
+        self.stuck
+    }
+    /// cargo run の、組んだ binary が起きるまでの秒。
+    pub fn built(&self) -> ::std::option::Option<f64> {
+        self.built
+    }
+}
+impl Run {
+    /// Creates a new builder-style object to manufacture [`Run`](crate::model::Run).
+    pub fn builder() -> crate::model::run::Builder {
+        crate::model::run::Builder::default()
+    }
+}
+
+/// 回を始めない訳。どの欄が入るかは `reason` で決まる。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct Refusal {
+    /// 断りの重さ。
+    pub code: crate::model::RefusalCode,
+    /// 断りの訳。
+    pub reason: crate::model::RefusalReason,
+    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+    pub wait: bool,
+    /// 種の合わない自分の割り当て（その割り当てが無いものとして判じた）。
+    pub off_kind: ::std::option::Option<crate::model::Permit>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub problem: ::std::option::Option<::std::string::String>,
+    /// 回（CPU 負荷の高い命令 1 度の流し）。
+    pub clash: ::std::option::Option<crate::model::Run>,
+    /// `clash` と同じなのが worktree か（偽なら出力先）。
+    pub same_worktree: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub total: ::std::option::Option<i32>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub limit: ::std::option::Option<i32>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub busy_runs: ::std::option::Option<::std::vec::Vec<crate::model::Run>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub busy_pids: ::std::option::Option<::std::vec::Vec<i64>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub window: ::std::option::Option<i32>,
+    /// 次に流せる時刻。
+    pub next: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// `next` が割り当ての内か。
+    pub in_permit: ::std::option::Option<bool>,
+    /// CPU の割り当て 1 つ。
+    pub partner: ::std::option::Option<crate::model::Permit>,
+    /// 重なりが終わる時刻。
+    pub until: ::std::option::Option<::aws_smithy_types::DateTime>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub short: ::std::option::Option<::std::vec::Vec<crate::model::ShortWhy>>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub short_count: ::std::option::Option<i32>,
+}
+impl Refusal {
+    /// 断りの重さ。
+    pub fn code(&self) -> &crate::model::RefusalCode {
+        &self.code
+    }
+    /// 断りの訳。
+    pub fn reason(&self) -> &crate::model::RefusalReason {
+        &self.reason
+    }
+    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+    pub fn wait(&self) -> bool {
+        self.wait
+    }
+    /// 種の合わない自分の割り当て（その割り当てが無いものとして判じた）。
+    pub fn off_kind(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.off_kind.as_ref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn problem(&self) -> ::std::option::Option<&str> {
+        self.problem.as_deref()
+    }
+    /// 回（CPU 負荷の高い命令 1 度の流し）。
+    pub fn clash(&self) -> ::std::option::Option<&crate::model::Run> {
+        self.clash.as_ref()
+    }
+    /// `clash` と同じなのが worktree か（偽なら出力先）。
+    pub fn same_worktree(&self) -> ::std::option::Option<bool> {
+        self.same_worktree
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn total(&self) -> ::std::option::Option<i32> {
+        self.total
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn limit(&self) -> ::std::option::Option<i32> {
+        self.limit
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn busy_runs(&self) -> ::std::option::Option<&[crate::model::Run]> {
+        self.busy_runs.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn busy_pids(&self) -> ::std::option::Option<&[i64]> {
+        self.busy_pids.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn window(&self) -> ::std::option::Option<i32> {
+        self.window
+    }
+    /// 次に流せる時刻。
+    pub fn next(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.next.as_ref()
+    }
+    /// `next` が割り当ての内か。
+    pub fn in_permit(&self) -> ::std::option::Option<bool> {
+        self.in_permit
+    }
+    /// CPU の割り当て 1 つ。
+    pub fn partner(&self) -> ::std::option::Option<&crate::model::Permit> {
+        self.partner.as_ref()
+    }
+    /// 重なりが終わる時刻。
+    pub fn until(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.until.as_ref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn short(&self) -> ::std::option::Option<&[crate::model::ShortWhy]> {
+        self.short.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn short_count(&self) -> ::std::option::Option<i32> {
+        self.short_count
+    }
+}
+impl Refusal {
+    /// Creates a new builder-style object to manufacture [`Refusal`](crate::model::Refusal).
+    pub fn builder() -> crate::model::refusal::Builder {
+        crate::model::refusal::Builder::default()
+    }
+}
+
+/// 値の出どころ 1 つの新しさ。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct Source {
+    /// 出どころの名。`host`（load・コア）・`container`・`pressure`（memory pressure）・`process`。
+    pub name: ::std::string::String,
+    /// 値の出どころが、判じに使えるほど新しいか。
+    pub status: crate::model::SourceStatus,
+    /// 取れてからの秒（`fresh`・`stale` の時）。先の時刻（`future`）なら、先に進んでいる秒。`missing` なら無い。
+    pub seconds: ::std::option::Option<i64>,
+}
+impl Source {
+    /// 出どころの名。`host`（load・コア）・`container`・`pressure`（memory pressure）・`process`。
+    pub fn name(&self) -> &str {
+        use std::ops::Deref;
+        self.name.deref()
+    }
+    /// 値の出どころが、判じに使えるほど新しいか。
+    pub fn status(&self) -> &crate::model::SourceStatus {
+        &self.status
+    }
+    /// 取れてからの秒（`fresh`・`stale` の時）。先の時刻（`future`）なら、先に進んでいる秒。`missing` なら無い。
+    pub fn seconds(&self) -> ::std::option::Option<i64> {
+        self.seconds
+    }
+}
+impl Source {
+    /// Creates a new builder-style object to manufacture [`Source`](crate::model::Source).
+    pub fn builder() -> crate::model::source::Builder {
+        crate::model::source::Builder::default()
+    }
+}
+
+/// 名ごとの、使っているコアの数。
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct NamedCores {
+    #[allow(missing_docs)] // documentation missing in model
+    pub name: ::std::string::String,
+    #[allow(missing_docs)] // documentation missing in model
+    pub cores: f64,
+}
+impl NamedCores {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn name(&self) -> &str {
+        use std::ops::Deref;
+        self.name.deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn cores(&self) -> f64 {
+        self.cores
+    }
+}
+impl NamedCores {
+    /// Creates a new builder-style object to manufacture [`NamedCores`](crate::model::NamedCores).
+    pub fn builder() -> crate::model::named_cores::Builder {
+        crate::model::named_cores::Builder::default()
+    }
+}
+
+/// Describes one specific validation failure for an input member.
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ValidationExceptionField {
+    /// A JSONPointer expression to the structure member whose value failed to satisfy the modeled constraints.
+    pub path: ::std::string::String,
+    /// A detailed description of the validation failure.
+    pub message: ::std::string::String,
+}
+impl ValidationExceptionField {
+    /// A JSONPointer expression to the structure member whose value failed to satisfy the modeled constraints.
+    pub fn path(&self) -> &str {
+        use std::ops::Deref;
+        self.path.deref()
+    }
+    /// A detailed description of the validation failure.
+    pub fn message(&self) -> &str {
+        use std::ops::Deref;
+        self.message.deref()
+    }
+}
+impl ValidationExceptionField {
+    /// Creates a new builder-style object to manufacture [`ValidationExceptionField`](crate::model::ValidationExceptionField).
+    pub fn builder() -> crate::model::validation_exception_field::Builder {
+        crate::model::validation_exception_field::Builder::default()
+    }
+}
+
+/// host の ps に見えた、ほかの同じ種の process（根）。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct HostProcess {
+    #[allow(missing_docs)] // documentation missing in model
+    pub pid: i64,
+    /// 記録の流れている回の子孫なら、その回の id。
+    pub run: ::std::option::Option<::std::string::String>,
+}
+impl HostProcess {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn pid(&self) -> i64 {
+        self.pid
+    }
+    /// 記録の流れている回の子孫なら、その回の id。
+    pub fn run(&self) -> ::std::option::Option<&str> {
+        self.run.as_deref()
+    }
+}
+impl crate::constrained::Constrained for crate::model::HostProcess {
+    type Unconstrained = crate::model::host_process_internal::Builder;
+}
+impl HostProcess {
+    /// Creates a new builder-style object to manufacture [`HostProcess`](crate::model::HostProcess).
+    pub fn builder() -> crate::model::host_process::Builder {
+        crate::model::host_process::Builder::default()
+    }
+}
+
+/// 回の流し方。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum RunMode {
+    /// 割り当ての内。
+    Permit,
+    /// push の確かめ。
+    Push,
+    /// 素で打つ印の割り当てで、守りが通した回。
+    Raw,
+    /// 割り当ての外の短い物。
+    Short,
+}
+pub(crate) mod run_mode_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#RunMode' failed to satisfy constraint: Member must satisfy enum value set: [permit, short, raw, push]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for RunMode {
+    type Error = crate::model::run_mode_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "permit" => Ok(RunMode::Permit),
+            "push" => Ok(RunMode::Push),
+            "raw" => Ok(RunMode::Raw),
+            "short" => Ok(RunMode::Short),
+            _ => Err(crate::model::run_mode_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RunMode {
+    type Error = crate::model::run_mode_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for RunMode {
+    type Err = crate::model::run_mode_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl RunMode {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            RunMode::Permit => "permit",
+            RunMode::Push => "push",
+            RunMode::Raw => "raw",
+            RunMode::Short => "short",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["permit", "push", "raw", "short"]
+    }
+}
+impl ::std::convert::AsRef<str> for RunMode {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for RunMode {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::RunMode>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 回の終わり方。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum RunEndedHow {
+    /// 命令が終わりを知らせた。
+    End,
+    /// 終わりの知らせ無しに、process が居ないと host が確かめた。
+    Gone,
+}
+pub(crate) mod run_ended_how_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#RunEndedHow' failed to satisfy constraint: Member must satisfy enum value set: [end, gone]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for RunEndedHow {
+    type Error = crate::model::run_ended_how_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "end" => Ok(RunEndedHow::End),
+            "gone" => Ok(RunEndedHow::Gone),
+            _ => Err(crate::model::run_ended_how_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RunEndedHow {
+    type Error = crate::model::run_ended_how_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for RunEndedHow {
+    type Err = crate::model::run_ended_how_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl RunEndedHow {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            RunEndedHow::End => "end",
+            RunEndedHow::Gone => "gone",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["end", "gone"]
+    }
+}
+impl ::std::convert::AsRef<str> for RunEndedHow {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for RunEndedHow {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::RunEndedHow>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 断りの重さ。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum RefusalCode {
+    /// 待てば流れる。
+    Busy,
+    /// 割り当てが無く、短い物でもない。
+    NoPermit,
+    /// この割り当てでは流せない。
+    Spent,
+}
+pub(crate) mod refusal_code_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#RefusalCode' failed to satisfy constraint: Member must satisfy enum value set: [busy, spent, noPermit]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for RefusalCode {
+    type Error = crate::model::refusal_code_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "busy" => Ok(RefusalCode::Busy),
+            "noPermit" => Ok(RefusalCode::NoPermit),
+            "spent" => Ok(RefusalCode::Spent),
+            _ => Err(crate::model::refusal_code_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RefusalCode {
+    type Error = crate::model::refusal_code_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for RefusalCode {
+    type Err = crate::model::refusal_code_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl RefusalCode {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            RefusalCode::Busy => "busy",
+            RefusalCode::NoPermit => "noPermit",
+            RefusalCode::Spent => "spent",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["busy", "noPermit", "spent"]
+    }
+}
+impl ::std::convert::AsRef<str> for RefusalCode {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for RefusalCode {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::RefusalCode>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 断りの訳。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum RefusalReason {
+    /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。
+    BusyKind,
+    /// 重なる軽い割り当ての回（`clash`）が、同じ worktree か出力先を使った。
+    LightClash,
+    /// 軽い割り当てが重なっていて、load が線以上（`partner`）。
+    LightLoad,
+    /// 軽い割り当てが 2 つ重なっている間は、割り当ての外の短い物を流さない（`until`）。
+    LightPair,
+    /// 軽い割り当てで流せない形（`problem`）。
+    LightShape,
+    /// load が線以上（割り当ての内でも始めない）。
+    LoadLimit,
+    /// 割り当ての外で、短い物として流せない（`short`）。
+    NotShort,
+    /// 30 分の回数を使い切った（`window`・`limit`・`next`・`inPermit`）。
+    Per30Spent,
+    /// 割り当ての回数を使い切った（`total`・`limit`）。
+    RunsSpent,
+}
+pub(crate) mod refusal_reason_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, notShort]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for RefusalReason {
+    type Error = crate::model::refusal_reason_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "busyKind" => Ok(RefusalReason::BusyKind),
+            "lightClash" => Ok(RefusalReason::LightClash),
+            "lightLoad" => Ok(RefusalReason::LightLoad),
+            "lightPair" => Ok(RefusalReason::LightPair),
+            "lightShape" => Ok(RefusalReason::LightShape),
+            "loadLimit" => Ok(RefusalReason::LoadLimit),
+            "notShort" => Ok(RefusalReason::NotShort),
+            "per30Spent" => Ok(RefusalReason::Per30Spent),
+            "runsSpent" => Ok(RefusalReason::RunsSpent),
+            _ => Err(crate::model::refusal_reason_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RefusalReason {
+    type Error = crate::model::refusal_reason_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for RefusalReason {
+    type Err = crate::model::refusal_reason_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl RefusalReason {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            RefusalReason::BusyKind => "busyKind",
+            RefusalReason::LightClash => "lightClash",
+            RefusalReason::LightLoad => "lightLoad",
+            RefusalReason::LightPair => "lightPair",
+            RefusalReason::LightShape => "lightShape",
+            RefusalReason::LoadLimit => "loadLimit",
+            RefusalReason::NotShort => "notShort",
+            RefusalReason::Per30Spent => "per30Spent",
+            RefusalReason::RunsSpent => "runsSpent",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &[
+            "busyKind",
+            "lightClash",
+            "lightLoad",
+            "lightPair",
+            "lightShape",
+            "loadLimit",
+            "notShort",
+            "per30Spent",
+            "runsSpent",
+        ]
+    }
+}
+impl ::std::convert::AsRef<str> for RefusalReason {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for RefusalReason {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::RefusalReason>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
 /// 値の出どころが、判じに使えるほど新しいか。
 #[derive(
     ::std::clone::Clone,
@@ -709,6 +1561,109 @@ impl crate::constrained::Constrained for SourceStatus {
 
 impl ::std::convert::From<::std::string::String>
     for crate::constrained::MaybeConstrained<crate::model::SourceStatus>
+{
+    fn from(value: ::std::string::String) -> Self {
+        Self::Unconstrained(value)
+    }
+}
+
+/// 短い物として流せない訳。
+#[derive(
+    ::std::clone::Clone,
+    ::std::cmp::Eq,
+    ::std::cmp::Ord,
+    ::std::cmp::PartialEq,
+    ::std::cmp::PartialOrd,
+    ::std::fmt::Debug,
+    ::std::hash::Hash,
+    ::std::marker::Copy,
+)]
+pub enum ShortWhy {
+    /// 窓の内の回数が上限以上（`shortCount`）。
+    Count,
+    /// load が短い物の線以上。
+    Load,
+    /// 前に、短い物の長さ以上かかった回が在る。
+    Long,
+    /// Blender の render。
+    Render,
+    /// 前の回の長さを知らない。
+    Unknown,
+}
+pub(crate) mod short_why_internal {
+    #[derive(Debug, PartialEq)]
+    pub struct ConstraintViolation(pub(crate) ::std::string::String);
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(
+                f,
+                r#"Value provided for 'dev.resourcescheduler#ShortWhy' failed to satisfy constraint: Member must satisfy enum value set: [count, long, unknown, load, render]"#
+            )
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+}
+impl ::std::convert::TryFrom<&str> for ShortWhy {
+    type Error = crate::model::short_why_internal::ConstraintViolation;
+    fn try_from(
+        s: &str,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<&str>>::Error> {
+        match s {
+            "count" => Ok(ShortWhy::Count),
+            "load" => Ok(ShortWhy::Load),
+            "long" => Ok(ShortWhy::Long),
+            "render" => Ok(ShortWhy::Render),
+            "unknown" => Ok(ShortWhy::Unknown),
+            _ => Err(crate::model::short_why_internal::ConstraintViolation(
+                s.to_owned(),
+            )),
+        }
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ShortWhy {
+    type Error = crate::model::short_why_internal::ConstraintViolation;
+    fn try_from(
+        s: ::std::string::String,
+    ) -> ::std::result::Result<Self, <Self as ::std::convert::TryFrom<::std::string::String>>::Error>
+    {
+        s.as_str().try_into()
+    }
+}
+impl std::str::FromStr for ShortWhy {
+    type Err = crate::model::short_why_internal::ConstraintViolation;
+    fn from_str(s: &str) -> std::result::Result<Self, <Self as std::str::FromStr>::Err> {
+        Self::try_from(s)
+    }
+}
+impl ShortWhy {
+    /// Returns the `&str` value of the enum member.
+    pub fn as_str(&self) -> &str {
+        match self {
+            ShortWhy::Count => "count",
+            ShortWhy::Load => "load",
+            ShortWhy::Long => "long",
+            ShortWhy::Render => "render",
+            ShortWhy::Unknown => "unknown",
+        }
+    }
+    /// Returns all the `&str` representations of the enum members.
+    pub const fn values() -> &'static [&'static str] {
+        &["count", "load", "long", "render", "unknown"]
+    }
+}
+impl ::std::convert::AsRef<str> for ShortWhy {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+impl crate::constrained::Constrained for ShortWhy {
+    type Unconstrained = ::std::string::String;
+}
+
+impl ::std::convert::From<::std::string::String>
+    for crate::constrained::MaybeConstrained<crate::model::ShortWhy>
 {
     fn from(value: ::std::string::String) -> Self {
         Self::Unconstrained(value)
@@ -1460,6 +2415,576 @@ pub mod permit {
         }
     }
 }
+pub(crate) mod host_processes_internal {
+
+    #[allow(clippy::enum_variant_names)]
+    #[derive(Debug, PartialEq)]
+    pub(crate) enum ConstraintViolation {
+        /// Constraint violation error when an element doesn't satisfy its own constraints.
+        /// The first component of the tuple is the index in the collection where the
+        /// first constraint violation was found.
+        #[doc(hidden)]
+        Member(
+            usize,
+            crate::model::host_process_internal::ConstraintViolation,
+        ),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Member(index, failing_member) => format!(
+                    "Value at index {index} failed to satisfy constraint. {}",
+                    failing_member
+                ),
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                Self::Member(index, member_constraint_violation) => member_constraint_violation
+                    .as_validation_exception_field(path + "/" + &index.to_string()),
+            }
+        }
+    }
+}
+/// See [`Run`](crate::model::Run).
+pub mod run {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `Run`.
+        MissingId,
+        /// `key` was not provided but it is required when building `Run`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `Run`.
+        MissingProject,
+        /// `kind` was not provided but it is required when building `Run`.
+        MissingKind,
+        /// `mode` was not provided but it is required when building `Run`.
+        MissingMode,
+        /// `at` was not provided but it is required when building `Run`.
+        MissingAt,
+        /// `light` was not provided but it is required when building `Run`.
+        MissingLight,
+        /// `worktree` was not provided but it is required when building `Run`.
+        MissingWorktree,
+        /// `dir` was not provided but it is required when building `Run`.
+        MissingDir,
+        /// `shape` was not provided but it is required when building `Run`.
+        MissingShape,
+        /// `print` was not provided but it is required when building `Run`.
+        MissingPrint,
+        /// `command` was not provided but it is required when building `Run`.
+        MissingCommand,
+        /// `load1` was not provided but it is required when building `Run`.
+        MissingLoad1,
+        /// `idle` was not provided but it is required when building `Run`.
+        MissingIdle,
+        /// `stuck` was not provided but it is required when building `Run`.
+        MissingStuck,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingProject => write!(
+                    f,
+                    "`project` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingKind => write!(
+                    f,
+                    "`kind` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingMode => write!(
+                    f,
+                    "`mode` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingAt => write!(
+                    f,
+                    "`at` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingLight => write!(
+                    f,
+                    "`light` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingWorktree => write!(
+                    f,
+                    "`worktree` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingDir => write!(
+                    f,
+                    "`dir` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingShape => write!(
+                    f,
+                    "`shape` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingPrint => write!(
+                    f,
+                    "`print` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingCommand => write!(
+                    f,
+                    "`command` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingLoad1 => write!(
+                    f,
+                    "`load1` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingIdle => write!(
+                    f,
+                    "`idle` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingStuck => write!(
+                    f,
+                    "`stuck` was not provided but it is required when building `Run`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::Run {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`Run`](crate::model::Run).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) role: ::std::option::Option<::std::string::String>,
+        pub(crate) kind: ::std::option::Option<::std::string::String>,
+        pub(crate) mode: ::std::option::Option<crate::model::RunMode>,
+        pub(crate) at: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) permit: ::std::option::Option<i64>,
+        pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) worktree: ::std::option::Option<::std::string::String>,
+        pub(crate) repo: ::std::option::Option<::std::string::String>,
+        pub(crate) dir: ::std::option::Option<::std::string::String>,
+        pub(crate) shape: ::std::option::Option<::std::string::String>,
+        pub(crate) print: ::std::option::Option<::std::string::String>,
+        pub(crate) target: ::std::option::Option<::std::string::String>,
+        pub(crate) command: ::std::option::Option<::std::string::String>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) pid_started: ::std::option::Option<::std::string::String>,
+        pub(crate) idle: ::std::option::Option<bool>,
+        pub(crate) beat: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) ended: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) ended_how: ::std::option::Option<crate::model::RunEndedHow>,
+        pub(crate) seconds: ::std::option::Option<f64>,
+        pub(crate) status: ::std::option::Option<i32>,
+        pub(crate) signal: ::std::option::Option<::std::string::String>,
+        pub(crate) stopped: ::std::option::Option<::std::string::String>,
+        pub(crate) stuck: ::std::option::Option<bool>,
+        pub(crate) built: ::std::option::Option<f64>,
+    }
+    impl Builder {
+        /// 呼ぶ側が付けた回の id。
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn project(mut self, input: ::std::string::String) -> Self {
+            self.project = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn role(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.role = input;
+            self
+        }
+        /// 種の字（`cargo`・`vitest` など）。
+        pub fn kind(mut self, input: ::std::string::String) -> Self {
+            self.kind = Some(input);
+            self
+        }
+        /// 回の流し方。
+        pub fn mode(mut self, input: crate::model::RunMode) -> Self {
+            self.mode = Some(input);
+            self
+        }
+        /// 始めた時刻。
+        pub fn at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.at = Some(input);
+            self
+        }
+        /// 割り当ての内の回なら、その割り当ての番号。
+        pub fn permit(mut self, input: ::std::option::Option<i64>) -> Self {
+            self.permit = input;
+            self
+        }
+        /// 軽い割り当ての内の回。
+        pub fn light(mut self, input: bool) -> Self {
+            self.light = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn worktree(mut self, input: ::std::string::String) -> Self {
+            self.worktree = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn repo(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.repo = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn dir(mut self, input: ::std::string::String) -> Self {
+            self.dir = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn shape(mut self, input: ::std::string::String) -> Self {
+            self.shape = Some(input);
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn print(mut self, input: ::std::string::String) -> Self {
+            self.print = Some(input);
+            self
+        }
+        /// 軽い cargo の出力先。
+        pub fn target(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.target = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn command(mut self, input: ::std::string::String) -> Self {
+            self.command = Some(input);
+            self
+        }
+        /// 流す前に host で読んだ 1 分の load。
+        pub fn load1(mut self, input: f64) -> Self {
+            self.load1 = Some(input);
+            self
+        }
+        /// host の process の pid と、その始まった時刻の字（生きているかを host が確かめるための控え）。
+        pub fn pid(mut self, input: ::std::option::Option<i64>) -> Self {
+            self.pid = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn pid_started(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.pid_started = input;
+            self
+        }
+        /// 組み終えて binary を流しているだけの cargo run。
+        pub fn idle(mut self, input: bool) -> Self {
+            self.idle = Some(input);
+            self
+        }
+        /// いちばん新しい心拍。
+        pub fn beat(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.beat = input;
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn ended(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.ended = input;
+            self
+        }
+        /// 回の終わり方。
+        pub fn ended_how(
+            mut self,
+            input: ::std::option::Option<crate::model::RunEndedHow>,
+        ) -> Self {
+            self.ended_how = input;
+            self
+        }
+        /// 長さ（秒）。
+        pub fn seconds(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.seconds = input;
+            self
+        }
+        /// 終了コード。
+        pub fn status(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.status = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn signal(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.signal = input;
+            self
+        }
+        /// 命令が止めた訳。
+        pub fn stopped(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.stopped = input;
+            self
+        }
+        /// 止めきれなかった process が、まだ居る（居る間は、流れている回に数える）。
+        pub fn stuck(mut self, input: bool) -> Self {
+            self.stuck = Some(input);
+            self
+        }
+        /// cargo run の、組んだ binary が起きるまでの秒。
+        pub fn built(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.built = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`Run`](crate::model::Run).
+        ///
+        /// The builder fails to construct a [`Run`](crate::model::Run) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::Run, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::Run, ConstraintViolation> {
+            Ok(crate::model::Run {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                role: self.role,
+                kind: self.kind.ok_or(ConstraintViolation::MissingKind)?,
+                mode: self.mode.ok_or(ConstraintViolation::MissingMode)?,
+                at: self.at.ok_or(ConstraintViolation::MissingAt)?,
+                permit: self.permit,
+                light: self.light.ok_or(ConstraintViolation::MissingLight)?,
+                worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
+                repo: self.repo,
+                dir: self.dir.ok_or(ConstraintViolation::MissingDir)?,
+                shape: self.shape.ok_or(ConstraintViolation::MissingShape)?,
+                print: self.print.ok_or(ConstraintViolation::MissingPrint)?,
+                target: self.target,
+                command: self.command.ok_or(ConstraintViolation::MissingCommand)?,
+                load1: self.load1.ok_or(ConstraintViolation::MissingLoad1)?,
+                pid: self.pid,
+                pid_started: self.pid_started,
+                idle: self.idle.ok_or(ConstraintViolation::MissingIdle)?,
+                beat: self.beat,
+                ended: self.ended,
+                ended_how: self.ended_how,
+                seconds: self.seconds,
+                status: self.status,
+                signal: self.signal,
+                stopped: self.stopped,
+                stuck: self.stuck.ok_or(ConstraintViolation::MissingStuck)?,
+                built: self.built,
+            })
+        }
+    }
+}
+/// See [`Refusal`](crate::model::Refusal).
+pub mod refusal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `code` was not provided but it is required when building `Refusal`.
+        MissingCode,
+        /// `reason` was not provided but it is required when building `Refusal`.
+        MissingReason,
+        /// `wait` was not provided but it is required when building `Refusal`.
+        MissingWait,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingCode => write!(
+                    f,
+                    "`code` was not provided but it is required when building `Refusal`"
+                ),
+                ConstraintViolation::MissingReason => write!(
+                    f,
+                    "`reason` was not provided but it is required when building `Refusal`"
+                ),
+                ConstraintViolation::MissingWait => write!(
+                    f,
+                    "`wait` was not provided but it is required when building `Refusal`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::Refusal {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`Refusal`](crate::model::Refusal).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) code: ::std::option::Option<crate::model::RefusalCode>,
+        pub(crate) reason: ::std::option::Option<crate::model::RefusalReason>,
+        pub(crate) wait: ::std::option::Option<bool>,
+        pub(crate) off_kind: ::std::option::Option<crate::model::Permit>,
+        pub(crate) problem: ::std::option::Option<::std::string::String>,
+        pub(crate) clash: ::std::option::Option<crate::model::Run>,
+        pub(crate) same_worktree: ::std::option::Option<bool>,
+        pub(crate) total: ::std::option::Option<i32>,
+        pub(crate) limit: ::std::option::Option<i32>,
+        pub(crate) busy_runs: ::std::option::Option<::std::vec::Vec<crate::model::Run>>,
+        pub(crate) busy_pids: ::std::option::Option<::std::vec::Vec<i64>>,
+        pub(crate) window: ::std::option::Option<i32>,
+        pub(crate) next: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) in_permit: ::std::option::Option<bool>,
+        pub(crate) partner: ::std::option::Option<crate::model::Permit>,
+        pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) short: ::std::option::Option<::std::vec::Vec<crate::model::ShortWhy>>,
+        pub(crate) short_count: ::std::option::Option<i32>,
+    }
+    impl Builder {
+        /// 断りの重さ。
+        pub fn code(mut self, input: crate::model::RefusalCode) -> Self {
+            self.code = Some(input);
+            self
+        }
+        /// 断りの訳。
+        pub fn reason(mut self, input: crate::model::RefusalReason) -> Self {
+            self.reason = Some(input);
+            self
+        }
+        /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+        pub fn wait(mut self, input: bool) -> Self {
+            self.wait = Some(input);
+            self
+        }
+        /// 種の合わない自分の割り当て（その割り当てが無いものとして判じた）。
+        pub fn off_kind(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.off_kind = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn problem(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.problem = input;
+            self
+        }
+        /// 回（CPU 負荷の高い命令 1 度の流し）。
+        pub fn clash(mut self, input: ::std::option::Option<crate::model::Run>) -> Self {
+            self.clash = input;
+            self
+        }
+        /// `clash` と同じなのが worktree か（偽なら出力先）。
+        pub fn same_worktree(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.same_worktree = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn total(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.total = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn limit(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.limit = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn busy_runs(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::Run>>,
+        ) -> Self {
+            self.busy_runs = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn busy_pids(mut self, input: ::std::option::Option<::std::vec::Vec<i64>>) -> Self {
+            self.busy_pids = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn window(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.window = input;
+            self
+        }
+        /// 次に流せる時刻。
+        pub fn next(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.next = input;
+            self
+        }
+        /// `next` が割り当ての内か。
+        pub fn in_permit(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.in_permit = input;
+            self
+        }
+        /// CPU の割り当て 1 つ。
+        pub fn partner(mut self, input: ::std::option::Option<crate::model::Permit>) -> Self {
+            self.partner = input;
+            self
+        }
+        /// 重なりが終わる時刻。
+        pub fn until(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.until = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn short(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::ShortWhy>>,
+        ) -> Self {
+            self.short = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn short_count(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.short_count = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`Refusal`](crate::model::Refusal).
+        ///
+        /// The builder fails to construct a [`Refusal`](crate::model::Refusal) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::Refusal, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::Refusal, ConstraintViolation> {
+            Ok(crate::model::Refusal {
+                code: self.code.ok_or(ConstraintViolation::MissingCode)?,
+                reason: self.reason.ok_or(ConstraintViolation::MissingReason)?,
+                wait: self.wait.ok_or(ConstraintViolation::MissingWait)?,
+                off_kind: self.off_kind,
+                problem: self.problem,
+                clash: self.clash,
+                same_worktree: self.same_worktree,
+                total: self.total,
+                limit: self.limit,
+                busy_runs: self.busy_runs,
+                busy_pids: self.busy_pids,
+                window: self.window,
+                next: self.next,
+                in_permit: self.in_permit,
+                partner: self.partner,
+                until: self.until,
+                short: self.short,
+                short_count: self.short_count,
+            })
+        }
+    }
+}
 /// See [`Source`](crate::model::Source).
 pub mod source {
 
@@ -1661,6 +3186,157 @@ pub mod validation_exception_field {
             Ok(crate::model::ValidationExceptionField {
                 path: self.path.ok_or(ConstraintViolation::MissingPath)?,
                 message: self.message.ok_or(ConstraintViolation::MissingMessage)?,
+            })
+        }
+    }
+}
+/// See [`HostProcess`](crate::model::HostProcess).
+pub(crate) mod host_process_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `pid` was not provided but it is required when building `HostProcess`.
+        MissingPid,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingPid => write!(
+                    f,
+                    "`pid` was not provided but it is required when building `HostProcess`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingPid => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/pid' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/pid",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::model::HostProcess>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::model::HostProcess {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HostProcess`](crate::model::HostProcess).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) run: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_pid(mut self, input: impl ::std::convert::Into<i64>) -> Self {
+            self.pid = Some(input.into());
+            self
+        }
+        /// 記録の流れている回の子孫なら、その回の id。
+        pub(crate) fn set_run(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.run = input.map(|v| v.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`HostProcess`](crate::model::HostProcess).
+        ///
+        /// The builder fails to construct a [`HostProcess`](crate::model::HostProcess) if a [`ConstraintViolation`] occurs.
+        ///
+        pub fn build(self) -> Result<crate::model::HostProcess, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::model::HostProcess, ConstraintViolation> {
+            Ok(crate::model::HostProcess {
+                pid: self.pid.ok_or(ConstraintViolation::MissingPid)?,
+                run: self.run,
+            })
+        }
+    }
+}
+/// See [`HostProcess`](crate::model::HostProcess).
+pub mod host_process {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `pid` was not provided but it is required when building `HostProcess`.
+        MissingPid,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingPid => write!(
+                    f,
+                    "`pid` was not provided but it is required when building `HostProcess`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::HostProcess {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`HostProcess`](crate::model::HostProcess).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) run: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn pid(mut self, input: i64) -> Self {
+            self.pid = Some(input);
+            self
+        }
+        /// 記録の流れている回の子孫なら、その回の id。
+        pub fn run(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.run = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`HostProcess`](crate::model::HostProcess).
+        ///
+        /// The builder fails to construct a [`HostProcess`](crate::model::HostProcess) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::HostProcess, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::HostProcess, ConstraintViolation> {
+            Ok(crate::model::HostProcess {
+                pid: self.pid.ok_or(ConstraintViolation::MissingPid)?,
+                run: self.run,
             })
         }
     }

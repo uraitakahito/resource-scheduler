@@ -108,7 +108,7 @@ fn from_json(text: &str) -> Option<Lines> {
 }
 
 /// 覚えている組を読む。覚えた字が読めなければ、中の失敗（黙って覚え直さない）。
-async fn stored<'e, E>(executor: E, operation: &str) -> Result<Option<Lines>, Failure>
+pub(crate) async fn stored<'e, E>(executor: E, operation: &str) -> Result<Option<Lines>, Failure>
 where
     E: sqlx::Executor<'e, Database = Sqlite>,
 {

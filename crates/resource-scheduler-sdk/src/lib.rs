@@ -182,10 +182,14 @@
 //! pub async fn main() {
 //!    let config = ResourceSchedulerConfig::builder().build();
 //!    let app = ResourceScheduler::builder(config)
+//!        .beat_run(beat_run)
+//!        .begin_run(begin_run)
+//!        .end_run(end_run)
 //!        .get_health(get_health)
 //!        .get_lines(get_lines)
 //!        .get_state(get_state)
 //!        .list_permits(list_permits)
+//!        .list_runs(list_runs)
 //!        .place_permit(place_permit)
 //!        .put_lines(put_lines)
 //!        .remove_permit(remove_permit)
@@ -206,6 +210,18 @@
 //!
 //! use resource_scheduler_sdk::{input, output, error};
 //!
+//! async fn beat_run(input: input::BeatRunInput) -> Result<output::BeatRunOutput, error::BeatRunError> {
+//!     todo!()
+//! }
+//!
+//! async fn begin_run(input: input::BeginRunInput) -> Result<output::BeginRunOutput, error::BeginRunError> {
+//!     todo!()
+//! }
+//!
+//! async fn end_run(input: input::EndRunInput) -> Result<output::EndRunOutput, error::EndRunError> {
+//!     todo!()
+//! }
+//!
 //! async fn get_health(input: input::GetHealthInput) -> Result<output::GetHealthOutput, error::GetHealthError> {
 //!     todo!()
 //! }
@@ -219,6 +235,10 @@
 //! }
 //!
 //! async fn list_permits(input: input::ListPermitsInput) -> Result<output::ListPermitsOutput, error::ListPermitsError> {
+//!     todo!()
+//! }
+//!
+//! async fn list_runs(input: input::ListRunsInput) -> Result<output::ListRunsOutput, error::ListRunsError> {
 //!     todo!()
 //! }
 //!
