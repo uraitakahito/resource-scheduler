@@ -660,6 +660,10 @@ structure Run {
     @required
     worktree: String
 
+    /// worktree の実の path（symlink を解いた物）。
+    @required
+    realWorktree: String
+
     repo: String
 
     @required
@@ -720,8 +724,21 @@ list Runs {
     member: Run
 }
 
-list RunIds {
-    member: String
+/// 終わりの知らせが無いまま、process が居ないと host が確かめた回。
+structure GoneRun {
+    /// 回の id。
+    @required
+    id: String
+
+    /// host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。
+    /// 記録の `pid`・`pidStarted` と合う回だけを片付ける。
+    pid: Long
+
+    pidStarted: String
+}
+
+list GoneRuns {
+    member: GoneRun
 }
 
 list Pids {
@@ -822,7 +839,7 @@ structure Refusal {
     @required
     reason: RefusalReason
 
-    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。いつまで待つかは、呼ぶ側が決める。
     @required
     wait: Boolean
 
@@ -867,7 +884,7 @@ structure Refusal {
 /// - 判じの順は、自分の割り当て・軽い割り当ての形と相手・割り当ての回数・ほかの同じ種の本数・30 分の回数・load。
 ///   割り当てが無ければ、短い物の線（30 分の回数・前の回の長さ・load）で判じる。
 /// - host でしか分からない事（load・ps の本数・作り物が無い初回か・軽い割り当ての形）は、呼ぶ側が読んで渡す。
-/// - 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。
+/// - 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。線の値の組も照らさない。
 /// - どの結果も 200 で返す。始めてよいかは `outcome` で見る。
 @http(method: "POST", uri: "/runs")
 @tags(["回"])
@@ -892,8 +909,13 @@ operation BeginRun {
         @required
         command: String
 
+        /// worktree の字のままの path（長さの覚えの鍵）。
         @required
         worktree: String
+
+        /// worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。
+        /// 無ければ `worktree` と同じ。
+        realWorktree: String
 
         /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
         repo: String
@@ -932,8 +954,9 @@ operation BeginRun {
         /// host の ps に見えた、ほかの同じ種の process（根）。
         processes: HostProcesses
 
-        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
-        gone: RunIds
+        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。
+        /// 止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。
+        gone: GoneRuns
 
         pid: Long
 

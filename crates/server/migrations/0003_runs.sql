@@ -14,7 +14,9 @@ create table runs (
     -- 割り当ての内の回なら、その割り当て。
     permit_id integer references permits (id),
     light integer not null default 0 check (light in (0, 1)),
+    -- worktree の字のままの path（長さの覚えの鍵）と、実の path（重なる相手の回との照らし）。
     worktree text not null,
+    real_worktree text not null,
     repo text,
     dir text not null,
     -- 命令の型と、長さの覚えを分ける指紋（lock・toolchain など。呼ぶ側が作る）。

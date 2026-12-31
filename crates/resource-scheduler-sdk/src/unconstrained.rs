@@ -81,3 +81,43 @@ pub(crate) mod host_processes_unconstrained {
         }
     }
 }
+pub(crate) mod gone_runs_unconstrained {
+
+    #[derive(Debug, Clone)]
+    pub(crate) struct GoneRunsUnconstrained(
+        pub(crate) std::vec::Vec<crate::model::gone_run_internal::Builder>,
+    );
+
+    impl From<GoneRunsUnconstrained>
+        for crate::constrained::MaybeConstrained<
+            crate::constrained::gone_runs_constrained::GoneRunsConstrained,
+        >
+    {
+        fn from(value: GoneRunsUnconstrained) -> Self {
+            Self::Unconstrained(value)
+        }
+    }
+    impl std::convert::TryFrom<GoneRunsUnconstrained>
+        for crate::constrained::gone_runs_constrained::GoneRunsConstrained
+    {
+        type Error = crate::model::gone_runs_internal::ConstraintViolation;
+        fn try_from(value: GoneRunsUnconstrained) -> std::result::Result<Self, Self::Error> {
+            let res: ::std::result::Result<
+                ::std::vec::Vec<crate::model::GoneRun>,
+                (usize, crate::model::gone_run_internal::ConstraintViolation),
+            > = value
+                .0
+                .into_iter()
+                .enumerate()
+                .map(|(idx, inner)| {
+                    inner
+                        .try_into()
+                        .map_err(|inner_violation| (idx, inner_violation))
+                })
+                .collect();
+            let inner =
+                res.map_err(|(idx, inner_violation)| Self::Error::Member(idx, inner_violation))?;
+            Ok(Self(inner))
+        }
+    }
+}

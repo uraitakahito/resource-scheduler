@@ -253,8 +253,10 @@ pub struct BeginRunInput {
     pub kind: crate::model::Kind,
     /// 命令の字（記録に残す）。
     pub command: ::std::string::String,
-    #[allow(missing_docs)] // documentation missing in model
+    /// worktree の字のままの path（長さの覚えの鍵）。
     pub worktree: ::std::string::String,
+    /// worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。 無ければ `worktree` と同じ。
+    pub real_worktree: ::std::option::Option<::std::string::String>,
     /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
     pub repo: ::std::option::Option<::std::string::String>,
     /// worktree の中の folder。
@@ -277,8 +279,8 @@ pub struct BeginRunInput {
     pub render: ::std::option::Option<bool>,
     /// host の ps に見えた、ほかの同じ種の process（根）。
     pub processes: ::std::option::Option<::std::vec::Vec<crate::model::HostProcess>>,
-    /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
-    pub gone: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+    /// 終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。 止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。
+    pub gone: ::std::option::Option<::std::vec::Vec<crate::model::GoneRun>>,
     #[allow(missing_docs)] // documentation missing in model
     pub pid: ::std::option::Option<i64>,
     #[allow(missing_docs)] // documentation missing in model
@@ -317,10 +319,14 @@ impl BeginRunInput {
         use std::ops::Deref;
         self.command.deref()
     }
-    #[allow(missing_docs)] // documentation missing in model
+    /// worktree の字のままの path（長さの覚えの鍵）。
     pub fn worktree(&self) -> &str {
         use std::ops::Deref;
         self.worktree.deref()
+    }
+    /// worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。 無ければ `worktree` と同じ。
+    pub fn real_worktree(&self) -> ::std::option::Option<&str> {
+        self.real_worktree.as_deref()
     }
     /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
     pub fn repo(&self) -> ::std::option::Option<&str> {
@@ -369,8 +375,8 @@ impl BeginRunInput {
     pub fn processes(&self) -> ::std::option::Option<&[crate::model::HostProcess]> {
         self.processes.as_deref()
     }
-    /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
-    pub fn gone(&self) -> ::std::option::Option<&[::std::string::String]> {
+    /// 終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。 止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。
+    pub fn gone(&self) -> ::std::option::Option<&[crate::model::GoneRun]> {
         self.gone.as_deref()
     }
     #[allow(missing_docs)] // documentation missing in model
@@ -1632,6 +1638,9 @@ pub(crate) mod begin_run_input_internal {
         /// Constraint violation occurred building member `processes` when building `BeginRunInput`.
         #[doc(hidden)]
         Processes(crate::model::host_processes_internal::ConstraintViolation),
+        /// Constraint violation occurred building member `gone` when building `BeginRunInput`.
+        #[doc(hidden)]
+        Gone(crate::model::gone_runs_internal::ConstraintViolation),
         /// `lines` was not provided but it is required when building `BeginRunInput`.
         MissingLines,
         /// Constraint violation occurred building member `lines` when building `BeginRunInput`.
@@ -1655,6 +1664,7 @@ pub(crate) mod begin_run_input_internal {
                 ConstraintViolation::MissingPrint => write!(f, "`print` was not provided but it is required when building `BeginRunInput`"),
                 ConstraintViolation::MissingLoad1 => write!(f, "`load1` was not provided but it is required when building `BeginRunInput`"),
                 ConstraintViolation::Processes(_) => write!(f, "constraint violation occurred building member `processes` when building `BeginRunInput`"),
+                ConstraintViolation::Gone(_) => write!(f, "constraint violation occurred building member `gone` when building `BeginRunInput`"),
                 ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `BeginRunInput`"),
                 ConstraintViolation::Lines(_) => write!(f, "constraint violation occurred building member `lines` when building `BeginRunInput`"),
                 ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `BeginRunInput`"),
@@ -1710,6 +1720,7 @@ pub(crate) mod begin_run_input_internal {
                                                 path: path + "/load1",
                                             },
             ConstraintViolation::Processes(inner) => inner.as_validation_exception_field(path + "/processes"),
+            ConstraintViolation::Gone(inner) => inner.as_validation_exception_field(path + "/gone"),
             ConstraintViolation::MissingLines => crate::model::ValidationExceptionField {
                                                 message: format!("Value at '{}/lines' failed to satisfy constraint: Member must not be null", path),
                                                 path: path + "/lines",
@@ -1766,6 +1777,7 @@ pub(crate) mod begin_run_input_internal {
             ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Kind>>,
         pub(crate) command: ::std::option::Option<::std::string::String>,
         pub(crate) worktree: ::std::option::Option<::std::string::String>,
+        pub(crate) real_worktree: ::std::option::Option<::std::string::String>,
         pub(crate) repo: ::std::option::Option<::std::string::String>,
         pub(crate) dir: ::std::option::Option<::std::string::String>,
         pub(crate) shape: ::std::option::Option<::std::string::String>,
@@ -1781,7 +1793,11 @@ pub(crate) mod begin_run_input_internal {
                 crate::constrained::host_processes_constrained::HostProcessesConstrained,
             >,
         >,
-        pub(crate) gone: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) gone: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::gone_runs_constrained::GoneRunsConstrained,
+            >,
+        >,
         pub(crate) pid: ::std::option::Option<i64>,
         pub(crate) pid_started: ::std::option::Option<::std::string::String>,
         pub(crate) lines:
@@ -1837,12 +1853,20 @@ pub(crate) mod begin_run_input_internal {
             self.command = Some(input.into());
             self
         }
-        #[allow(missing_docs)] // documentation missing in model
+        /// worktree の字のままの path（長さの覚えの鍵）。
         pub(crate) fn set_worktree(
             mut self,
             input: impl ::std::convert::Into<::std::string::String>,
         ) -> Self {
             self.worktree = Some(input.into());
+            self
+        }
+        /// worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。 無ければ `worktree` と同じ。
+        pub(crate) fn set_real_worktree(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.real_worktree = input.map(|v| v.into());
             self
         }
         /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
@@ -1927,10 +1951,16 @@ pub(crate) mod begin_run_input_internal {
             self.processes = input.map(|v| v.into());
             self
         }
-        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
+        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。 止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。
         pub(crate) fn set_gone(
             mut self,
-            input: Option<impl ::std::convert::Into<::std::vec::Vec<::std::string::String>>>,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::gone_runs_constrained::GoneRunsConstrained,
+                    >,
+                >,
+            >,
         ) -> Self {
             self.gone = input.map(|v| v.into());
             self
@@ -1991,6 +2021,7 @@ pub(crate) mod begin_run_input_internal {
                     .ok_or(ConstraintViolation::MissingKind)?,
                 command: self.command.ok_or(ConstraintViolation::MissingCommand)?,
                 worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
+                real_worktree: self.real_worktree,
                 repo: self.repo,
                 dir: self.dir.ok_or(ConstraintViolation::MissingDir)?,
                 shape: self.shape.ok_or(ConstraintViolation::MissingShape)?,
@@ -2012,7 +2043,14 @@ pub(crate) mod begin_run_input_internal {
                             .map_err(ConstraintViolation::Processes)
                     })
                     .transpose()?,
-                gone: self.gone,
+                gone: self
+                    .gone
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Gone))
+                    .transpose()?,
                 pid: self.pid,
                 pid_started: self.pid_started,
                 lines: self
@@ -2133,6 +2171,7 @@ pub mod begin_run_input {
         pub(crate) kind: ::std::option::Option<crate::model::Kind>,
         pub(crate) command: ::std::option::Option<::std::string::String>,
         pub(crate) worktree: ::std::option::Option<::std::string::String>,
+        pub(crate) real_worktree: ::std::option::Option<::std::string::String>,
         pub(crate) repo: ::std::option::Option<::std::string::String>,
         pub(crate) dir: ::std::option::Option<::std::string::String>,
         pub(crate) shape: ::std::option::Option<::std::string::String>,
@@ -2144,7 +2183,7 @@ pub mod begin_run_input {
         pub(crate) target: ::std::option::Option<::std::string::String>,
         pub(crate) render: ::std::option::Option<bool>,
         pub(crate) processes: ::std::option::Option<::std::vec::Vec<crate::model::HostProcess>>,
-        pub(crate) gone: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) gone: ::std::option::Option<::std::vec::Vec<crate::model::GoneRun>>,
         pub(crate) pid: ::std::option::Option<i64>,
         pub(crate) pid_started: ::std::option::Option<::std::string::String>,
         pub(crate) lines: ::std::option::Option<crate::model::Lines>,
@@ -2181,9 +2220,17 @@ pub mod begin_run_input {
             self.command = Some(input);
             self
         }
-        #[allow(missing_docs)] // documentation missing in model
+        /// worktree の字のままの path（長さの覚えの鍵）。
         pub fn worktree(mut self, input: ::std::string::String) -> Self {
             self.worktree = Some(input);
+            self
+        }
+        /// worktree の実の path（symlink を解いた物）。重なる軽い割り当ての回と同じ worktree かを、これで照らす。 無ければ `worktree` と同じ。
+        pub fn real_worktree(
+            mut self,
+            input: ::std::option::Option<::std::string::String>,
+        ) -> Self {
+            self.real_worktree = input;
             self
         }
         /// repo（git の共通の folder）。同じ repo のほかの worktree から、長さの覚えを引き継ぐ時に使う。
@@ -2247,10 +2294,10 @@ pub mod begin_run_input {
             self.processes = input;
             self
         }
-        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回の id。判じの前に、終わった回にする。
+        /// 終わりの知らせが無いまま、process が居ないと host が確かめた回。判じの前に、終わった回にする。 止めきれなかった process の印（`stuck`）が残る回を並べると、その印を外す。
         pub fn gone(
             mut self,
-            input: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::GoneRun>>,
         ) -> Self {
             self.gone = input;
             self
@@ -2293,6 +2340,7 @@ pub mod begin_run_input {
                 kind: self.kind.ok_or(ConstraintViolation::MissingKind)?,
                 command: self.command.ok_or(ConstraintViolation::MissingCommand)?,
                 worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
+                real_worktree: self.real_worktree,
                 repo: self.repo,
                 dir: self.dir.ok_or(ConstraintViolation::MissingDir)?,
                 shape: self.shape.ok_or(ConstraintViolation::MissingShape)?,

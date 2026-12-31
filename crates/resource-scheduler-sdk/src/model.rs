@@ -641,6 +641,8 @@ pub struct Run {
     pub light: bool,
     #[allow(missing_docs)] // documentation missing in model
     pub worktree: ::std::string::String,
+    /// worktree の実の path（symlink を解いた物）。
+    pub real_worktree: ::std::string::String,
     #[allow(missing_docs)] // documentation missing in model
     pub repo: ::std::option::Option<::std::string::String>,
     #[allow(missing_docs)] // documentation missing in model
@@ -725,6 +727,11 @@ impl Run {
     pub fn worktree(&self) -> &str {
         use std::ops::Deref;
         self.worktree.deref()
+    }
+    /// worktree の実の path（symlink を解いた物）。
+    pub fn real_worktree(&self) -> &str {
+        use std::ops::Deref;
+        self.real_worktree.deref()
     }
     #[allow(missing_docs)] // documentation missing in model
     pub fn repo(&self) -> ::std::option::Option<&str> {
@@ -821,7 +828,7 @@ pub struct Refusal {
     pub code: crate::model::RefusalCode,
     /// 断りの訳。
     pub reason: crate::model::RefusalReason,
-    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。いつまで待つかは、呼ぶ側が決める。
     pub wait: bool,
     /// 種の合わない自分の割り当て（その割り当てが無いものとして判じた）。
     pub off_kind: ::std::option::Option<crate::model::Permit>,
@@ -863,7 +870,7 @@ impl Refusal {
     pub fn reason(&self) -> &crate::model::RefusalReason {
         &self.reason
     }
-    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+    /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。いつまで待つかは、呼ぶ側が決める。
     pub fn wait(&self) -> bool {
         self.wait
     }
@@ -1051,6 +1058,43 @@ impl HostProcess {
     /// Creates a new builder-style object to manufacture [`HostProcess`](crate::model::HostProcess).
     pub fn builder() -> crate::model::host_process::Builder {
         crate::model::host_process::Builder::default()
+    }
+}
+
+/// 終わりの知らせが無いまま、process が居ないと host が確かめた回。
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GoneRun {
+    /// 回の id。
+    pub id: ::std::string::String,
+    /// host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。 記録の `pid`・`pidStarted` と合う回だけを片付ける。
+    pub pid: ::std::option::Option<i64>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub pid_started: ::std::option::Option<::std::string::String>,
+}
+impl GoneRun {
+    /// 回の id。
+    pub fn id(&self) -> &str {
+        use std::ops::Deref;
+        self.id.deref()
+    }
+    /// host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。 記録の `pid`・`pidStarted` と合う回だけを片付ける。
+    pub fn pid(&self) -> ::std::option::Option<i64> {
+        self.pid
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn pid_started(&self) -> ::std::option::Option<&str> {
+        self.pid_started.as_deref()
+    }
+}
+impl crate::constrained::Constrained for crate::model::GoneRun {
+    type Unconstrained = crate::model::gone_run_internal::Builder;
+}
+impl GoneRun {
+    /// Creates a new builder-style object to manufacture [`GoneRun`](crate::model::GoneRun).
+    pub fn builder() -> crate::model::gone_run::Builder {
+        crate::model::gone_run::Builder::default()
     }
 }
 
@@ -2455,6 +2499,43 @@ pub(crate) mod host_processes_internal {
         }
     }
 }
+pub(crate) mod gone_runs_internal {
+
+    #[allow(clippy::enum_variant_names)]
+    #[derive(Debug, PartialEq)]
+    pub(crate) enum ConstraintViolation {
+        /// Constraint violation error when an element doesn't satisfy its own constraints.
+        /// The first component of the tuple is the index in the collection where the
+        /// first constraint violation was found.
+        #[doc(hidden)]
+        Member(usize, crate::model::gone_run_internal::ConstraintViolation),
+    }
+
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            let message = match self {
+                Self::Member(index, failing_member) => format!(
+                    "Value at index {index} failed to satisfy constraint. {}",
+                    failing_member
+                ),
+            };
+            write!(f, "{message}")
+        }
+    }
+
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                Self::Member(index, member_constraint_violation) => member_constraint_violation
+                    .as_validation_exception_field(path + "/" + &index.to_string()),
+            }
+        }
+    }
+}
 /// See [`Run`](crate::model::Run).
 pub mod run {
 
@@ -2478,6 +2559,8 @@ pub mod run {
         MissingLight,
         /// `worktree` was not provided but it is required when building `Run`.
         MissingWorktree,
+        /// `real_worktree` was not provided but it is required when building `Run`.
+        MissingRealWorktree,
         /// `dir` was not provided but it is required when building `Run`.
         MissingDir,
         /// `shape` was not provided but it is required when building `Run`.
@@ -2527,6 +2610,10 @@ pub mod run {
                 ConstraintViolation::MissingWorktree => write!(
                     f,
                     "`worktree` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingRealWorktree => write!(
+                    f,
+                    "`real_worktree` was not provided but it is required when building `Run`"
                 ),
                 ConstraintViolation::MissingDir => write!(
                     f,
@@ -2580,6 +2667,7 @@ pub mod run {
         pub(crate) permit: ::std::option::Option<i64>,
         pub(crate) light: ::std::option::Option<bool>,
         pub(crate) worktree: ::std::option::Option<::std::string::String>,
+        pub(crate) real_worktree: ::std::option::Option<::std::string::String>,
         pub(crate) repo: ::std::option::Option<::std::string::String>,
         pub(crate) dir: ::std::option::Option<::std::string::String>,
         pub(crate) shape: ::std::option::Option<::std::string::String>,
@@ -2649,6 +2737,11 @@ pub mod run {
         #[allow(missing_docs)] // documentation missing in model
         pub fn worktree(mut self, input: ::std::string::String) -> Self {
             self.worktree = Some(input);
+            self
+        }
+        /// worktree の実の path（symlink を解いた物）。
+        pub fn real_worktree(mut self, input: ::std::string::String) -> Self {
+            self.real_worktree = Some(input);
             self
         }
         #[allow(missing_docs)] // documentation missing in model
@@ -2770,6 +2863,9 @@ pub mod run {
                 permit: self.permit,
                 light: self.light.ok_or(ConstraintViolation::MissingLight)?,
                 worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
+                real_worktree: self
+                    .real_worktree
+                    .ok_or(ConstraintViolation::MissingRealWorktree)?,
                 repo: self.repo,
                 dir: self.dir.ok_or(ConstraintViolation::MissingDir)?,
                 shape: self.shape.ok_or(ConstraintViolation::MissingShape)?,
@@ -2866,7 +2962,7 @@ pub mod refusal {
             self.reason = Some(input);
             self
         }
-        /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。
+        /// 呼ぶ側が、見直しながら待ってよい断りか（ほかの同じ種・重なる間の load）。いつまで待つかは、呼ぶ側が決める。
         pub fn wait(mut self, input: bool) -> Self {
             self.wait = Some(input);
             self
@@ -3337,6 +3433,172 @@ pub mod host_process {
             Ok(crate::model::HostProcess {
                 pid: self.pid.ok_or(ConstraintViolation::MissingPid)?,
                 run: self.run,
+            })
+        }
+    }
+}
+/// See [`GoneRun`](crate::model::GoneRun).
+pub(crate) mod gone_run_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `GoneRun`.
+        MissingId,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `GoneRun`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingId => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/id' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/id",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<Builder> for crate::constrained::MaybeConstrained<crate::model::GoneRun> {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::model::GoneRun {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`GoneRun`](crate::model::GoneRun).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) pid_started: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 回の id。
+        pub(crate) fn set_id(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.id = Some(input.into());
+            self
+        }
+        /// host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。 記録の `pid`・`pidStarted` と合う回だけを片付ける。
+        pub(crate) fn set_pid(mut self, input: Option<impl ::std::convert::Into<i64>>) -> Self {
+            self.pid = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_pid_started(
+            mut self,
+            input: Option<impl ::std::convert::Into<::std::string::String>>,
+        ) -> Self {
+            self.pid_started = input.map(|v| v.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`GoneRun`](crate::model::GoneRun).
+        ///
+        /// The builder fails to construct a [`GoneRun`](crate::model::GoneRun) if a [`ConstraintViolation`] occurs.
+        ///
+        pub fn build(self) -> Result<crate::model::GoneRun, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::model::GoneRun, ConstraintViolation> {
+            Ok(crate::model::GoneRun {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                pid: self.pid,
+                pid_started: self.pid_started,
+            })
+        }
+    }
+}
+/// See [`GoneRun`](crate::model::GoneRun).
+pub mod gone_run {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `id` was not provided but it is required when building `GoneRun`.
+        MissingId,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingId => write!(
+                    f,
+                    "`id` was not provided but it is required when building `GoneRun`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::model::GoneRun {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`GoneRun`](crate::model::GoneRun).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) id: ::std::option::Option<::std::string::String>,
+        pub(crate) pid: ::std::option::Option<i64>,
+        pub(crate) pid_started: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 回の id。
+        pub fn id(mut self, input: ::std::string::String) -> Self {
+            self.id = Some(input);
+            self
+        }
+        /// host が見て「居ない」と確かめた pid と、その始まった時刻の字（記録の回の物）。 記録の `pid`・`pidStarted` と合う回だけを片付ける。
+        pub fn pid(mut self, input: ::std::option::Option<i64>) -> Self {
+            self.pid = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn pid_started(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+            self.pid_started = input;
+            self
+        }
+        /// Consumes the builder and constructs a [`GoneRun`](crate::model::GoneRun).
+        ///
+        /// The builder fails to construct a [`GoneRun`](crate::model::GoneRun) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::model::GoneRun, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::model::GoneRun, ConstraintViolation> {
+            Ok(crate::model::GoneRun {
+                id: self.id.ok_or(ConstraintViolation::MissingId)?,
+                pid: self.pid,
+                pid_started: self.pid_started,
             })
         }
     }

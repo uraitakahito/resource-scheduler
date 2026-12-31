@@ -8,7 +8,9 @@
 //! 5. 割り当ての内: 30 分の回数・軽い割り当てが重なる間の load・load の線を見る。
 //! 6. 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない。短い物の線（30 分の回数・前の回の長さ・load）を見る。
 //!
-//! host でしか分からない事（load・ps の本数・target が空か・軽い割り当ての形）は、呼ぶ側が読んで渡す。
+//! host でしか分からない事は、呼ぶ側が読んで渡す: load・ps に見えた同じ種の process と、それがどの回の子孫か・
+//! 作り物が無い初回か・軽い割り当ての形・worktree の実の path・組み終えた cargo run か（心拍）・
+//! 終わりの知らせ無しに居なくなった回。待てる断りで、いつまで待つかも、呼ぶ側が決める。
 //! 時刻は Unix のミリ秒。割り当ての始まり・いつまでは秒。
 use crate::lines::Lines;
 use crate::permit::Kind;
@@ -108,7 +110,10 @@ pub struct Past {
     /// 割り当ての内の回なら、その割り当ての番号。
     pub permit: Option<i64>,
     pub light: bool,
+    /// 字のままの path（長さの覚えの鍵）。
     pub worktree: String,
+    /// 実の path（symlink を解いた物。重なる相手の回と同じ worktree かの照らし）。
+    pub real_worktree: String,
     pub repo: Option<String>,
     pub dir: String,
     pub shape: String,
@@ -165,7 +170,10 @@ pub struct Proc {
 pub struct Begin {
     pub key: String,
     pub kind: Kind,
+    /// 字のままの path（長さの覚えの鍵）。
     pub worktree: String,
+    /// 実の path（symlink を解いた物）。
+    pub real_worktree: String,
     pub repo: Option<String>,
     pub dir: String,
     pub shape: String,
@@ -403,7 +411,7 @@ pub fn decide(
         let clash = partner.and_then(|partner| {
             runs.iter().find(|run| {
                 run.permit == Some(partner.id)
-                    && (run.worktree == begin.worktree
+                    && (run.real_worktree == begin.real_worktree
                         || (begin.target.is_some() && run.target == begin.target))
             })
         });
@@ -412,7 +420,7 @@ pub fn decide(
                 Code::Spent,
                 Why::LightClash {
                     run: run.id.clone(),
-                    same_worktree: run.worktree == begin.worktree,
+                    same_worktree: run.real_worktree == begin.real_worktree,
                 },
                 false,
             );
@@ -567,18 +575,20 @@ pub fn decide(
     no(code, Why::NotShort(whys), false)
 }
 
-/// 流している軽い割り当ての回を止めるか: 自分の割り当て（番号 `own`）が、今重なる相手より後から始まっていて、
+/// 流している軽い割り当ての回を止めるか: 回の割り当て `own` が、今重なる相手より後から始まっていて、
 /// load が `light_stop_load` を越えていれば、相手の割り当ての番号を返す（先に始まった割り当ての回は止めない）。
+/// `own` は、消した後・いつまでを過ぎた後でもよい（回が流れている間は、始めた時の割り当てで見続ける）。
+/// `permits` は効いている割り当て。
 pub fn light_stop(
     now_ms: i64,
+    own: &Held,
     permits: &[Held],
-    own: i64,
     load1: f64,
     lines: &Lines,
 ) -> Option<i64> {
-    let own = permits
-        .iter()
-        .find(|permit| permit.id == own && permit.light)?;
+    if !own.light {
+        return None;
+    }
     let partner = permits
         .iter()
         .find(|permit| permit.light && permit.key != own.key && permit.open(now_ms))?;
@@ -627,6 +637,7 @@ mod tests {
             key: key.to_owned(),
             kind,
             worktree: "/work/tree-a".to_owned(),
+            real_worktree: "/work/tree-a".to_owned(),
             repo: Some("/work/repo/.git".to_owned()),
             dir: ".".to_owned(),
             shape: "cargo test".to_owned(),
@@ -652,6 +663,7 @@ mod tests {
             permit: None,
             light: false,
             worktree: "/work/tree-a".to_owned(),
+            real_worktree: "/work/tree-a".to_owned(),
             repo: Some("/work/repo/.git".to_owned()),
             dir: ".".to_owned(),
             shape: "cargo test".to_owned(),
@@ -1292,9 +1304,23 @@ mod tests {
                 off_kind: None
             }
         );
+        // 字の path が違っても、実の path が同じなら断る（symlink を通した path）。
+        let mut linked = begin("member-a", Kind::Vitest);
+        linked.worktree = "/link/tree-a".to_owned();
+        assert!(matches!(
+            decide(NOW, &permits, &[theirs.clone()], &linked, &lines()),
+            Verdict::No {
+                why: Why::LightClash {
+                    same_worktree: true,
+                    ..
+                },
+                ..
+            }
+        ));
         // 別の worktree でも、同じ出力先なら断る。別なら流す。
         let mut other = begin("member-a", Kind::Vitest);
         other.worktree = "/work/tree-b".to_owned();
+        other.real_worktree = "/work/tree-b".to_owned();
         other.target = Some("/work/target-b".to_owned());
         assert!(matches!(
             decide(NOW, &permits, &[theirs.clone()], &other, &lines()),
@@ -1324,6 +1350,7 @@ mod tests {
         theirs.permit = Some(1);
         theirs.light = true;
         theirs.worktree = "/work/tree-b".to_owned();
+        theirs.real_worktree = "/work/tree-b".to_owned();
         let mut b = begin("member-a", Kind::Cargo);
         // 相手の回の子孫の process は数えない。無関係の process は数える。
         b.processes = vec![Proc {
@@ -1421,14 +1448,20 @@ mod tests {
     #[test]
     fn 重なる間に_load_が四十を越えたら_後から始まった割り当ての回を止める() {
         let permits = [light(1, "member-b", -10, 30), light(2, "member-a", -5, 30)];
-        assert_eq!(light_stop(NOW, &permits, 2, 40.1, &lines()), Some(1));
+        let (first, second) = (&permits[0], &permits[1]);
+        assert_eq!(light_stop(NOW, second, &permits, 40.1, &lines()), Some(1));
         // 線ちょうどは止めない。先に始まった割り当ての回は止めない。
-        assert_eq!(light_stop(NOW, &permits, 2, 40.0, &lines()), None);
-        assert_eq!(light_stop(NOW, &permits, 1, 90.0, &lines()), None);
+        assert_eq!(light_stop(NOW, second, &permits, 40.0, &lines()), None);
+        assert_eq!(light_stop(NOW, first, &permits, 90.0, &lines()), None);
         // 重なっていなければ止めない。軽くない割り当ての回も止めない。
-        assert_eq!(light_stop(NOW, &permits[1..], 2, 90.0, &lines()), None);
-        let heavy = [light(1, "member-b", -10, 30), held(2, "member-a", -5, 30)];
-        assert_eq!(light_stop(NOW, &heavy, 2, 90.0, &lines()), None);
+        assert_eq!(light_stop(NOW, second, &permits[1..], 90.0, &lines()), None);
+        let heavy = held(2, "member-a", -5, 30);
+        assert_eq!(light_stop(NOW, &heavy, &permits[..1], 90.0, &lines()), None);
+        // 自分の割り当てが消えた後（効いている割り当てに無い）も、相手が効いていれば止める。
+        assert_eq!(
+            light_stop(NOW, second, &permits[..1], 40.1, &lines()),
+            Some(1)
+        );
     }
 
     #[test]

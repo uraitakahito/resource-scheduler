@@ -43,6 +43,7 @@ struct Stored {
     permit_id: Option<i64>,
     light: bool,
     worktree: String,
+    real_worktree: String,
     repo: Option<String>,
     dir: String,
     shape: String,
@@ -67,7 +68,8 @@ struct Stored {
 /// 読む欄の並び（SQL の字に埋める。SQL は字の定数だけで組む）。
 macro_rules! columns {
     () => {
-        "id, key, project, role, kind, mode, at_ms, permit_id, light, worktree, repo, dir, shape, print,
+        "id, key, project, role, kind, mode, at_ms, permit_id, light, worktree, real_worktree, repo, dir,
+         shape, print,
          target, command, load1, pid, pid_started, idle, beat_ms, ended_ms, ended_how, seconds, status,
          signal, stopped, stuck, built"
     };
@@ -91,6 +93,7 @@ impl Stored {
             permit_id: row.try_get("permit_id")?,
             light: row.try_get("light")?,
             worktree: row.try_get("worktree")?,
+            real_worktree: row.try_get("real_worktree")?,
             repo: row.try_get("repo")?,
             dir: row.try_get("dir")?,
             shape: row.try_get("shape")?,
@@ -124,6 +127,7 @@ impl Stored {
             permit: self.permit_id,
             light: self.light,
             worktree: self.worktree.clone(),
+            real_worktree: self.real_worktree.clone(),
             repo: self.repo.clone(),
             dir: self.dir.clone(),
             shape: self.shape.clone(),
@@ -157,6 +161,7 @@ impl Stored {
             permit: self.permit_id,
             light: self.light,
             worktree: self.worktree.clone(),
+            real_worktree: self.real_worktree.clone(),
             repo: self.repo.clone(),
             dir: self.dir.clone(),
             shape: self.shape.clone(),
@@ -367,7 +372,8 @@ fn refusal(
     out
 }
 
-/// 判じに要る回を読む（古い順）: 流れている回・窓の内の回・効いている割り当ての内の回・同じ folder と型と指紋の回。
+/// 判じに要る回を読む（古い順）: 流れている回（終わりの無い回は `running_max_minutes` の内だけ）・窓の内の回・
+/// 効いている割り当ての内の回・同じ folder と型と指紋の回。
 /// 要らない回が混ざってもよい（判じの側が選ぶ）。
 async fn for_judging(
     tx: &mut sqlx::Transaction<'static, Sqlite>,
@@ -381,11 +387,12 @@ async fn for_judging(
         "select ",
         columns!(),
         " from runs
-          where ended_ms is null or stuck = 1 or at_ms > ?
+          where (ended_ms is null and at_ms >= ?) or stuck = 1 or at_ms > ?
              or permit_id in (select id from permits where removed_at is null and until_at > ?)
              or (dir = ? and shape = ? and print = ?)
           order by at_ms, rowid"
     ))
+    .bind(now_ms - i64::from(lines.running_max_minutes) * 60_000)
     .bind(now_ms - window)
     .bind(now_ms / 1000)
     .bind(&begin.dir)
@@ -411,13 +418,21 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
     let command = line("command", &input.command, false)?;
     let processes = input.processes.unwrap_or_default();
     let gone = input.gone.unwrap_or_default();
+    for lost in &gone {
+        run_id(&lost.id)?;
+    }
     if processes.len() > LIST_MAX || gone.len() > LIST_MAX {
         return Err(Failure::invalid(format!("processes・gone は {LIST_MAX} 個まで")).into());
     }
+    let worktree = line("worktree", &input.worktree, false)?;
     let begin = Begin {
         key: one_line("key", &input.key)?,
         kind: kind_core(&input.kind),
-        worktree: line("worktree", &input.worktree, false)?,
+        real_worktree: match input.real_worktree.as_deref() {
+            Some(real) => line("realWorktree", real, false)?,
+            None => worktree.clone(),
+        },
+        worktree,
         repo: optional("repo", input.repo.as_deref())?,
         dir: line("dir", &input.dir, false)?,
         shape: line("shape", &input.shape, false)?,
@@ -443,13 +458,13 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         .transpose()?;
 
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
-    lines::agree(&mut tx, &lines, &by, OP).await?;
     // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で判じない）。
     let now_ms = db::now_millis();
     let now = DateTime::from_millis(now_ms);
     let held = permits::live(&mut *tx, now_ms / 1000, OP).await?;
 
-    // 同じ id の送り直しは、前に記した回を返す（2 度は数えない）。
+    // 同じ id の送り直しは、前に記した回を返す（2 度は数えない）。線の値の照らしより先に見る
+    // （記した後に覚えた組が替わっても、送り直しは前の回を受け取れる）。
     if let Some(stored) = find(&mut *tx, &id, OP).await? {
         if stored.key != begin.key {
             return Err(Failure::invalid("id は、ほかの Key の回で使われている").into());
@@ -468,15 +483,33 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         });
     }
 
-    // host が「居ない」と確かめた回を、判じの前に終わった回にする。
+    lines::agree(&mut tx, &lines, &by, OP).await?;
+
+    // host が「居ない」と確かめた回を、判じの前に片付ける: 終わりの無い回は終わった回にし、
+    // 止めきれなかった process の印が残る回は、その印を外す。記録の pid・その始まった時刻が、
+    // host の見た物と合う回だけ（古い一覧や pid の使い回しで、別の回を閉じない）。
     for lost in &gone {
         sqlx::query(
             "update runs set ended_ms = ?, ended_how = 'gone', ended_by = ?
-             where id = ? and ended_ms is null",
+             where id = ? and ended_ms is null
+               and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
         )
         .bind(now_ms)
         .bind(&by)
-        .bind(lost)
+        .bind(&lost.id)
+        .bind(lost.pid)
+        .bind(&lost.pid_started)
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| Failure::db(OP, e))?;
+        sqlx::query(
+            "update runs set stuck = 0
+             where id = ? and stuck = 1 and ended_how = 'end'
+               and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
+        )
+        .bind(&lost.id)
+        .bind(lost.pid)
+        .bind(&lost.pid_started)
         .execute(&mut *tx)
         .await
         .map_err(|e| Failure::db(OP, e))?;
@@ -502,6 +535,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
                 permit_id: permit,
                 light,
                 worktree: begin.worktree.clone(),
+                real_worktree: begin.real_worktree.clone(),
                 repo: begin.repo.clone(),
                 dir: begin.dir.clone(),
                 shape: begin.shape.clone(),
@@ -523,9 +557,10 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
                 built: None,
             };
             sqlx::query(
-                "insert into runs (id, key, project, role, kind, mode, at_ms, permit_id, light, worktree, repo,
-                   dir, shape, print, target, command, load1, pid, pid_started, created_at, created_by)
-                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "insert into runs (id, key, project, role, kind, mode, at_ms, permit_id, light, worktree,
+                   real_worktree, repo, dir, shape, print, target, command, load1, pid, pid_started,
+                   created_at, created_by)
+                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             )
             .bind(&stored.id)
             .bind(&stored.key)
@@ -537,6 +572,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
             .bind(stored.permit_id)
             .bind(stored.light)
             .bind(&stored.worktree)
+            .bind(&stored.real_worktree)
             .bind(&stored.repo)
             .bind(&stored.dir)
             .bind(&stored.shape)
@@ -617,14 +653,16 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
         .transpose()
         .map_err(|e| Failure::db(OP, e))?;
     // 軽い割り当てが重なる間の load の線。線の値は、覚えた組を使う（心拍は組を運ばない）。
+    // 回の割り当ては、消した物・過ぎた物も読む（回が流れている間は、始めた時の割り当てで見続ける）。
     let mut partner = None;
     if let (Some(stored), Some(load1)) = (&stored, load1)
         && let (Some(own), true) = (stored.permit_id, stored.light)
         && let Some(lines) = lines::stored(&mut *tx, OP).await?
+        && let Some(own) = permits::find(&mut *tx, own, OP).await?
     {
         let held = permits::live(&mut *tx, now_ms / 1000, OP).await?;
         let slots: Vec<_> = held.iter().map(permits::Stored::held).collect();
-        partner = light_stop(now_ms, &slots, own, load1, &lines).and_then(|id| {
+        partner = light_stop(now_ms, &own.held(), &slots, load1, &lines).and_then(|id| {
             held.iter()
                 .find(|permit| permit.id == id)
                 .map(permits::Stored::model)

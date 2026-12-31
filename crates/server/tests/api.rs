@@ -1042,6 +1042,27 @@ async fn the_same_id_sent_again_is_the_same_run() {
     assert_eq!(again["replayed"], true);
     assert_eq!(again["run"]["at"], first["run"]["at"]);
     app.end("run-0001", 5.0).await;
+    // 覚えた線の値の組が替わった後も、送り直しは前の回を受け取れる（違う組の新しい回は 409）。
+    let mut other = lines();
+    other["shortLoad"] = json!(25);
+    let (status, _, _) = app
+        .json(
+            Method::PUT,
+            "/lines",
+            json!({ "lines": other.clone(), "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let replay = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(replay["replayed"], true);
+    let (status, _, _) = app
+        .json(
+            Method::PUT,
+            "/lines",
+            json!({ "lines": lines(), "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
     // 別の id は 2 回目なので、回数（1）を使い切っている。
     let second = app.begin("run-0002", "member-a", json!({})).await;
     assert_eq!(second["refusal"]["code"], "spent");
@@ -1088,10 +1109,18 @@ async fn a_run_the_host_found_gone_no_longer_holds_the_kind() {
     app.begin("run-0001", "member-a", json!({})).await;
     let held = app.begin("run-0002", "member-a", json!({})).await;
     assert_eq!(held["refusal"]["reason"], "busyKind");
-    // host が、終わりの知らせの無い回の process が居ないと確かめて添える。
-    let next = app
-        .begin("run-0002", "member-a", json!({ "gone": ["run-0001"] }))
+    // 記録の pid と合わない知らせでは、片付けない（古い一覧・pid の使い回し）。
+    let wrong = app
+        .begin(
+            "run-0002",
+            "member-a",
+            json!({ "gone": [{ "id": "run-0001", "pid": 9999 }] }),
+        )
         .await;
+    assert_eq!(wrong["refusal"]["reason"], "busyKind");
+    // host が、終わりの知らせの無い回の process が居ないと確かめて添える。
+    let gone = json!({ "gone": [{ "id": "run-0001", "pid": 4242, "pidStarted": "Thu Dec 31 12:00:00 2026" }] });
+    let next = app.begin("run-0002", "member-a", gone.clone()).await;
     assert_eq!(next["outcome"], "go");
     assert_eq!(app.running_ids().await, ["run-0002"]);
     // 居なくなった回は、終わりを後から記せない（長さの覚えにもならない）。
@@ -1197,7 +1226,6 @@ async fn a_beat_stops_the_later_light_permit_when_load_is_over_the_line() {
     let (_, _, calm) = beat("run-0002", 40.0).await;
     assert_eq!(calm["stop"], false);
     // 相手の割り当ての回が使った worktree では、流さない。
-    app.end("run-0002", 5.0).await;
     let clash = app
         .begin(
             "run-0003",
@@ -1208,6 +1236,19 @@ async fn a_beat_stops_the_later_light_permit_when_load_is_over_the_line() {
     assert_eq!(clash["refusal"]["reason"], "lightClash");
     assert_eq!(clash["refusal"]["clash"]["id"], "run-0001");
     assert_eq!(clash["refusal"]["sameWorktree"], true);
+    // 自分の割り当てを消した後も、回が流れている間は、相手の割り当てが効いていれば止める。
+    let from = secs_of(&second["permit"]["from"]);
+    let (_, _, removed) = app
+        .json(
+            Method::POST,
+            "/permits/remove",
+            json!({ "key": "member-a", "from": rfc3339(from), "how": "end", "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(removed["removed"], true);
+    let (_, _, after) = beat("run-0002", 40.5).await;
+    assert_eq!(after["stop"], true);
+    assert_eq!(after["partner"]["key"], "member-b");
 }
 
 #[tokio::test]
@@ -1234,6 +1275,25 @@ async fn an_end_is_written_once_and_a_stuck_mark_can_be_cleared() {
     assert_eq!(again["run"]["seconds"], 300.0);
     assert_eq!(again["run"]["stuck"], false);
     assert_eq!(app.running_ids().await, Vec::<String>::new());
+    // 印の残る回は、host が「残りが居ない」と確かめて gone に並べても外せる。
+    app.begin("run-0003", "member-a", json!({})).await;
+    let (_, _, stuck) = app
+        .json(
+            Method::POST,
+            "/runs/run-0003/end",
+            json!({ "seconds": 300.0, "stuck": true, "by": "member" }),
+        )
+        .await;
+    assert_eq!(stuck["run"]["stuck"], true);
+    let freed = app
+        .begin(
+            "run-0004",
+            "member-a",
+            json!({ "gone": [{ "id": "run-0003", "pid": 4242, "pidStarted": "Thu Dec 31 12:00:00 2026" }] }),
+        )
+        .await;
+    assert_eq!(freed["outcome"], "go", "{freed}");
+    assert_eq!(app.running_ids().await, ["run-0004"]);
     // 知らない id。
     let (status, _, unknown) = app
         .json(

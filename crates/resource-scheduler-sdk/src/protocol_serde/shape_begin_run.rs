@@ -322,7 +322,7 @@ pub(crate) fn de_begin_run(
                     }
                     "gone" => {
                         builder =
-                            builder.set_gone(crate::protocol_serde::shape_run_ids::de_run_ids(
+                            builder.set_gone(crate::protocol_serde::shape_gone_runs::de_gone_runs(
                                 tokens,
                                 _value,
                                 depth + 1,
@@ -435,6 +435,15 @@ pub(crate) fn de_begin_run(
                         {
                             builder = builder.set_project(v);
                         }
+                    }
+                    "realWorktree" => {
+                        builder = builder.set_real_worktree(
+                            ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                tokens.next(),
+                            )?
+                            .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                            .transpose()?,
+                        );
                     }
                     "render" => {
                         builder = builder.set_render(

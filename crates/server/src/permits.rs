@@ -165,6 +165,26 @@ where
         .map_err(|e| Failure::db(operation, e))
 }
 
+/// 番号の割り当て（消した物・過ぎた物も）。
+pub(crate) async fn find<'e, E>(
+    executor: E,
+    id: i64,
+    operation: &str,
+) -> Result<Option<Stored>, Failure>
+where
+    E: sqlx::Executor<'e, Database = Sqlite>,
+{
+    let row = sqlx::query(concat!("select ", columns!(), " from permits where id = ?"))
+        .bind(id)
+        .fetch_optional(executor)
+        .await
+        .map_err(|e| Failure::db(operation, e))?;
+    row.as_ref()
+        .map(Stored::read)
+        .transpose()
+        .map_err(|e| Failure::db(operation, e))
+}
+
 pub async fn place_permit(
     db: Arc<Db>,
     input: PlacePermitInput,

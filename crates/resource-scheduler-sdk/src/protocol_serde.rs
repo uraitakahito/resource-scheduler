@@ -67,13 +67,15 @@ pub(crate) mod shape_unavailable;
 
 pub(crate) mod shape_validation_exception;
 
+pub(crate) mod shape_gone_runs;
+
 pub(crate) mod shape_host_processes;
 
 pub(crate) mod shape_kinds;
 
 pub(crate) mod shape_lines;
 
-pub(crate) mod shape_run_ids;
+pub(crate) mod shape_gone_run;
 
 pub(crate) mod shape_host_process;
 

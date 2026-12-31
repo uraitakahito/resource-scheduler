@@ -266,7 +266,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Rem
     }
 }
 
-/// 回を始めてよいかを判じ、よければ始まりを記す。判じと書き込みを、1 つの transaction でする。 - 判じの順は、自分の割り当て・軽い割り当ての形と相手・割り当ての回数・ほかの同じ種の本数・30 分の回数・load。 割り当てが無ければ、短い物の線（30 分の回数・前の回の長さ・load）で判じる。 - host でしか分からない事（load・ps の本数・作り物が無い初回か・軽い割り当ての形）は、呼ぶ側が読んで渡す。 - 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。 - どの結果も 200 で返す。始めてよいかは `outcome` で見る。
+/// 回を始めてよいかを判じ、よければ始まりを記す。判じと書き込みを、1 つの transaction でする。 - 判じの順は、自分の割り当て・軽い割り当ての形と相手・割り当ての回数・ほかの同じ種の本数・30 分の回数・load。 割り当てが無ければ、短い物の線（30 分の回数・前の回の長さ・load）で判じる。 - host でしか分からない事（load・ps の本数・作り物が無い初回か・軽い割り当ての形）は、呼ぶ側が読んで渡す。 - 同じ `id` を送り直すと、前に記した回をそのまま返す（`replayed`）。2 度は数えない。線の値の組も照らさない。 - どの結果も 200 で返す。始めてよいかは `outcome` で見る。
 pub struct BeginRun;
 
 impl ::aws_smithy_http_server::operation::OperationShape for BeginRun {

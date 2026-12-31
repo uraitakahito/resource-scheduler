@@ -38,6 +38,11 @@ pub fn ser_run(
     {
         object.key("worktree").string(input.worktree.as_str());
     }
+    {
+        object
+            .key("realWorktree")
+            .string(input.real_worktree.as_str());
+    }
     if let Some(var_3) = &input.repo {
         object.key("repo").string(var_3.as_str());
     }
