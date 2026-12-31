@@ -5,7 +5,7 @@
 //! - 読む（[`list_history`]）: 消した割り当て・終わった回も含めて、時刻の間で読む（host の file の記録と突き合わせる）。
 //! - 流し直す（[`replay_hand_asks`]）: 入れてある頼みに、自動の判じ（範囲の門と、割り当ての重なり）を当てて、
 //!   自動なら何と答えたかを出す。何も書かない。記録から決まらない物（自動が効いていたか・見回り・列の前）は、
-//!   効いている・新しい・誰も居ないと置く。
+//!   効いている・新しい・誰も居ないと置く。重なる割り当ては、host で置いた時刻（手の道の答えの時刻）で選ぶ。
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -557,34 +557,66 @@ fn outside_model(why: Outside) -> OutsideReason {
     }
 }
 
-/// 頼んだ時に空けていなかった割り当て: DB に書いた時刻が頼んだ時刻より前で、その時に消していない・いつまでが過ぎていない物。
+/// 流し直しで重なりを見る割り当ての 1 行。
+struct PastSlot {
+    slot: Slot,
+    /// 置いた時刻（ミリ秒）。Key と始まりの合う手の道の答えが在ればその時刻（host で置いた時刻）、無ければ DB に書いた時刻。
+    placed_ms: i64,
+    /// 消した時刻（ミリ秒）。
+    removed_ms: Option<i64>,
+}
+
+impl PastSlot {
+    /// その時刻に空けていなかったか: 置いた後で、消していない・いつまでが過ぎていない。
+    fn held_at(&self, at_ms: i64) -> bool {
+        self.placed_ms <= at_ms
+            && self.removed_ms.is_none_or(|removed| removed > at_ms)
+            && self.slot.until > at_ms / 1000
+    }
+}
+
+/// DB の時刻の字をミリ秒にする。
+fn stamp_millis(text: &str) -> Option<i64> {
+    stamp_time(text).and_then(|at| at.to_millis().ok())
+}
+
+/// 間の頼みの重なりに要りうる割り当て（いつまでが間の始まりより後の物）を、1 度で読む。
 /// いつまでの後に空けない時刻は見ない。
-async fn slots_at(
+async fn past_slots(
     conn: &mut SqliteConnection,
-    at_ms: i64,
+    from_ms: i64,
     operation: &str,
-) -> Result<Vec<Slot>, Failure> {
-    let stamp = db::stamp(u64::try_from(at_ms).unwrap_or(0));
+) -> Result<Vec<PastSlot>, Failure> {
     let rows = sqlx::query(
-        "select id, key, from_at, until_at, light from permits
-         where created_at <= ? and (removed_at is null or removed_at > ?) and until_at > ?
-         order by from_at, id",
+        "select id, key, from_at, until_at, light, created_at, removed_at,
+           (select min(at_ms) from hand_answers
+             where hand_answers.key = permits.key and hand_answers.permit_from = permits.from_at)
+             as answered_ms
+         from permits where until_at > ? order by from_at, id",
     )
-    .bind(&stamp)
-    .bind(&stamp)
-    .bind(at_ms / 1000)
+    .bind(from_ms / 1000)
     .fetch_all(&mut *conn)
     .await
     .map_err(|e| Failure::db(operation, e))?;
     rows.iter()
         .map(|row| {
-            Ok(Slot {
-                id: row.try_get("id")?,
-                key: row.try_get("key")?,
-                from: row.try_get("from_at")?,
-                until: row.try_get("until_at")?,
-                light: row.try_get("light")?,
-                held_until: None,
+            let created: String = row.try_get("created_at")?;
+            let removed: Option<String> = row.try_get("removed_at")?;
+            let answered: Option<i64> = row.try_get("answered_ms")?;
+            Ok(PastSlot {
+                slot: Slot {
+                    id: row.try_get("id")?,
+                    key: row.try_get("key")?,
+                    from: row.try_get("from_at")?,
+                    until: row.try_get("until_at")?,
+                    light: row.try_get("light")?,
+                    held_until: None,
+                },
+                // 読めない字の時刻は、初めから在った物・消していない物として数える（重なりを欠かさない側）。
+                placed_ms: answered
+                    .or_else(|| stamp_millis(&created))
+                    .unwrap_or(i64::MIN),
+                removed_ms: removed.as_deref().and_then(stamp_millis),
             })
         })
         .collect::<Result<Vec<_>, sqlx::Error>>()
@@ -637,6 +669,7 @@ pub async fn replay_hand_asks(
         }
     }
 
+    let past = past_slots(&mut tx, from_ms, OP).await?;
     let mut items = Vec::with_capacity(ask_rows.len());
     for row in &ask_rows {
         let read = |e: sqlx::Error| Failure::db(OP, e);
@@ -663,7 +696,11 @@ pub async fn replay_hand_asks(
             usable: load1.is_some(),
             load1,
         };
-        let slots = slots_at(&mut tx, at_ms, OP).await?;
+        let slots: Vec<Slot> = past
+            .iter()
+            .filter(|permit| permit.held_at(at_ms))
+            .map(|permit| permit.slot.clone())
+            .collect();
         let mut item = HandReplay {
             ask: HandAsk {
                 id,

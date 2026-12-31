@@ -2983,3 +2983,51 @@ async fn replay_judges_hand_asks_with_the_auto_gate_and_writes_nothing() {
     assert_eq!(second["items"][0]["hold"], "busy");
     assert_eq!(second["items"][0]["holding"], 1);
 }
+
+#[tokio::test]
+async fn replay_counts_a_permit_from_the_time_the_host_placed_it() {
+    let app = App::new().await;
+    app.manual(true).await;
+    let now = unix_now() as i64;
+    // 10 分前の頼み。その前から在った別の Key の重い割り当て 2 つを、今になって入れる（写しの送りが遅れた）。
+    app.import(json!({
+        "permits": [permit_record("member-b", now - 900, 30), permit_record("member-c", now - 900, 30)],
+        "by": "host-mirror"
+    }))
+    .await;
+    let put = |answers: Value| {
+        json!({
+            "asks": [hand_ask("ask-0001", "member-a", now - 600, Some(5.0))],
+            "answers": answers,
+            "by": "host-mirror"
+        })
+    };
+    let (status, _, _) = app
+        .json(
+            Method::POST,
+            "/records/asks",
+            put(json!([hand_answer("ask-0001", "member-a", now - 300)])),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let window = json!({ "from": rfc3339(now - 3600), "until": rfc3339(now), "lines": lines() });
+    let (_, _, first) = app
+        .json(Method::POST, "/records/asks/replay", window.clone())
+        .await;
+    // 答えの記録が無い割り当ては、DB に書いた時刻（今）で数えるので、10 分前の頼みには重ならない。
+    assert_eq!(first["items"][0]["holding"], 0, "{first}");
+    assert_eq!(first["items"][0]["outcome"], "placed");
+    // 置いた答え（15 分前。Key と始まりが合う）が入ると、host で置いた時刻で数える。
+    let mut placed = hand_answer("ask-9999", "member-b", now - 900);
+    placed["light"] = json!(false);
+    placed["kinds"] = json!(["image"]);
+    placed["permitUntil"] = json!(rfc3339(now + 900));
+    let (status, _, _) = app
+        .json(Method::POST, "/records/asks", put(json!([placed])))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, _, second) = app.json(Method::POST, "/records/asks/replay", window).await;
+    assert_eq!(second["items"][0]["holding"], 1, "{second}");
+    assert_eq!(second["items"][0]["outcome"], "waiting");
+    assert_eq!(second["items"][0]["hold"], "busy");
+}
