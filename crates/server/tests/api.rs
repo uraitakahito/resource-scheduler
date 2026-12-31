@@ -516,3 +516,342 @@ async fn state_takes_the_oldest_time_when_a_part_has_two_series() {
     assert_eq!(source(&body, "pressure")["status"], "stale");
     assert_eq!(body["usable"], false);
 }
+
+// ---- 線の値と割り当て ----
+
+/// 試験で使う線の値の組（API の形）。
+fn lines() -> Value {
+    json!({
+        "maxMinutes": 60, "maxAheadHours": 24, "loadLimit": 50, "shortSeconds": 60,
+        "shortWindowMinutes": 30, "shortCount": 3, "shortLoad": 20, "handLimit": 1,
+        "runningMaxMinutes": 90, "lightMax": 2, "lightLoad": 20, "lightStopLoad": 40,
+        "lightRunSeconds": 300, "maxRuns": 99, "per30Minutes": 30
+    })
+}
+
+impl App {
+    /// JSON の本文を送る。
+    async fn json(
+        &self,
+        method: Method,
+        uri: &str,
+        body: Value,
+    ) -> (StatusCode, Option<String>, Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("host", "127.0.0.1:8812")
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("要求を作る");
+        let response = self.router.clone().oneshot(request).await.expect("答える");
+        let status = response.status();
+        let kind = response
+            .headers()
+            .get("x-amzn-errortype")
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
+        let bytes = response
+            .into_body()
+            .collect()
+            .await
+            .expect("本文を読む")
+            .to_bytes();
+        let value = if bytes.is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_slice(&bytes).expect("本文が JSON")
+        };
+        (status, kind, value)
+    }
+
+    async fn get(&self, uri: &str) -> Value {
+        let (status, _, body) = self
+            .send(
+                Method::GET,
+                uri,
+                Some("127.0.0.1:8812"),
+                None,
+                Body::empty(),
+            )
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        body
+    }
+
+    /// 割り当てを置く。`extra` の欄を、既定の頼み（30 分・重い割り当て）に重ねる。
+    async fn place(&self, key: &str, extra: Value) -> (StatusCode, Option<String>, Value) {
+        let mut body = json!({
+            "key": key, "project": "project-a", "what": "cargo test（3 回まで）",
+            "minutes": 30, "lines": lines(), "by": "devops-a"
+        });
+        for (name, value) in extra.as_object().expect("欄の表") {
+            body[name] = value.clone();
+        }
+        self.json(Method::POST, "/permits", body).await
+    }
+}
+
+/// 秒（Unix）を RFC 3339 の字にする（試験が送る時刻）。
+fn rfc3339(secs: i64) -> String {
+    aws_smithy_types::DateTime::from_secs(secs)
+        .fmt(aws_smithy_types::date_time::Format::DateTime)
+        .expect("時刻の字")
+}
+
+fn secs_of(value: &Value) -> i64 {
+    aws_smithy_types::DateTime::from_str(
+        value.as_str().expect("時刻の字"),
+        aws_smithy_types::date_time::Format::DateTime,
+    )
+    .expect("時刻を読む")
+    .secs()
+}
+
+#[tokio::test]
+async fn lines_are_remembered_from_the_first_judging_call() {
+    let app = App::new().await;
+    assert!(app.get("/lines").await.get("lines").is_none());
+    let (status, _, body) = app.place("member-a", json!({})).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["outcome"], "placed");
+    assert_eq!(app.get("/lines").await["lines"], lines());
+}
+
+#[tokio::test]
+async fn a_call_with_different_lines_is_refused() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    let mut other = lines();
+    other["loadLimit"] = json!(60);
+    let (status, kind, body) = app
+        .place(
+            "member-b",
+            json!({ "lines": other, "start": rfc3339(unix_now() as i64 + 7200) }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("LinesMismatch"));
+    assert!(body["message"].as_str().expect("字").contains("loadLimit"));
+    // 置いていない。
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .expect("並び")
+            .len(),
+        1
+    );
+
+    // DevOps が組を替えれば、新しい組の呼びが通り、前の組の呼びが断られる。
+    let (status, _, _) = app
+        .json(
+            Method::PUT,
+            "/lines",
+            json!({ "lines": other, "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _, body) = app
+        .place(
+            "member-b",
+            json!({ "lines": other, "start": rfc3339(unix_now() as i64 + 7200) }),
+        )
+        .await;
+    assert_eq!(
+        (status, &body["outcome"]),
+        (StatusCode::OK, &json!("placed"))
+    );
+    let (status, _, _) = app
+        .place(
+            "member-c",
+            json!({ "start": rfc3339(unix_now() as i64 + 14400) }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+}
+
+#[tokio::test]
+async fn lines_with_a_zero_are_invalid() {
+    let app = App::new().await;
+    let mut zero = lines();
+    zero["lightMax"] = json!(0);
+    let (status, kind, _) = app
+        .json(
+            Method::PUT,
+            "/lines",
+            json!({ "lines": zero, "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+}
+
+#[tokio::test]
+async fn an_overlapping_permit_waits_and_gets_the_next_free_start() {
+    let app = App::new().await;
+    let (_, _, first) = app.place("member-a", json!({})).await;
+    assert_eq!(first["outcome"], "placed");
+    assert_eq!(first["permit"]["key"], "member-a");
+    assert_eq!(first["permit"]["light"], false);
+    let until = secs_of(&first["permit"]["until"]);
+    assert_eq!(until - secs_of(&first["permit"]["from"]), 1800);
+
+    let (status, _, second) = app.place("member-b", json!({ "minutes": 20 })).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(second["outcome"], "busy");
+    assert!(second.get("permit").is_none());
+    assert_eq!(second["holding"][0]["key"], "member-a");
+    assert_eq!(secs_of(&second["free"]), until);
+
+    // 空く始まりを名指せば置ける（端が接するだけなら重ならない）。
+    let (_, _, third) = app
+        .place(
+            "member-b",
+            json!({ "minutes": 20, "start": rfc3339(until) }),
+        )
+        .await;
+    assert_eq!(third["outcome"], "placed");
+    let listed = app.get("/permits").await;
+    let keys: Vec<&str> = listed["permits"]
+        .as_array()
+        .expect("並び")
+        .iter()
+        .map(|p| p["key"].as_str().expect("key"))
+        .collect();
+    assert_eq!(keys, ["member-a", "member-b"]);
+}
+
+#[tokio::test]
+async fn light_permits_join_one_other_key_and_look_at_load() {
+    let app = App::new().await;
+    let light = |load: Option<f64>| {
+        let mut extra =
+            json!({ "light": true, "kinds": ["cargo", "vitest"], "runs": 5, "per30": 5 });
+        if let Some(load) = load {
+            extra["load1"] = json!(load);
+        }
+        extra
+    };
+    // 1 つ目は load を見ない。
+    let (_, _, first) = app.place("member-a", light(None)).await;
+    assert_eq!(first["outcome"], "placed");
+    assert_eq!(first["permit"]["kinds"], json!(["cargo", "vitest"]));
+    assert_eq!(first["permit"]["runs"], 5);
+    // 始まりの秒が同じにならないよう、1 秒先を名指す。
+    let start = json!(rfc3339(secs_of(&first["permit"]["from"]) + 2));
+    let with = |mut extra: Value| {
+        extra["start"] = start.clone();
+        extra
+    };
+    // 2 つ目: load が無ければ断る・線以上なら待たせる・線の下なら置く。
+    let (status, _, _) = app.place("member-b", with(light(None))).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let (_, _, waits) = app.place("member-b", with(light(Some(20.0)))).await;
+    assert_eq!(waits["outcome"], "load");
+    assert_eq!(waits["holding"][0]["key"], "member-a");
+    let (_, _, second) = app.place("member-b", with(light(Some(3.0)))).await;
+    assert_eq!(second["outcome"], "placed");
+    // 3 つ目と、重い割り当ては待たせる。
+    let (_, _, third) = app.place("member-c", with(light(Some(3.0)))).await;
+    assert_eq!(third["outcome"], "busy");
+    assert_eq!(third["holding"].as_array().expect("並び").len(), 2);
+    let (_, _, heavy) = app.place("member-d", with(json!({}))).await;
+    assert_eq!(heavy["outcome"], "busy");
+}
+
+#[tokio::test]
+async fn invalid_permits_are_refused() {
+    let app = App::new().await;
+    for extra in [
+        json!({ "minutes": 0 }),
+        json!({ "minutes": 61 }),
+        json!({ "what": "a | b" }),
+        json!({ "light": true }),
+        json!({ "light": true, "kinds": ["image"] }),
+        json!({ "light": true, "kinds": ["cargo"], "raw": true }),
+        json!({ "runs": 3, "per30": 4 }),
+        json!({ "start": rfc3339(unix_now() as i64 - 60) }),
+        json!({ "start": rfc3339(unix_now() as i64 + 25 * 3600) }),
+        json!({ "by": " " }),
+    ] {
+        let (status, kind, _) = app.place("member-a", extra.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{extra}");
+        assert_eq!(kind.as_deref(), Some("ValidationException"), "{extra}");
+    }
+    let (status, _, _) = app.place("member a", json!({})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+}
+
+#[tokio::test]
+async fn two_places_at_once_give_one_permit() {
+    let app = App::new().await;
+    let (a, b) = tokio::join!(
+        app.place("member-a", json!({})),
+        app.place("member-b", json!({}))
+    );
+    let mut outcomes = [
+        a.2["outcome"].as_str().expect("字").to_owned(),
+        b.2["outcome"].as_str().expect("字").to_owned(),
+    ];
+    outcomes.sort();
+    assert_eq!(outcomes, ["busy", "placed"]);
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .expect("並び")
+            .len(),
+        1
+    );
+}
+
+#[tokio::test]
+async fn end_removes_only_a_started_permit_with_the_same_key_and_start() {
+    let app = App::new().await;
+    let (_, _, now_one) = app.place("member-a", json!({})).await;
+    let from = secs_of(&now_one["permit"]["from"]);
+    let later = from + 7200;
+    app.place("member-a", json!({ "start": rfc3339(later) }))
+        .await;
+    let remove = |key: &'static str, at: i64, how: &'static str| {
+        app.json(
+            Method::POST,
+            "/permits/remove",
+            json!({ "key": key, "from": rfc3339(at), "how": how, "by": "devops-a" }),
+        )
+    };
+    // Key が違う・始まりが違う・始まった割り当てへの cancel・先の割り当てへの end は、何も消さない。
+    for (key, at, how) in [
+        ("member-b", from, "end"),
+        ("member-a", from + 1, "end"),
+        ("member-a", from, "cancel"),
+        ("member-a", later, "end"),
+    ] {
+        let (status, _, body) = remove(key, at, how).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["removed"], false, "{key} {at} {how}");
+        let others = body["others"].as_array().expect("並び").len();
+        assert_eq!(others, if key == "member-a" { 2 } else { 0 });
+    }
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .expect("並び")
+            .len(),
+        2
+    );
+
+    let (_, _, ended) = remove("member-a", from, "end").await;
+    assert_eq!(ended["removed"], true);
+    assert_eq!(secs_of(&ended["permit"]["from"]), from);
+    let (_, _, cancelled) = remove("member-a", later, "cancel").await;
+    assert_eq!(cancelled["removed"], true);
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    // 打ち直しは、何も消さない。
+    let (_, _, again) = remove("member-a", from, "end").await;
+    assert_eq!(again["removed"], false);
+
+    // 消した後は、同じ時刻に置ける。
+    let (_, _, next) = app.place("member-b", json!({})).await;
+    assert_eq!(next["outcome"], "placed");
+}

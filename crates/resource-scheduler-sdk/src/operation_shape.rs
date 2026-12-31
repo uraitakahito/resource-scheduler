@@ -75,3 +75,193 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
         ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
     }
 }
+
+/// 覚えている線の値の組を読む。
+pub struct GetLines;
+
+impl ::aws_smithy_http_server::operation::OperationShape for GetLines {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#GetLines",
+            "dev.resourcescheduler",
+            "GetLines",
+        );
+
+    type Input = crate::input::GetLinesInput;
+    type Output = crate::output::GetLinesOutput;
+    type Error = crate::error::GetLinesError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for GetLines {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 覚えている線の値の組を替える（DevOps が、値を替えた版を入れた時に呼ぶ）。
+pub struct PutLines;
+
+impl ::aws_smithy_http_server::operation::OperationShape for PutLines {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#PutLines",
+            "dev.resourcescheduler",
+            "PutLines",
+        );
+
+    type Input = crate::input::PutLinesInput;
+    type Output = crate::output::PutLinesOutput;
+    type Error = crate::error::PutLinesError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for PutLines {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 割り当てを置く。重なりの判じと書き込みを、1 つの transaction でする。 - 時刻の重なる割り当てが無ければ置く。 - 重なる割り当てが在れば置かない（`busy`）。ただし軽い割り当ては、別の Key の軽い割り当て 1 つとだけ重ねてよい （始まりの秒が同じ物とは重ねない）。その時は `load1` が要り、線（`lightLoad`）以上なら置かない（`load`）。 - 置かなかった時は、重なる割り当てと、同じ長さが入るいちばん早い始まりを返す。 - どの結果も 200 で返す。置いたかは `outcome` で見る。
+pub struct PlacePermit;
+
+impl ::aws_smithy_http_server::operation::OperationShape for PlacePermit {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#PlacePermit",
+            "dev.resourcescheduler",
+            "PlacePermit",
+        );
+
+    type Input = crate::input::PlacePermitInput;
+    type Output = crate::output::PlacePermitOutput;
+    type Error = crate::error::PlacePermitError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for PlacePermit {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 今効いている割り当てと、先の割り当て（いつまでが今より後で、消していない物）。始まりの順。
+pub struct ListPermits;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ListPermits {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ListPermits",
+            "dev.resourcescheduler",
+            "ListPermits",
+        );
+
+    type Input = crate::input::ListPermitsInput;
+    type Output = crate::output::ListPermitsOutput;
+    type Error = crate::error::ListPermitsError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ListPermits {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
+/// 割り当てを消す。Key と始まり（秒まで）の両方が合う割り当てだけを消す。 - `end` は始まった割り当てだけ、`cancel` はまだ始まっていない割り当てだけを消す。 - 合う割り当てが無ければ、何も消さずに `removed: false` を返す（遅れて届いた知らせで、後の割り当てを消さないため）。 - 消した割り当ても、歴史として DB に残る。
+pub struct RemovePermit;
+
+impl ::aws_smithy_http_server::operation::OperationShape for RemovePermit {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#RemovePermit",
+            "dev.resourcescheduler",
+            "RemovePermit",
+        );
+
+    type Input = crate::input::RemovePermitInput;
+    type Output = crate::output::RemovePermitOutput;
+    type Error = crate::error::RemovePermitError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for RemovePermit {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}

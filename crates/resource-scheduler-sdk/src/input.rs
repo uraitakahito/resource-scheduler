@@ -28,6 +28,215 @@ impl GetStateInput {
         crate::input::get_state_input::Builder::default()
     }
 }
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct GetLinesInput {}
+impl crate::constrained::Constrained for crate::input::GetLinesInput {
+    type Unconstrained = crate::input::get_lines_input_internal::Builder;
+}
+impl GetLinesInput {
+    /// Creates a new builder-style object to manufacture [`GetLinesInput`](crate::input::GetLinesInput).
+    pub fn builder() -> crate::input::get_lines_input::Builder {
+        crate::input::get_lines_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct PutLinesInput {
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub lines: crate::model::Lines,
+    /// 替えた者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl PutLinesInput {
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub fn lines(&self) -> &crate::model::Lines {
+        &self.lines
+    }
+    /// 替えた者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::PutLinesInput {
+    type Unconstrained = crate::input::put_lines_input_internal::Builder;
+}
+impl PutLinesInput {
+    /// Creates a new builder-style object to manufacture [`PutLinesInput`](crate::input::PutLinesInput).
+    pub fn builder() -> crate::input::put_lines_input::Builder {
+        crate::input::put_lines_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
+pub struct PlacePermitInput {
+    /// 割り当てを受けるメンバーの Key（空白と `|` を含まない）。
+    pub key: ::std::string::String,
+    /// 割り当てる者の project の名。
+    pub project: ::std::string::String,
+    /// 何を流すか（1 行。` | ` を含まない）。
+    pub what: ::std::string::String,
+    /// 長さ（分。1 から `maxMinutes` まで）。
+    pub minutes: i32,
+    /// 始まり。無ければ今。今より前と、今から `maxAheadHours` より先は断る。
+    pub start: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+    pub light: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub raw: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub holds_pushes: ::std::option::Option<bool>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+    /// 割り当ての内の回数の上限（1 から `maxRuns` まで）。
+    pub runs: ::std::option::Option<i32>,
+    /// 30 分の内の回数の上限（1 から `maxRuns` まで。`runs` 以下）。
+    pub per30: ::std::option::Option<i32>,
+    /// 呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。
+    pub load1: ::std::option::Option<f64>,
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub lines: crate::model::Lines,
+    /// 置く者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl PlacePermitInput {
+    /// 割り当てを受けるメンバーの Key（空白と `|` を含まない）。
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    /// 割り当てる者の project の名。
+    pub fn project(&self) -> &str {
+        use std::ops::Deref;
+        self.project.deref()
+    }
+    /// 何を流すか（1 行。` | ` を含まない）。
+    pub fn what(&self) -> &str {
+        use std::ops::Deref;
+        self.what.deref()
+    }
+    /// 長さ（分。1 から `maxMinutes` まで）。
+    pub fn minutes(&self) -> i32 {
+        self.minutes
+    }
+    /// 始まり。無ければ今。今より前と、今から `maxAheadHours` より先は断る。
+    pub fn start(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.start.as_ref()
+    }
+    /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+    pub fn light(&self) -> ::std::option::Option<bool> {
+        self.light
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn raw(&self) -> ::std::option::Option<bool> {
+        self.raw
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn holds_pushes(&self) -> ::std::option::Option<bool> {
+        self.holds_pushes
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn kinds(&self) -> ::std::option::Option<&[crate::model::Kind]> {
+        self.kinds.as_deref()
+    }
+    /// 割り当ての内の回数の上限（1 から `maxRuns` まで）。
+    pub fn runs(&self) -> ::std::option::Option<i32> {
+        self.runs
+    }
+    /// 30 分の内の回数の上限（1 から `maxRuns` まで。`runs` 以下）。
+    pub fn per30(&self) -> ::std::option::Option<i32> {
+        self.per30
+    }
+    /// 呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。
+    pub fn load1(&self) -> ::std::option::Option<f64> {
+        self.load1
+    }
+    /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+    pub fn lines(&self) -> &crate::model::Lines {
+        &self.lines
+    }
+    /// 置く者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::PlacePermitInput {
+    type Unconstrained = crate::input::place_permit_input_internal::Builder;
+}
+impl PlacePermitInput {
+    /// Creates a new builder-style object to manufacture [`PlacePermitInput`](crate::input::PlacePermitInput).
+    pub fn builder() -> crate::input::place_permit_input::Builder {
+        crate::input::place_permit_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ListPermitsInput {}
+impl crate::constrained::Constrained for crate::input::ListPermitsInput {
+    type Unconstrained = crate::input::list_permits_input_internal::Builder;
+}
+impl ListPermitsInput {
+    /// Creates a new builder-style object to manufacture [`ListPermitsInput`](crate::input::ListPermitsInput).
+    pub fn builder() -> crate::input::list_permits_input::Builder {
+        crate::input::list_permits_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct RemovePermitInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub key: ::std::string::String,
+    /// 消す割り当ての始まり。
+    pub from: ::aws_smithy_types::DateTime,
+    /// 割り当ての消し方。
+    pub how: crate::model::RemoveHow,
+    /// 消す者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl RemovePermitInput {
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn key(&self) -> &str {
+        use std::ops::Deref;
+        self.key.deref()
+    }
+    /// 消す割り当ての始まり。
+    pub fn from(&self) -> &::aws_smithy_types::DateTime {
+        &self.from
+    }
+    /// 割り当ての消し方。
+    pub fn how(&self) -> &crate::model::RemoveHow {
+        &self.how
+    }
+    /// 消す者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::RemovePermitInput {
+    type Unconstrained = crate::input::remove_permit_input_internal::Builder;
+}
+impl RemovePermitInput {
+    /// Creates a new builder-style object to manufacture [`RemovePermitInput`](crate::input::RemovePermitInput).
+    pub fn builder() -> crate::input::remove_permit_input::Builder {
+        crate::input::remove_permit_input::Builder::default()
+    }
+}
 /// See [`GetHealthInput`](crate::input::GetHealthInput).
 pub(crate) mod get_health_input_internal {
 
@@ -109,6 +318,1004 @@ pub mod get_state_input {
         }
         fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetStateInput {
             crate::input::GetStateInput {}
+        }
+    }
+}
+/// See [`GetLinesInput`](crate::input::GetLinesInput).
+pub(crate) mod get_lines_input_internal {
+
+    impl ::std::convert::From<Builder> for crate::input::GetLinesInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetLinesInput`](crate::input::GetLinesInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`GetLinesInput`](crate::input::GetLinesInput).
+        pub fn build(self) -> crate::input::GetLinesInput {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(self) -> crate::input::GetLinesInput {
+            crate::input::GetLinesInput {}
+        }
+    }
+}
+/// See [`GetLinesInput`](crate::input::GetLinesInput).
+pub mod get_lines_input {
+
+    impl ::std::convert::From<Builder> for crate::input::GetLinesInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`GetLinesInput`](crate::input::GetLinesInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`GetLinesInput`](crate::input::GetLinesInput).
+        pub fn build(self) -> crate::input::GetLinesInput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::GetLinesInput {
+            crate::input::GetLinesInput {}
+        }
+    }
+}
+/// See [`PutLinesInput`](crate::input::PutLinesInput).
+pub(crate) mod put_lines_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `lines` was not provided but it is required when building `PutLinesInput`.
+        MissingLines,
+        /// Constraint violation occurred building member `lines` when building `PutLinesInput`.
+        #[doc(hidden)]
+        Lines(crate::model::lines_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `PutLinesInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `PutLinesInput`"),
+                ConstraintViolation::Lines(_) => write!(f, "constraint violation occurred building member `lines` when building `PutLinesInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `PutLinesInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingLines => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/lines' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/lines",
+                },
+                ConstraintViolation::Lines(inner) => {
+                    inner.as_validation_exception_field(path + "/lines")
+                }
+                ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/by' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/by",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::PutLinesInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::PutLinesInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PutLinesInput`](crate::input::PutLinesInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) lines:
+            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub(crate) fn set_lines(
+            mut self,
+            input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        ) -> Self {
+            self.lines = Some(input.into());
+            self
+        }
+        /// 替えた者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`PutLinesInput`](crate::input::PutLinesInput).
+        ///
+        /// The builder fails to construct a [`PutLinesInput`](crate::input::PutLinesInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::PutLinesInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::PutLinesInput, ConstraintViolation> {
+            Ok(crate::input::PutLinesInput {
+                lines: self
+                    .lines
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::Lines))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingLines)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`PutLinesInput`](crate::input::PutLinesInput).
+pub mod put_lines_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `lines` was not provided but it is required when building `PutLinesInput`.
+        MissingLines,
+        /// `by` was not provided but it is required when building `PutLinesInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingLines => write!(
+                    f,
+                    "`lines` was not provided but it is required when building `PutLinesInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `PutLinesInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::PutLinesInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PutLinesInput`](crate::input::PutLinesInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) lines: ::std::option::Option<crate::model::Lines>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub fn lines(mut self, input: crate::model::Lines) -> Self {
+            self.lines = Some(input);
+            self
+        }
+        /// 替えた者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`PutLinesInput`](crate::input::PutLinesInput).
+        ///
+        /// The builder fails to construct a [`PutLinesInput`](crate::input::PutLinesInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::PutLinesInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::PutLinesInput, ConstraintViolation> {
+            Ok(crate::input::PutLinesInput {
+                lines: self.lines.ok_or(ConstraintViolation::MissingLines)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`PlacePermitInput`](crate::input::PlacePermitInput).
+pub(crate) mod place_permit_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `key` was not provided but it is required when building `PlacePermitInput`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `PlacePermitInput`.
+        MissingProject,
+        /// `what` was not provided but it is required when building `PlacePermitInput`.
+        MissingWhat,
+        /// `minutes` was not provided but it is required when building `PlacePermitInput`.
+        MissingMinutes,
+        /// Constraint violation occurred building member `kinds` when building `PlacePermitInput`.
+        #[doc(hidden)]
+        Kinds(crate::model::kinds_internal::ConstraintViolation),
+        /// `lines` was not provided but it is required when building `PlacePermitInput`.
+        MissingLines,
+        /// Constraint violation occurred building member `lines` when building `PlacePermitInput`.
+        #[doc(hidden)]
+        Lines(crate::model::lines_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `PlacePermitInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKey => write!(f, "`key` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingProject => write!(f, "`project` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingWhat => write!(f, "`what` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingMinutes => write!(f, "`minutes` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::Kinds(_) => write!(f, "constraint violation occurred building member `kinds` when building `PlacePermitInput`"),
+                ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::Lines(_) => write!(f, "constraint violation occurred building member `lines` when building `PlacePermitInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `PlacePermitInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+            ConstraintViolation::MissingKey => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/key' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/key",
+                                            },
+            ConstraintViolation::MissingProject => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/project' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/project",
+                                            },
+            ConstraintViolation::MissingWhat => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/what' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/what",
+                                            },
+            ConstraintViolation::MissingMinutes => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/minutes' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/minutes",
+                                            },
+            ConstraintViolation::Kinds(inner) => inner.as_validation_exception_field(path + "/kinds"),
+            ConstraintViolation::MissingLines => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/lines' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/lines",
+                                            },
+            ConstraintViolation::Lines(inner) => inner.as_validation_exception_field(path + "/lines"),
+            ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                                                message: format!("Value at '{}/by' failed to satisfy constraint: Member must not be null", path),
+                                                path: path + "/by",
+                                            },
+        }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::PlacePermitInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::PlacePermitInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PlacePermitInput`](crate::input::PlacePermitInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) start: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) raw: ::std::option::Option<bool>,
+        pub(crate) holds_pushes: ::std::option::Option<bool>,
+        pub(crate) kinds: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::kinds_constrained::KindsConstrained,
+            >,
+        >,
+        pub(crate) runs: ::std::option::Option<i32>,
+        pub(crate) per30: ::std::option::Option<i32>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) lines:
+            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 割り当てを受けるメンバーの Key（空白と `|` を含まない）。
+        pub(crate) fn set_key(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.key = Some(input.into());
+            self
+        }
+        /// 割り当てる者の project の名。
+        pub(crate) fn set_project(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.project = Some(input.into());
+            self
+        }
+        /// 何を流すか（1 行。` | ` を含まない）。
+        pub(crate) fn set_what(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.what = Some(input.into());
+            self
+        }
+        /// 長さ（分。1 から `maxMinutes` まで）。
+        pub(crate) fn set_minutes(mut self, input: impl ::std::convert::Into<i32>) -> Self {
+            self.minutes = Some(input.into());
+            self
+        }
+        /// 始まり。無ければ今。今より前と、今から `maxAheadHours` より先は断る。
+        pub(crate) fn set_start(
+            mut self,
+            input: Option<impl ::std::convert::Into<::aws_smithy_types::DateTime>>,
+        ) -> Self {
+            self.start = input.map(|v| v.into());
+            self
+        }
+        /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+        pub(crate) fn set_light(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.light = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_raw(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.raw = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_holds_pushes(
+            mut self,
+            input: Option<impl ::std::convert::Into<bool>>,
+        ) -> Self {
+            self.holds_pushes = input.map(|v| v.into());
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_kinds(
+            mut self,
+            input: Option<
+                impl ::std::convert::Into<
+                    crate::constrained::MaybeConstrained<
+                        crate::constrained::kinds_constrained::KindsConstrained,
+                    >,
+                >,
+            >,
+        ) -> Self {
+            self.kinds = input.map(|v| v.into());
+            self
+        }
+        /// 割り当ての内の回数の上限（1 から `maxRuns` まで）。
+        pub(crate) fn set_runs(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.runs = input.map(|v| v.into());
+            self
+        }
+        /// 30 分の内の回数の上限（1 から `maxRuns` まで。`runs` 以下）。
+        pub(crate) fn set_per30(mut self, input: Option<impl ::std::convert::Into<i32>>) -> Self {
+            self.per30 = input.map(|v| v.into());
+            self
+        }
+        /// 呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。
+        pub(crate) fn set_load1(mut self, input: Option<impl ::std::convert::Into<f64>>) -> Self {
+            self.load1 = input.map(|v| v.into());
+            self
+        }
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub(crate) fn set_lines(
+            mut self,
+            input: impl ::std::convert::Into<crate::constrained::MaybeConstrained<crate::model::Lines>>,
+        ) -> Self {
+            self.lines = Some(input.into());
+            self
+        }
+        /// 置く者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`PlacePermitInput`](crate::input::PlacePermitInput).
+        ///
+        /// The builder fails to construct a [`PlacePermitInput`](crate::input::PlacePermitInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::PlacePermitInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::PlacePermitInput, ConstraintViolation> {
+            Ok(crate::input::PlacePermitInput {
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
+                start: self.start,
+                light: self.light,
+                raw: self.raw,
+                holds_pushes: self.holds_pushes,
+                kinds: self
+                    .kinds
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Kinds))
+                    .transpose()?,
+                runs: self.runs,
+                per30: self.per30,
+                load1: self.load1,
+                lines: self
+                    .lines
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::Lines))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingLines)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`PlacePermitInput`](crate::input::PlacePermitInput).
+pub mod place_permit_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `key` was not provided but it is required when building `PlacePermitInput`.
+        MissingKey,
+        /// `project` was not provided but it is required when building `PlacePermitInput`.
+        MissingProject,
+        /// `what` was not provided but it is required when building `PlacePermitInput`.
+        MissingWhat,
+        /// `minutes` was not provided but it is required when building `PlacePermitInput`.
+        MissingMinutes,
+        /// `lines` was not provided but it is required when building `PlacePermitInput`.
+        MissingLines,
+        /// `by` was not provided but it is required when building `PlacePermitInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKey => write!(f, "`key` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingProject => write!(f, "`project` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingWhat => write!(f, "`what` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingMinutes => write!(f, "`minutes` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingLines => write!(f, "`lines` was not provided but it is required when building `PlacePermitInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `PlacePermitInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::PlacePermitInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`PlacePermitInput`](crate::input::PlacePermitInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) project: ::std::option::Option<::std::string::String>,
+        pub(crate) what: ::std::option::Option<::std::string::String>,
+        pub(crate) minutes: ::std::option::Option<i32>,
+        pub(crate) start: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) raw: ::std::option::Option<bool>,
+        pub(crate) holds_pushes: ::std::option::Option<bool>,
+        pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+        pub(crate) runs: ::std::option::Option<i32>,
+        pub(crate) per30: ::std::option::Option<i32>,
+        pub(crate) load1: ::std::option::Option<f64>,
+        pub(crate) lines: ::std::option::Option<crate::model::Lines>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// 割り当てを受けるメンバーの Key（空白と `|` を含まない）。
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        /// 割り当てる者の project の名。
+        pub fn project(mut self, input: ::std::string::String) -> Self {
+            self.project = Some(input);
+            self
+        }
+        /// 何を流すか（1 行。` | ` を含まない）。
+        pub fn what(mut self, input: ::std::string::String) -> Self {
+            self.what = Some(input);
+            self
+        }
+        /// 長さ（分。1 から `maxMinutes` まで）。
+        pub fn minutes(mut self, input: i32) -> Self {
+            self.minutes = Some(input);
+            self
+        }
+        /// 始まり。無ければ今。今より前と、今から `maxAheadHours` より先は断る。
+        pub fn start(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
+            self.start = input;
+            self
+        }
+        /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+        pub fn light(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.light = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn raw(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.raw = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn holds_pushes(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.holds_pushes = input;
+            self
+        }
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn kinds(
+            mut self,
+            input: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
+        ) -> Self {
+            self.kinds = input;
+            self
+        }
+        /// 割り当ての内の回数の上限（1 から `maxRuns` まで）。
+        pub fn runs(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.runs = input;
+            self
+        }
+        /// 30 分の内の回数の上限（1 から `maxRuns` まで。`runs` 以下）。
+        pub fn per30(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.per30 = input;
+            self
+        }
+        /// 呼ぶ側が host で読んだ 1 分の load。軽い割り当てを重ねる時にだけ使う。
+        pub fn load1(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load1 = input;
+            self
+        }
+        /// 判じに使う線の値の組。正は呼ぶ側（roster）の定数で、resource-scheduler は受けた組を覚える。 判じる操作は、この組を一緒に受け、覚えた組と違えば 409 `LinesMismatch` で断る（呼ぶ者ごとに違う値で判じない）。 どの値も 1 以上。
+        pub fn lines(mut self, input: crate::model::Lines) -> Self {
+            self.lines = Some(input);
+            self
+        }
+        /// 置く者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`PlacePermitInput`](crate::input::PlacePermitInput).
+        ///
+        /// The builder fails to construct a [`PlacePermitInput`](crate::input::PlacePermitInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::PlacePermitInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::PlacePermitInput, ConstraintViolation> {
+            Ok(crate::input::PlacePermitInput {
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                project: self.project.ok_or(ConstraintViolation::MissingProject)?,
+                what: self.what.ok_or(ConstraintViolation::MissingWhat)?,
+                minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
+                start: self.start,
+                light: self.light,
+                raw: self.raw,
+                holds_pushes: self.holds_pushes,
+                kinds: self.kinds,
+                runs: self.runs,
+                per30: self.per30,
+                load1: self.load1,
+                lines: self.lines.ok_or(ConstraintViolation::MissingLines)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ListPermitsInput`](crate::input::ListPermitsInput).
+pub(crate) mod list_permits_input_internal {
+
+    impl ::std::convert::From<Builder> for crate::input::ListPermitsInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListPermitsInput`](crate::input::ListPermitsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`ListPermitsInput`](crate::input::ListPermitsInput).
+        pub fn build(self) -> crate::input::ListPermitsInput {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(self) -> crate::input::ListPermitsInput {
+            crate::input::ListPermitsInput {}
+        }
+    }
+}
+/// See [`ListPermitsInput`](crate::input::ListPermitsInput).
+pub mod list_permits_input {
+
+    impl ::std::convert::From<Builder> for crate::input::ListPermitsInput {
+        fn from(builder: Builder) -> Self {
+            builder.build()
+        }
+    }
+    /// A builder for [`ListPermitsInput`](crate::input::ListPermitsInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {}
+    impl Builder {
+        /// Consumes the builder and constructs a [`ListPermitsInput`](crate::input::ListPermitsInput).
+        pub fn build(self) -> crate::input::ListPermitsInput {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(self) -> crate::input::ListPermitsInput {
+            crate::input::ListPermitsInput {}
+        }
+    }
+}
+/// See [`RemovePermitInput`](crate::input::RemovePermitInput).
+pub(crate) mod remove_permit_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `key` was not provided but it is required when building `RemovePermitInput`.
+        MissingKey,
+        /// `from` was not provided but it is required when building `RemovePermitInput`.
+        MissingFrom,
+        /// `how` was not provided but it is required when building `RemovePermitInput`.
+        MissingHow,
+        /// Constraint violation occurred building member `how` when building `RemovePermitInput`.
+        #[doc(hidden)]
+        How(crate::model::remove_how_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `RemovePermitInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKey => write!(f, "`key` was not provided but it is required when building `RemovePermitInput`"),
+                ConstraintViolation::MissingFrom => write!(f, "`from` was not provided but it is required when building `RemovePermitInput`"),
+                ConstraintViolation::MissingHow => write!(f, "`how` was not provided but it is required when building `RemovePermitInput`"),
+                ConstraintViolation::How(_) => write!(f, "constraint violation occurred building member `how` when building `RemovePermitInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `RemovePermitInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingKey => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/key' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/key",
+                },
+                ConstraintViolation::MissingFrom => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/from' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/from",
+                },
+                ConstraintViolation::MissingHow => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/how' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/how",
+                },
+                ConstraintViolation::How(inner) => {
+                    inner.as_validation_exception_field(path + "/how")
+                }
+                ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/by' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/by",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::RemovePermitInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::RemovePermitInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`RemovePermitInput`](crate::input::RemovePermitInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) how:
+            ::std::option::Option<crate::constrained::MaybeConstrained<crate::model::RemoveHow>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub(crate) fn set_key(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.key = Some(input.into());
+            self
+        }
+        /// 消す割り当ての始まり。
+        pub(crate) fn set_from(
+            mut self,
+            input: impl ::std::convert::Into<::aws_smithy_types::DateTime>,
+        ) -> Self {
+            self.from = Some(input.into());
+            self
+        }
+        /// 割り当ての消し方。
+        pub(crate) fn set_how(
+            mut self,
+            input: impl ::std::convert::Into<
+                crate::constrained::MaybeConstrained<crate::model::RemoveHow>,
+            >,
+        ) -> Self {
+            self.how = Some(input.into());
+            self
+        }
+        /// 消す者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`RemovePermitInput`](crate::input::RemovePermitInput).
+        ///
+        /// The builder fails to construct a [`RemovePermitInput`](crate::input::RemovePermitInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::RemovePermitInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::RemovePermitInput, ConstraintViolation> {
+            Ok(crate::input::RemovePermitInput {
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
+                how: self
+                    .how
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map_err(ConstraintViolation::How))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingHow)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`RemovePermitInput`](crate::input::RemovePermitInput).
+pub mod remove_permit_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `key` was not provided but it is required when building `RemovePermitInput`.
+        MissingKey,
+        /// `from` was not provided but it is required when building `RemovePermitInput`.
+        MissingFrom,
+        /// `how` was not provided but it is required when building `RemovePermitInput`.
+        MissingHow,
+        /// `by` was not provided but it is required when building `RemovePermitInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingKey => write!(
+                    f,
+                    "`key` was not provided but it is required when building `RemovePermitInput`"
+                ),
+                ConstraintViolation::MissingFrom => write!(
+                    f,
+                    "`from` was not provided but it is required when building `RemovePermitInput`"
+                ),
+                ConstraintViolation::MissingHow => write!(
+                    f,
+                    "`how` was not provided but it is required when building `RemovePermitInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `RemovePermitInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::RemovePermitInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`RemovePermitInput`](crate::input::RemovePermitInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) key: ::std::option::Option<::std::string::String>,
+        pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
+        pub(crate) how: ::std::option::Option<crate::model::RemoveHow>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        #[allow(missing_docs)] // documentation missing in model
+        pub fn key(mut self, input: ::std::string::String) -> Self {
+            self.key = Some(input);
+            self
+        }
+        /// 消す割り当ての始まり。
+        pub fn from(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.from = Some(input);
+            self
+        }
+        /// 割り当ての消し方。
+        pub fn how(mut self, input: crate::model::RemoveHow) -> Self {
+            self.how = Some(input);
+            self
+        }
+        /// 消す者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`RemovePermitInput`](crate::input::RemovePermitInput).
+        ///
+        /// The builder fails to construct a [`RemovePermitInput`](crate::input::RemovePermitInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::RemovePermitInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::RemovePermitInput, ConstraintViolation> {
+            Ok(crate::input::RemovePermitInput {
+                key: self.key.ok_or(ConstraintViolation::MissingKey)?,
+                from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
+                how: self.how.ok_or(ConstraintViolation::MissingHow)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
         }
     }
 }

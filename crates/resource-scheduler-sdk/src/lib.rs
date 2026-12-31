@@ -183,7 +183,12 @@
 //!    let config = ResourceSchedulerConfig::builder().build();
 //!    let app = ResourceScheduler::builder(config)
 //!        .get_health(get_health)
+//!        .get_lines(get_lines)
 //!        .get_state(get_state)
+//!        .list_permits(list_permits)
+//!        .place_permit(place_permit)
+//!        .put_lines(put_lines)
+//!        .remove_permit(remove_permit)
 //!        .build()
 //!        .expect("failed to build an instance of ResourceScheduler");
 //!
@@ -205,7 +210,27 @@
 //!     todo!()
 //! }
 //!
+//! async fn get_lines(input: input::GetLinesInput) -> Result<output::GetLinesOutput, error::GetLinesError> {
+//!     todo!()
+//! }
+//!
 //! async fn get_state(input: input::GetStateInput) -> Result<output::GetStateOutput, error::GetStateError> {
+//!     todo!()
+//! }
+//!
+//! async fn list_permits(input: input::ListPermitsInput) -> Result<output::ListPermitsOutput, error::ListPermitsError> {
+//!     todo!()
+//! }
+//!
+//! async fn place_permit(input: input::PlacePermitInput) -> Result<output::PlacePermitOutput, error::PlacePermitError> {
+//!     todo!()
+//! }
+//!
+//! async fn put_lines(input: input::PutLinesInput) -> Result<output::PutLinesOutput, error::PutLinesError> {
+//!     todo!()
+//! }
+//!
+//! async fn remove_permit(input: input::RemovePermitInput) -> Result<output::RemovePermitOutput, error::RemovePermitError> {
 //!     todo!()
 //! }
 //!
@@ -267,6 +292,9 @@ pub mod server {
 /// Crate version number.
 pub static PKG_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// Constrained types for constrained shapes.
+mod constrained;
+
 /// All error types that operations can return. Documentation on these types is copied from the model.
 pub mod error;
 
@@ -296,8 +324,8 @@ mod service;
 /// Data primitives referenced by other data types.
 pub mod types;
 
-/// Constrained types for constrained shapes.
-mod constrained;
+/// Unconstrained types for constrained shapes.
+mod unconstrained;
 
 mod mimes;
 

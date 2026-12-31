@@ -33,7 +33,9 @@
       "jsonAdd": {
         "/tags": [
           { "name": "動いているか", "description": "サーバーが動いているか。" },
-          { "name": "今の状態", "description": "host の今の状態と、計測の値の新しさ。" }
+          { "name": "今の状態", "description": "host の今の状態と、計測の値の新しさ。" },
+          { "name": "線の値", "description": "判じに使う線の値の組。" },
+          { "name": "割り当て", "description": "CPU の割り当てを置く・読む・消す。" }
         ]
       }
     }
