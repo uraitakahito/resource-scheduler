@@ -15,7 +15,7 @@ use smithy.framework#ValidationException
 /// - URL は `http://127.0.0.1:8812/`。
 /// - 受けるのは、`Host` が 127.0.0.1・localhost の要求だけ。`Origin` の付いた書く要求も断る（どちらも 403）。
 /// - 本文を読めない時は、どの操作も 400（型は `SerializationException`）。
-/// - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。
+/// - 本文は 4 MiB まで（413）。5 秒で答えられなければ 503。書く操作の 503 は、書けたか分からない（送り直す前に読んで確かめる）。
 /// - 誤りの答えは、header `X-Amzn-Errortype` に型の名、本文に `{"message": …}`。
 @restJson1
 @title("resource-scheduler")
@@ -70,7 +70,8 @@ structure InternalError {
     message: String
 }
 
-/// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+/// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。
+/// 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
 @error("server")
 @httpError(503)
 @retryable
@@ -304,7 +305,7 @@ structure Lines {
     @required
     runningMaxMinutes: Integer
 
-    /// 重ねてよい軽い割り当ての数。
+    /// 重ねてよい軽い割り当ての数。受けるのは 2 だけ。
     @required
     lightMax: Integer
 

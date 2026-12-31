@@ -18,8 +18,17 @@ use crate::errors::Failure;
 /// 設定の表の名。
 const NAME: &str = "lines";
 
-/// API の形から読む。負の値と 0 は引数の誤り。
+/// 受ける `lightMax` の値。重ねてよいかの式（重なる相手がちょうど `lightMax - 1` 個）は、今の roster と同じ式で、
+/// 2 のほかの値では名と違う動きになる。ほかの値を受けるのは、式を直す時。
+const LIGHT_MAX: i32 = 2;
+
+/// API の形から読む。負の値と 0 は引数の誤り。`lightMax` は [`LIGHT_MAX`] だけ。
 pub fn from_model(lines: &model::Lines) -> Result<Lines, Failure> {
+    if lines.light_max >= 1 && lines.light_max != LIGHT_MAX {
+        return Err(Failure::invalid(format!(
+            "lines.lightMax は {LIGHT_MAX} にする（ほかの値は扱わない）"
+        )));
+    }
     let read = |name: &str, value: i32| {
         u32::try_from(value)
             .ok()

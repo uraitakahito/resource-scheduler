@@ -294,16 +294,18 @@ pub async fn remove_permit(
     let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
     let now = db::now_secs();
     // end は始まった割り当て（始まりが今以前）だけ、cancel はまだ始まっていない割り当てだけ。
+    // いつまでを過ぎた割り当ては消さない（効いている割り当ての中からだけ消す。今の roster と同じ）。
     let started = how == "end";
     let rows = sqlx::query(concat!(
         "update permits set removed_at = ?, removed_how = ?, removed_by = ?
-         where removed_at is null and key = ? and from_at = ? and (from_at <= ?) = ?
+         where removed_at is null and until_at > ? and key = ? and from_at = ? and (from_at <= ?) = ?
          returning ",
         columns!()
     ))
     .bind(db::now())
     .bind(how)
     .bind(&by)
+    .bind(now)
     .bind(&key)
     .bind(from)
     .bind(now)

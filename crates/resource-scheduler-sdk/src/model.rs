@@ -23,7 +23,7 @@ pub struct Lines {
     pub hand_limit: i32,
     /// 終わりの知らせの無い回を、流れていると読む長さ（分）。
     pub running_max_minutes: i32,
-    /// 重ねてよい軽い割り当ての数。
+    /// 重ねてよい軽い割り当ての数。受けるのは 2 だけ。
     pub light_max: i32,
     /// 軽い割り当ての 2 つ目を置く時と、重なる間の各回の前の load の線（これ以上なら待つ）。
     pub light_load: i32,
@@ -73,7 +73,7 @@ impl Lines {
     pub fn running_max_minutes(&self) -> i32 {
         self.running_max_minutes
     }
-    /// 重ねてよい軽い割り当ての数。
+    /// 重ねてよい軽い割り当ての数。受けるのは 2 だけ。
     pub fn light_max(&self) -> i32 {
         self.light_max
     }
@@ -927,7 +927,7 @@ pub(crate) mod lines_internal {
             self.running_max_minutes = Some(input.into());
             self
         }
-        /// 重ねてよい軽い割り当ての数。
+        /// 重ねてよい軽い割り当ての数。受けるのは 2 だけ。
         pub(crate) fn set_light_max(mut self, input: impl ::std::convert::Into<i32>) -> Self {
             self.light_max = Some(input.into());
             self
@@ -1149,7 +1149,7 @@ pub mod lines {
             self.running_max_minutes = Some(input);
             self
         }
-        /// 重ねてよい軽い割り当ての数。
+        /// 重ねてよい軽い割り当ての数。受けるのは 2 だけ。
         pub fn light_max(mut self, input: i32) -> Self {
             self.light_max = Some(input);
             self

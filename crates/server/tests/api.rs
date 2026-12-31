@@ -45,6 +45,8 @@ impl Drop for TempDir {
 /// 一時の DB と、それを読む Router。
 struct App {
     router: Router,
+    /// 試験が行を直に書き替える時に使う（時刻を過去にする など）。
+    db: Arc<Db>,
     _dir: TempDir,
 }
 
@@ -59,8 +61,10 @@ impl App {
         let db = Db::open(&dir.0.join("resource-scheduler.db"))
             .await
             .expect("DB を開く");
+        let db = Arc::new(db);
         App {
-            router: app(Arc::new(db), Arc::new(metrics)),
+            router: app(db.clone(), Arc::new(metrics)),
+            db,
             _dir: dir,
         }
     }
@@ -684,6 +688,48 @@ async fn lines_with_a_zero_are_invalid() {
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(kind.as_deref(), Some("ValidationException"));
+}
+
+#[tokio::test]
+async fn lines_with_a_light_max_other_than_two_are_invalid() {
+    let app = App::new().await;
+    let mut three = lines();
+    three["lightMax"] = json!(3);
+    let (status, kind, body) = app
+        .json(
+            Method::PUT,
+            "/lines",
+            json!({ "lines": three, "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    assert!(
+        body["message"].as_str().expect("字").contains("lightMax"),
+        "{body}"
+    );
+}
+
+#[tokio::test]
+async fn a_permit_past_its_until_is_not_removed() {
+    let app = App::new().await;
+    let (_, _, placed) = app.place("member-a", json!({})).await;
+    let from = secs_of(&placed["permit"]["from"]);
+    // 始まりといつまでを過去へずらす（いつまでを過ぎた割り当てにする）。
+    sqlx::query("update permits set from_at = from_at - 7200, until_at = until_at - 7200")
+        .execute(app.db.write())
+        .await
+        .expect("行を書き替える");
+    let (status, _, body) = app
+        .json(
+            Method::POST,
+            "/permits/remove",
+            json!({ "key": "member-a", "from": rfc3339(from - 7200), "how": "end", "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["removed"], false);
+    assert_eq!(body["others"], json!([]));
 }
 
 #[tokio::test]

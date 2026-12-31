@@ -9,7 +9,7 @@ pub enum GetHealthError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetHealthError {
@@ -90,7 +90,7 @@ pub enum GetStateError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetStateError {
@@ -171,7 +171,7 @@ pub enum GetLinesError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for GetLinesError {
@@ -254,7 +254,7 @@ pub enum PutLinesError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for PutLinesError {
@@ -351,7 +351,7 @@ pub enum PlacePermitError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for PlacePermitError {
@@ -456,7 +456,7 @@ pub enum ListPermitsError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for ListPermitsError {
@@ -539,7 +539,7 @@ pub enum RemovePermitError {
     PayloadTooLarge(crate::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
     Unavailable(crate::error::Unavailable),
 }
 impl ::std::fmt::Display for RemovePermitError {
@@ -730,7 +730,7 @@ impl InternalError {
     }
 }
 
-/// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+/// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
