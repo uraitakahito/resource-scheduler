@@ -302,6 +302,15 @@ where
     Ok(setting(executor, AUTO, operation).await?.as_deref() == Some("on"))
 }
 
+/// 頼みを API の形で読む（知らせに添える）。
+pub(crate) async fn model_of(
+    conn: &mut SqliteConnection,
+    id: &str,
+    operation: &str,
+) -> Result<Option<model::Ask>, Failure> {
+    Ok(find(conn, id, operation).await?.as_ref().map(Stored::model))
+}
+
 async fn find<'e, E>(executor: E, id: &str, operation: &str) -> Result<Option<Stored>, Failure>
 where
     E: sqlx::Executor<'e, Database = Sqlite>,
@@ -336,6 +345,21 @@ async fn sweep_with(
     scope: &Scope,
     operation: &str,
 ) -> Result<(), Failure> {
+    // 受け持ちの判じを待ったまま長さで外す頼みは、黙って消さずに知らせる（頼み直せるように）。
+    let lapsed = sqlx::query(
+        "select id, key from asks where state = 'waiting' and keeper = 1 and seen_ms + ? <= ?
+         order by seq",
+    )
+    .bind(scope.waits_until_ms(true, 0))
+    .bind(now_ms)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(|e| Failure::db(operation, e))?;
+    for row in &lapsed {
+        let id: String = row.try_get("id").map_err(|e| Failure::db(operation, e))?;
+        let key: String = row.try_get("key").map_err(|e| Failure::db(operation, e))?;
+        notices::ask_expired(&mut *conn, now_ms, &key, &id, operation).await?;
+    }
     sqlx::query(
         "update asks set state = 'expired', closed_ms = ?, closed_by = ?
          where state = 'waiting' and seen_ms + (case when keeper = 1 then ? else ? end) <= ?",
@@ -386,6 +410,33 @@ async fn sweep_with(
             permit,
             "受け取りの印が無いので、自動で置いた割り当てを取り消した"
         );
+    }
+    Ok(())
+}
+
+/// 環境の受け持ちが、割り当てを置く頼みを名指した（`PlacePermit` の `askId`）: 待っているその頼みを、今見た事にする
+/// （続く片付けが、長さで外さない）。この Key の待っている頼みに無ければ断る（もう置いた・取り下げた・列から外した
+/// 頼みに割り当てを置くと、頼んだ側には「頼み直す」の知らせと割り当ての両方が届く）。
+pub(crate) async fn seen_by_keeper(
+    conn: &mut SqliteConnection,
+    ask_id: &str,
+    key: &str,
+    now_ms: i64,
+    operation: &str,
+) -> Result<(), Failure> {
+    let seen =
+        sqlx::query("update asks set seen_ms = ? where id = ? and key = ? and state = 'waiting'")
+            .bind(now_ms)
+            .bind(ask_id)
+            .bind(key)
+            .execute(conn)
+            .await
+            .map_err(|e| Failure::db(operation, e))?;
+    if seen.rows_affected() == 0 {
+        return Err(Failure::invalid(
+            "askId の頼みが、この Key の待っている頼みに無い（置いた・取り下げた・列から外した頼みには置けない。\
+             askId を外して置くか、頼んだ側の頼み直しを待つ）",
+        ));
     }
     Ok(())
 }
@@ -607,12 +658,14 @@ pub async fn ask_permit(
         }
     };
 
-    let ahead: i64 =
-        sqlx::query_scalar("select count(*) from asks where state = 'waiting' and seq < ?")
-            .bind(stored.seq)
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(|e| Failure::db(OP, e))?;
+    // 受け持ちの判じを待つ頼みは、前に居ても数えない（待っているのは CPU でなく判じ。列を止めない）。
+    let ahead: i64 = sqlx::query_scalar(
+        "select count(*) from asks where state = 'waiting' and keeper = 0 and seq < ?",
+    )
+    .bind(stored.seq)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|e| Failure::db(OP, e))?;
     let wanted = stored.wanted();
     let env = Env {
         auto: auto_stored(&mut *tx, OP).await?,

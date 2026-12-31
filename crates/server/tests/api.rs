@@ -1663,7 +1663,7 @@ async fn asks_wait_in_order_and_only_the_head_is_placed() {
 }
 
 #[tokio::test]
-async fn an_ask_outside_the_scope_waits_for_the_keeper_and_is_not_overtaken() {
+async fn an_ask_outside_the_scope_waits_for_the_keeper() {
     let (app, _fake) = App::with_fresh_metrics().await;
     app.auto(true).await;
     // 範囲の外: 軽い形でない・種が範囲に無い・長さが上限を越える。
@@ -1680,17 +1680,10 @@ async fn an_ask_outside_the_scope_waits_for_the_keeper_and_is_not_overtaken() {
         heavy["ask"]["outside"],
         json!(["notLight", "kind", "minutes"])
     );
-    // 受け持ちの判じを待つ頼みが頭の間は、範囲の内の頼みも追い越さない。
-    let light = app.ask("ask-0002", "member-b", json!({})).await;
-    assert_eq!(light["outcome"], "waiting");
-    assert_eq!(light["ask"]["hold"], "notHead");
     assert_eq!(app.get("/permits").await["permits"], json!([]));
-    // 受け持ちの判じを待つ頼みは、聞きに来なくても 60 分は列に残る。範囲の内の頼みは 30 秒で外れる。
+    // 受け持ちの判じを待つ頼みは、聞きに来なくても列に残る（30 秒では外れない）。
     app.age_asks(40).await;
     assert_eq!(app.waiting_ids().await, ["ask-0001"]);
-    let back = app.ask("ask-0002", "member-b", json!({})).await;
-    assert_eq!(back["outcome"], "closed");
-    assert_eq!(back["ask"]["state"], "expired");
     // 受け持ちが、その頼みに手で割り当てると、列から外れる。
     let (_, _, placed) = app
         .place(
@@ -1708,6 +1701,106 @@ async fn an_ask_outside_the_scope_waits_for_the_keeper_and_is_not_overtaken() {
     let next = app.ask("ask-0003", "member-b", json!({})).await;
     assert_eq!(next["outcome"], "waiting");
     assert_eq!(next["ask"]["hold"], "busy");
+    // 聞きに来なくなった範囲の内の頼みは、30 秒で外れる（知らせは控えない）。
+    app.age_asks(40).await;
+    let back = app.ask("ask-0003", "member-b", json!({})).await;
+    assert_eq!(back["outcome"], "closed");
+    assert_eq!(back["ask"]["state"], "expired");
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+}
+
+#[tokio::test]
+async fn a_keeper_ask_does_not_hold_the_queue_and_is_told_when_it_lapses() {
+    let (app, _fake) = App::with_fresh_metrics().await;
+    app.auto(true).await;
+    let heavy = json!({ "light": false, "kinds": ["image"], "minutes": 30 });
+    assert_eq!(
+        app.ask("ask-0001", "member-a", heavy.clone()).await["outcome"],
+        "keeper"
+    );
+    // 受け持ちの判じを待つ頼みは、列を止めない: 後ろの範囲の内の頼みは、列の頭として割り当たる。
+    let light = app.ask("ask-0002", "member-b", json!({})).await;
+    assert_eq!(light["outcome"], "placed", "{light}");
+    assert_eq!(light["ahead"], 0);
+    // 受け取りの印。
+    assert_eq!(
+        app.ask("ask-0002", "member-b", json!({})).await["outcome"],
+        "placed"
+    );
+    // 30 分までは列に残る。
+    app.age_asks(29 * 60).await;
+    assert_eq!(app.waiting_ids().await, ["ask-0001"]);
+    assert_eq!(
+        app.ask("ask-0003", "member-c", heavy.clone()).await["outcome"],
+        "keeper"
+    );
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+    // 30 分を過ぎたら、列から外して、知らせを控える（黙って消さない）。
+    app.age_asks(2 * 60).await;
+    let back = app.ask("ask-0001", "member-a", heavy).await;
+    assert_eq!(back["outcome"], "closed");
+    assert_eq!(back["ask"]["state"], "expired");
+    assert_eq!(app.waiting_ids().await, ["ask-0003"]);
+    let notices = app.get("/notices").await["notices"].clone();
+    assert_eq!(notices.as_array().map(Vec::len), Some(1), "{notices}");
+    assert_eq!(notices[0]["kind"], "askExpired");
+    assert_eq!(notices[0]["key"], "member-a");
+    assert_eq!(notices[0]["ask"]["id"], "ask-0001");
+    assert_eq!(notices[0]["ask"]["state"], "expired");
+    // 受け取れば、一覧から消える。
+    let (status, _, taken) = app
+        .json(
+            Method::POST,
+            &format!("/notices/{}/take", notices[0]["id"]),
+            json!({ "by": "devops-a" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(taken["taken"], true);
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+
+    // 受け持ちが 30 分を過ぎてから名指して置いても、その頼みは「置いた」になる（外して「頼み直す」と知らせない）。
+    app.age_asks(29 * 60).await;
+    let later = unix_now() as i64 + 21 * 60;
+    let (status, _, placed) = app
+        .place(
+            "member-c",
+            json!({
+                "kinds": ["image"], "askId": "ask-0003", "what": "image の build",
+                "start": rfc3339(later)
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{placed}");
+    assert_eq!(placed["outcome"], "placed", "{placed}");
+    assert_eq!(app.waiting_ids().await, Vec::<String>::new());
+    let seen = app
+        .ask(
+            "ask-0003",
+            "member-c",
+            json!({ "light": false, "kinds": ["image"], "minutes": 30 }),
+        )
+        .await;
+    assert_eq!(seen["outcome"], "placed", "{seen}");
+    assert_eq!(seen["permit"]["id"], placed["permit"]["id"]);
+    assert_eq!(app.get("/notices").await["notices"], json!([]));
+    // 列から外した後の頼みには、置かない。
+    let (status, _, _) = app
+        .place(
+            "member-a",
+            json!({
+                "kinds": ["image"], "askId": "ask-0001", "what": "image の build",
+                "start": rfc3339(later + 31 * 60)
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        app.get("/permits").await["permits"]
+            .as_array()
+            .map(Vec::len),
+        Some(2)
+    );
 }
 
 #[tokio::test]

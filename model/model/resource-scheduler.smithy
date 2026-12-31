@@ -528,7 +528,9 @@ operation PlacePermit {
         load1: Double
 
         /// 列で待っている頼みの id。置けた時に、Key の合うその頼みを「置いた」にして列から外す
-        /// （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。合う頼みが無ければ、何もしない。
+        /// （環境の受け持ちが、判じを待つ頼みに手で割り当てる時）。名指した頼みは、今見た事にする
+        /// （置けなくても、そこから `keeperWaitMinutes` は列に残る）。この Key の待っている頼みに無ければ 400
+        /// （置いた・取り下げた・列から外した頼みには置かない）。
         askId: String
 
         @required
@@ -1156,6 +1158,9 @@ operation ListRuns {
 enum NoticeKind {
     /// 割り当てのいつまでを過ぎて流れていた回が、回の長さの上限を越えたので、割り当てを空けた。
     RUN_OVER_CAP = "runOverCap"
+
+    /// 環境の受け持ちの判じを待つ頼みを、`keeperWaitMinutes` が過ぎたので列から外した（頼んだ側は、頼み直す）。
+    ASK_EXPIRED = "askExpired"
 }
 
 /// 知らせ（環境の受け持ちに見てほしい出来事）。
@@ -1177,6 +1182,9 @@ structure Notice {
 
     /// 関わる割り当て。
     permit: Permit
+
+    /// 関わる頼み。
+    ask: Ask
 }
 
 list Notices {
@@ -1253,7 +1261,7 @@ structure Scope {
     @required
     pollSeconds: Integer
 
-    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。
+    /// 環境の受け持ちの判じを待つ頼みを、列に残す長さ（分）。過ぎたら列から外し、知らせ（`askExpired`）を控える。
     @required
     keeperWaitMinutes: Integer
 }
@@ -1281,7 +1289,7 @@ enum HoldReason {
     /// 自動を止めている。環境の受け持ちの判じが要る。
     AUTO_OFF = "autoOff"
 
-    /// 列の前に、待っている頼みが在る。
+    /// 列の前に、待っている頼みが在る（環境の受け持ちの判じを待つ頼みは、数えない）。
     NOT_HEAD = "notHead"
 
     /// 計測の値が古いか、欠けている。
@@ -1411,9 +1419,10 @@ enum AskOutcome {
 ///   時刻の重なる割り当てが無ければ（軽い割り当て 1 つとは重ねてよい。`PlacePermit` と同じ判じ）、
 ///   今からの軽い割り当てを置く（`placed`）。
 /// - 置けなければ列で待つ（`waiting`。訳は `hold`）。`pollSeconds` の内に、同じ `id` で聞き直す。聞きに来ない頼みは外す。
-/// - 範囲の外の頼みと、自動を止めている間の頼みは、環境の受け持ちの判じに回す（`keeper`）。列には順が残り、
-///   後ろの頼みは追い越さない。受け持ちが `PlacePermit` の `askId` で割り当てるか、`WithdrawAsk` で取り下げるか、
-///   `keeperWaitMinutes` が過ぎると、列から外れる。
+/// - 範囲の外の頼みと、自動を止めている間の頼みは、環境の受け持ちの判じに回す（`keeper`）。待っているのは
+///   CPU でなく判じなので、後ろの頼みを止めない（列の頭の数えに入れない）。受け持ちが `PlacePermit` の `askId` で
+///   割り当てるか、`WithdrawAsk` で取り下げるか、`keeperWaitMinutes` が過ぎると、列から外れる。長さで外した時は、
+///   知らせ（`askExpired`）を控える。
 /// - `placed` を受けたら、同じ `id` でもう 1 度聞く（受け取りの印）。自動で置いた割り当ては、`pollSeconds` の内に
 ///   印も回の始まりも無ければ、取り消す（答えが届かなかった頼みの割り当てを残さない）。
 /// - どの結果も 200 で返す。
@@ -1467,7 +1476,7 @@ operation AskPermit {
         /// 置いた割り当て（`placed` の時）。
         permit: Permit
 
-        /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。
+        /// 列の前で待っている頼みの数（`waiting`・`keeper` の時）。環境の受け持ちの判じを待つ頼みは、数えない。
         ahead: Integer
 
         /// 重なる割り当て（`hold` が `busy`・`pairLoad` の時）。
