@@ -1,0 +1,8 @@
+d ./data
+d ./licenses
+f ./licenses/resource-scheduler-LICENSE
+f ./licenses/resource-scheduler-server.third-party.txt
+f ./licenses/musl-COPYRIGHT
+f ./licenses/rust-std-COPYRIGHT.html
+f ./licenses/third-party-holders.txt
+f ./resource-scheduler-server

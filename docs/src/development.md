@@ -13,6 +13,12 @@
 | lint | `cargo clippy --locked --all-targets -- -D warnings` | push の前と CI |
 | 試験 | `cargo test --locked` | push の前と CI |
 | 本 | `mdbook build docs` | push の前と CI |
+| 出した移行の SQL を替えていないか | `ci/check-migrations.sh` | push の前と CI |
+| 本の「動かす」の版が `Cargo.toml` と同じか | `ci/check-docs-version.sh` | push の前と CI |
+| 本の API のページの Redoc が固めた版の物か | `ci/docs-redoc.sh --check` | push の前と CI |
+| release の道具の試験 | `ci/test-*.sh` | push の前と CI |
+| 本の API のページに操作が全て出るか（Chrome で開く） | `ci/docs-api-check.sh docs/book` | CI |
+| image（中身の一覧・設定・秘密の走査・動くか） | `ci/check-image.sh`・`ci/smoke-image.sh` | CI（job `image`）と release |
 | 骨の試験（定義の例から作った protocol の試験） | `cargo test --locked -p resource_scheduler_sdk` | CI |
 | 定義と生成した物が合うか | `ci/gen.sh --check` | CI |
 | 定義が出した版から壊れていないか | `ci/gen.sh --diff` | CI |
