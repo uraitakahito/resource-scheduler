@@ -100,8 +100,8 @@ structure Unavailable {
     message: String
 }
 
-/// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。
-/// 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+/// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側のバージョンが古いか新しい。
+/// 値を替えたバージョンを入れた時は、DevOps が `PutLines` で覚えた組を替える。
 @error("client")
 @httpError(409)
 structure LinesMismatch {
@@ -373,7 +373,7 @@ structure Lines {
     @required
     blenderRunSeconds: Integer
 
-    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前のバージョンの呼ぶ側の組には無い）。
     pairRunMinutes: Integer
 }
 
@@ -390,7 +390,7 @@ operation GetLines {
     }
 }
 
-/// 覚えている線の値の組を替える（DevOps が、値を替えた版を入れた時に呼ぶ）。
+/// 覚えている線の値の組を替える（DevOps が、値を替えたバージョンを入れた時に呼ぶ）。
 @idempotent
 @http(method: "PUT", uri: "/lines")
 @tags(["線の値"])

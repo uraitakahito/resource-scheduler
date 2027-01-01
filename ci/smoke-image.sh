@@ -8,7 +8,7 @@
 # 当てないため）。
 # 手元で流す時は、名と port を SMOKE_NAME・SMOKE_PORT で替えられる（既定は smoke-resource-scheduler と 18882）。
 # 前に出したバージョンの image が書いた volume を、この image で開けるか（移行を当てて、前の記録を読めるか）は、
-# 初めの版（0.1.0）を出した後に足す（今は、前の版が無い）。
+# 初めのバージョン（0.1.0）を出した後に足す（今は、前のバージョンが無い）。
 set -euo pipefail
 
 usage='使い方: ci/smoke-image.sh <image>'

@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  # 秘密の走査の道具。版と、release の checksums.txt の値（linux_arm64）を一緒に上げる。release.yml と同じ値にする。
+  # 秘密の走査の道具。バージョンと、release の checksums.txt の値（linux_arm64）を一緒に上げる。release.yml と同じ値にする。
   GITLEAKS_VERSION: 8.30.1
   GITLEAKS_SHA256: e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 # action は commit の SHA で固定する（tag は後から中身が替わりうる）。
@@ -36,19 +36,19 @@ jobs:
       - run: ci/test-check-migrations.sh
       # 基の image の取り直しと予備への替え（ci/pull-base-image.sh）の試験。偽の docker で、落ちる・止まる・上限で断られる、を見る。
       - run: ci/test-pull-base-image.sh
-      # release の workflow が使う、tag と版の突き合わせ（ci/check-release-version.sh）の試験。
+      # release の workflow が使う、tag とバージョンの突き合わせ（ci/check-release-version.sh）の試験。
       - run: ci/test-check-release-version.sh
-      # 今の版の tag を打った時に、release の確かめ（CHANGELOG の節の行など）が通るか。0.0.0 の間は見ない。
-      - name: 今の版で release の確かめが通るか
+      # 今のバージョンの tag を打った時に、release の確かめ（CHANGELOG の節の行など）が通るか。0.0.0 の間は見ない。
+      - name: 今のバージョンで release の確かめが通るか
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
           if [ "$version" != 0.0.0 ]; then ci/check-release-version.sh "v$version"; fi
       # release の workflow が image を置く前に使う、同じ tag が無いかの確かめ（ci/check-image-absent.sh）の試験。
       - run: ci/test-check-image-absent.sh
-      # 出した版を書き写した所（run.md）が、Cargo.toml の版と同じか。と、その確かめの試験。
+      # 出したバージョンを書き写した所（run.md）が、Cargo.toml のバージョンと同じか。と、その確かめの試験。
       - run: ci/check-docs-version.sh
       - run: ci/test-check-docs-version.sh
-      # 本の API のページの確かめのうち、Chrome の要らない所（Redoc の固めた版・描いた DOM を読む所の試験）。
+      # 本の API のページの確かめのうち、Chrome の要らない所（Redoc の固めたバージョン・描いた DOM を読む所の試験）。
       - run: ci/docs-redoc.sh --check
       - run: ci/test-docs-api-check.sh
       # 本の作りの検査（ci/docs-build.sh。docs.yml が使う）の試験。偽の mdbook で、ERROR・WARN の行と exit を見る。
@@ -64,12 +64,12 @@ jobs:
         with:
           # 定義を release の tag と比べるため、tag も取る。
           fetch-depth: 0
-      # 生成器が作った crate に流す rustfmt を、rust-toolchain.toml の版にする。
+      # 生成器が作った crate に流す rustfmt を、rust-toolchain.toml のバージョンにする。
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
-      # Smithy の CLI の zip（版と digest を ci/gen.sh が固め、毎回 digest を見る）・公開から 2 日たったと見た依存の印・
+      # Smithy の CLI の zip（バージョンと digest を ci/gen.sh が固め、毎回 digest を見る）・公開から 2 日たったと見た依存の印・
       # 生成器とその依存の jar（model/smithy-lock.json の一覧。ci/gen.sh が毎回 sha1 を見る）を cache に置き、毎回は取りに行かない
       # （Maven Central は混むと 429 で断る）。
-      - name: Smithy の版を読む
+      - name: Smithy のバージョンを読む
         id: smithy
         run: |
           version=$(sed -n 's/^SMITHY_VERSION=//p' ci/gen.sh)
@@ -81,7 +81,7 @@ jobs:
             ~/.cache/resource-scheduler-smithy
             !~/.cache/resource-scheduler-smithy/*/smithy-cli-*
           key: smithy-${{ runner.os }}-${{ runner.arch }}-${{ steps.smithy.outputs.version }}-${{ hashFiles('ci/gen.sh', 'model/smithy-build.json', 'model/smithy-lock.json') }}
-          # key が当たらない時は、同じ Smithy の版の前の cache から戻す（置き場は依存の座標ごとに分かれ、gen.sh が毎回 digest と sha1 を見る）。
+          # key が当たらない時は、同じ Smithy のバージョンの前の cache から戻す（置き場は依存の座標ごとに分かれ、gen.sh が毎回 digest と sha1 を見る）。
           restore-keys: |
             smithy-${{ runner.os }}-${{ runner.arch }}-${{ steps.smithy.outputs.version }}-
       # 定義（model/）から作った骨の crate と OpenAPI（docs/src/api-reference/resource-scheduler.openapi.json）が、入れてある物と同じか。
@@ -107,7 +107,7 @@ jobs:
         run: |
           mapfile -t base < "$RUNNER_TEMP/base-image.args"
           docker build "${base[@]}" --provenance=false --sbom=false -t resource-scheduler:ci -f Containerfile .
-      - name: gitleaks を入れる（版と checksum を固定）
+      - name: gitleaks を入れる（バージョンと checksum を固定）
         run: |
           curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_arm64.tar.gz"
@@ -125,9 +125,9 @@ jobs:
       # cargo-deny は cargo metadata で依存を読む。
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
       # cargo-deny-action は使わない。流すたびに Docker Hub の image から自分を作るので、Docker Hub が断ると
-      # （429）、code と関わりなく落ちる。release の binary を、版と checksum を固定して置く。
+      # （429）、code と関わりなく落ちる。release の binary を、バージョンと checksum を固定して置く。
       # 取りだけを 3 度まで取り直し、checksum の違いはすぐ落とす。
-      - name: cargo-deny を入れる（版と checksum を固定）
+      - name: cargo-deny を入れる（バージョンと checksum を固定）
         env:
           CARGO_DENY_VERSION: 0.22.0
           CARGO_DENY_SHA256: 98c56e6a408bfa5c3c60744b6015aaa6aa08f743fdeb88386d06fca035bb1786

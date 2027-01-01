@@ -2,13 +2,13 @@
 # binary 1 つ・空の /data・/licenses（配る時に添える許しの文）だけを置く。
 # server は crates/server（package resource-scheduler・binary resource-scheduler-server）。image の中の path は /resource-scheduler-server。
 # 計測（machine-metrics の Prometheus）の聞く先は、image に書かない（既定は code の http://machine-metrics.box:9090。替える時は、動かす時の -e）。
-# build の段の Rust の版は rust-toolchain.toml と合わせる（合わないと、build の中で別の版を取りに行く）。
+# build の段の Rust のバージョンは rust-toolchain.toml と合わせる（合わないと、build の中で別のバージョンを取りに行く）。
 # image は、Docker の公式の image の写し（Amazon の ECR Public）から取る。Docker Hub は、CI の runner の共用の login が断られると、
 # code と関わりなく build が落ちる。digest は Docker Hub の物と同じ。上げ方は docs/src/release.md の「image に入る物」の下。
 FROM public.ecr.aws/docker/library/rust:1.100.0-alpine@sha256:8d0e82abfdf9a38071e07cabc5afba4ddbe077631a80e4e742a760c38beadc33 AS build
 RUN apk add --no-cache musl-dev curl
 # cargo-about（第三者の許しの文の一覧を作る道具）の release の binary。digest を確かめてから置く。
-# 版を上げる時は、版と 2 つの digest（release の *.sha256 の字）を一緒に替える。
+# バージョンを上げる時は、バージョンと 2 つの digest（release の *.sha256 の字）を一緒に替える。
 RUN set -eu; arch="$(uname -m)"; \
     case "$arch" in \
       aarch64) sum=eb4d9ff6ebd2518152a8308729431a04b3836e71d2bd5ead7aea69f91a71162e ;; \

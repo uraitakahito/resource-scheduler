@@ -641,7 +641,7 @@ async fn lines_are_remembered_from_the_first_judging_call() {
 #[tokio::test]
 async fn the_optional_pair_run_minutes_is_read_as_10_when_missing_and_checked_when_sent() {
     let app = App::new().await;
-    // 前の版の呼ぶ側の組（欄が無い）で覚える。
+    // 前のバージョンの呼ぶ側の組（欄が無い）で覚える。
     app.place("member-a", json!({})).await;
     let later = || rfc3339(unix_now() as i64 + 7200);
     // 新しい呼ぶ側が既定と同じ 10 を送れば合う。

@@ -357,7 +357,7 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::PutLinesE
 pub enum PlacePermitError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
-    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側のバージョンが古いか新しい。 値を替えたバージョンを入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
     /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
     ManualMode(crate::error::ManualMode),
@@ -670,7 +670,7 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::RemovePer
 pub enum BeginRunError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
-    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側のバージョンが古いか新しい。 値を替えたバージョンを入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
     /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
     ManualMode(crate::error::ManualMode),
@@ -793,7 +793,7 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::BeginRunE
 pub enum BeginShotError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
-    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側のバージョンが古いか新しい。 値を替えたバージョンを入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
     /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
     ManualMode(crate::error::ManualMode),
@@ -1514,7 +1514,7 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::TakeNotic
 pub enum AskPermitError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationException(crate::error::ValidationException),
-    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+    /// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側のバージョンが古いか新しい。 値を替えたバージョンを入れた時は、DevOps が `PutLines` で覚えた組を替える。
     LinesMismatch(crate::error::LinesMismatch),
     /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
     ManualMode(crate::error::ManualMode),
@@ -2999,7 +2999,7 @@ impl ManualMode {
     }
 }
 
-/// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側の版が古いか新しい。 値を替えた版を入れた時は、DevOps が `PutLines` で覚えた組を替える。
+/// 線の値の組が、resource-scheduler の覚えた組と違う。呼ぶ側のバージョンが古いか新しい。 値を替えたバージョンを入れた時は、DevOps が `PutLines` で覚えた組を替える。
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]

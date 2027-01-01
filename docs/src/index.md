@@ -14,4 +14,4 @@
 - 記録は、手元の container の volume にだけ置く。この repo には入らない。試験と例は作り物の名だけを使う。
 - API は Smithy で定め、roster（`roster heavy …`）が呼ぶ。
 
-作っている途中（まだ版を出していない）。作る段は [開発](development.md)。
+作っている途中（まだバージョンを出していない）。作る段は [開発](development.md)。

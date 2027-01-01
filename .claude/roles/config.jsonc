@@ -66,7 +66,7 @@
   },
   "infra": {
     // CPU の割り当てのサーバー（resource-scheduler の container と、DB を置く volume。0.1.0 から）。止めると、呼ぶ側（roster）は
-    // CPU 負荷の高い命令を新しく始められなくなる（流れている命令は止まらない）。起こす・止める・版を上げるのは「TPM に相談」
+    // CPU 負荷の高い命令を新しく始められなくなる（流れている命令は止まらない）。起こす・止める・バージョンを上げるのは「TPM に相談」
     // （guard: tpm。環境の受け持ちの DevOps Engineer メンバーだけが打てる）。volume を消すと、記録が戻らない（控えは docs の「動かす」）。
     // container の名は resource-scheduler.box（同じ network の container が DNS の domain box で名で引く）。volume は resource-scheduler-data-v1。
     // roster の guard の当て方（roster の docs-site の設定のページの「環境の手続き」）のうち、要るところだけ:
@@ -151,7 +151,7 @@
       // start の名は、上の match で guard に守られていること（roster setup が guard と同じ当て方で見て、守りの外の名は起こさない）。
       "start": ["resource-scheduler.box"],
       "healthz": "http://127.0.0.1:8812/healthz",
-      // roster setup が、この container の版と、この repo の vX.Y.Z の tag の最も新しい物を比べ、古ければ注と docs のページを出す。
+      // roster setup が、この container のバージョンと、この repo の vX.Y.Z の tag の最も新しい物を比べ、古ければ注と docs のページを出す。
       "version": { "container": "resource-scheduler.box", "docs": "https://uraitakahito.github.io/resource-scheduler/run.html#バージョンを上げる" },
     },
   },

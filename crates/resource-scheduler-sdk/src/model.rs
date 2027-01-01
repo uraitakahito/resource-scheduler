@@ -37,7 +37,7 @@ pub struct Lines {
     pub per30_minutes: i32,
     /// Blender の 1 回の長さの上限（秒）。
     pub blender_run_seconds: i32,
-    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前のバージョンの呼ぶ側の組には無い）。
     pub pair_run_minutes: ::std::option::Option<i32>,
 }
 impl Lines {
@@ -105,7 +105,7 @@ impl Lines {
     pub fn blender_run_seconds(&self) -> i32 {
         self.blender_run_seconds
     }
-    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前のバージョンの呼ぶ側の組には無い）。
     pub fn pair_run_minutes(&self) -> ::std::option::Option<i32> {
         self.pair_run_minutes
     }
@@ -3524,7 +3524,7 @@ pub(crate) mod lines_internal {
             self.blender_run_seconds = Some(input.into());
             self
         }
-        /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+        /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前のバージョンの呼ぶ側の組には無い）。
         pub(crate) fn set_pair_run_minutes(
             mut self,
             input: Option<impl ::std::convert::Into<i32>>,
@@ -3765,7 +3765,7 @@ pub mod lines {
             self.blender_run_seconds = Some(input);
             self
         }
-        /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+        /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前のバージョンの呼ぶ側の組には無い）。
         pub fn pair_run_minutes(mut self, input: ::std::option::Option<i32>) -> Self {
             self.pair_run_minutes = input;
             self

@@ -41,7 +41,7 @@ pub struct Lines {
     pub pair_run_minutes: u32,
 }
 
-/// 名指しの割り当ての重なる間の回の上限（分）の既定。呼ぶ側の組にこの欄が無い時（前の版の呼ぶ側）に使う。
+/// 名指しの割り当ての重なる間の回の上限（分）の既定。呼ぶ側の組にこの欄が無い時（前のバージョンの呼ぶ側）に使う。
 pub const PAIR_RUN_MINUTES: u32 = 10;
 
 impl Lines {
