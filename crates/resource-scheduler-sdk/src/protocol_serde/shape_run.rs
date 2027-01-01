@@ -41,6 +41,21 @@ pub fn ser_run(
         object.key("light").boolean(input.light);
     }
     {
+        object.key("shaped").boolean(input.shaped);
+    }
+    if let Some(var_4) = &input.cap {
+        object.key("cap").number(
+            #[allow(clippy::useless_conversion)]
+            ::aws_smithy_types::Number::NegInt((*var_4).into()),
+        );
+    }
+    if let Some(var_5) = &input.load_max {
+        object.key("loadMax").number(
+            #[allow(clippy::useless_conversion)]
+            ::aws_smithy_types::Number::Float((*var_5).into()),
+        );
+    }
+    {
         object.key("worktree").string(input.worktree.as_str());
     }
     {
@@ -48,8 +63,8 @@ pub fn ser_run(
             .key("realWorktree")
             .string(input.real_worktree.as_str());
     }
-    if let Some(var_4) = &input.repo {
-        object.key("repo").string(var_4.as_str());
+    if let Some(var_6) = &input.repo {
+        object.key("repo").string(var_6.as_str());
     }
     {
         object.key("dir").string(input.dir.as_str());
@@ -60,8 +75,8 @@ pub fn ser_run(
     {
         object.key("print").string(input.print.as_str());
     }
-    if let Some(var_5) = &input.target {
-        object.key("target").string(var_5.as_str());
+    if let Some(var_7) = &input.target {
+        object.key("target").string(var_7.as_str());
     }
     {
         object.key("command").string(input.command.as_str());
@@ -72,61 +87,61 @@ pub fn ser_run(
             ::aws_smithy_types::Number::Float((input.load1).into()),
         );
     }
-    if let Some(var_6) = &input.pid {
+    if let Some(var_8) = &input.pid {
         object.key("pid").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::NegInt((*var_6).into()),
+            ::aws_smithy_types::Number::NegInt((*var_8).into()),
         );
     }
-    if let Some(var_7) = &input.pid_started {
-        object.key("pidStarted").string(var_7.as_str());
+    if let Some(var_9) = &input.pid_started {
+        object.key("pidStarted").string(var_9.as_str());
     }
     {
         object.key("idle").boolean(input.idle);
     }
-    if let Some(var_8) = &input.beat {
+    if let Some(var_10) = &input.beat {
         object
             .key("beat")
-            .date_time(var_8, ::aws_smithy_types::date_time::Format::DateTime)?;
-    }
-    if let Some(var_9) = &input.unknown {
-        object
-            .key("unknown")
-            .date_time(var_9, ::aws_smithy_types::date_time::Format::DateTime)?;
-    }
-    if let Some(var_10) = &input.ended {
-        object
-            .key("ended")
             .date_time(var_10, ::aws_smithy_types::date_time::Format::DateTime)?;
     }
-    if let Some(var_11) = &input.ended_how {
-        object.key("endedHow").string(var_11.as_str());
+    if let Some(var_11) = &input.unknown {
+        object
+            .key("unknown")
+            .date_time(var_11, ::aws_smithy_types::date_time::Format::DateTime)?;
     }
-    if let Some(var_12) = &input.seconds {
+    if let Some(var_12) = &input.ended {
+        object
+            .key("ended")
+            .date_time(var_12, ::aws_smithy_types::date_time::Format::DateTime)?;
+    }
+    if let Some(var_13) = &input.ended_how {
+        object.key("endedHow").string(var_13.as_str());
+    }
+    if let Some(var_14) = &input.seconds {
         object.key("seconds").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::Float((*var_12).into()),
+            ::aws_smithy_types::Number::Float((*var_14).into()),
         );
     }
-    if let Some(var_13) = &input.status {
+    if let Some(var_15) = &input.status {
         object.key("status").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::NegInt((*var_13).into()),
+            ::aws_smithy_types::Number::NegInt((*var_15).into()),
         );
     }
-    if let Some(var_14) = &input.signal {
-        object.key("signal").string(var_14.as_str());
+    if let Some(var_16) = &input.signal {
+        object.key("signal").string(var_16.as_str());
     }
-    if let Some(var_15) = &input.stopped {
-        object.key("stopped").string(var_15.as_str());
+    if let Some(var_17) = &input.stopped {
+        object.key("stopped").string(var_17.as_str());
     }
     {
         object.key("stuck").boolean(input.stuck);
     }
-    if let Some(var_16) = &input.built {
+    if let Some(var_18) = &input.built {
         object.key("built").number(
             #[allow(clippy::useless_conversion)]
-            ::aws_smithy_types::Number::Float((*var_16).into()),
+            ::aws_smithy_types::Number::Float((*var_18).into()),
         );
     }
     Ok(())

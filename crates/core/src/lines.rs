@@ -37,11 +37,16 @@ pub struct Lines {
     pub per30_minutes: u32,
     /// Blender の 1 回の長さの上限（秒）。
     pub blender_run_seconds: u32,
+    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分。local-91 の C）。
+    pub pair_run_minutes: u32,
 }
+
+/// 名指しの割り当ての重なる間の回の上限（分）の既定。呼ぶ側の組にこの欄が無い時（前の版の呼ぶ側）に使う。
+pub const PAIR_RUN_MINUTES: u32 = 10;
 
 impl Lines {
     /// 欄の名（API の字）と値の並び。
-    pub fn fields(&self) -> [(&'static str, u32); 16] {
+    pub fn fields(&self) -> [(&'static str, u32); 17] {
         [
             ("maxMinutes", self.max_minutes),
             ("maxAheadHours", self.max_ahead_hours),
@@ -59,6 +64,7 @@ impl Lines {
             ("maxRuns", self.max_runs),
             ("per30Minutes", self.per30_minutes),
             ("blenderRunSeconds", self.blender_run_seconds),
+            ("pairRunMinutes", self.pair_run_minutes),
         ]
     }
 
@@ -104,6 +110,7 @@ pub(crate) mod tests {
             max_runs: 99,
             per30_minutes: 30,
             blender_run_seconds: 600,
+            pair_run_minutes: 10,
         }
     }
 

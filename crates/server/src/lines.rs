@@ -4,7 +4,7 @@
 //! （呼ぶ者ごとに違う値で判じない）。覚えた組を替えるのは `PutLines`（DevOps が、値を替えた版を入れた時に呼ぶ）。
 use std::sync::Arc;
 
-use resource_scheduler_core::lines::Lines;
+use resource_scheduler_core::lines::{Lines, PAIR_RUN_MINUTES};
 use resource_scheduler_sdk::error::{GetLinesError, PutLinesError};
 use resource_scheduler_sdk::input::{GetLinesInput, PutLinesInput};
 use resource_scheduler_sdk::model;
@@ -53,6 +53,10 @@ pub fn from_model(lines: &model::Lines) -> Result<Lines, Failure> {
         max_runs: read("maxRuns", lines.max_runs)?,
         per30_minutes: read("per30Minutes", lines.per30_minutes)?,
         blender_run_seconds: read("blenderRunSeconds", lines.blender_run_seconds)?,
+        // 必須でない欄（local-91 の C）。前の版の呼ぶ側の組には無いので、無ければ既定で読む。
+        pair_run_minutes: lines
+            .pair_run_minutes
+            .map_or(Ok(PAIR_RUN_MINUTES), |value| read("pairRunMinutes", value))?,
     })
 }
 
@@ -76,6 +80,7 @@ pub fn to_model(lines: &Lines) -> model::Lines {
         max_runs: int(lines.max_runs),
         per30_minutes: int(lines.per30_minutes),
         blender_run_seconds: int(lines.blender_run_seconds),
+        pair_run_minutes: Some(int(lines.pair_run_minutes)),
     }
 }
 
@@ -110,6 +115,8 @@ fn from_json(text: &str) -> Option<Lines> {
         max_runs: read("maxRuns")?,
         per30_minutes: read("per30Minutes")?,
         blender_run_seconds: read("blenderRunSeconds")?,
+        // 0.6.0 で足した欄。前の版が覚えた組には無いので、既定で読む（前の版の組と照らすと、既定と同じなら合う）。
+        pair_run_minutes: read("pairRunMinutes").unwrap_or(PAIR_RUN_MINUTES),
     })
 }
 

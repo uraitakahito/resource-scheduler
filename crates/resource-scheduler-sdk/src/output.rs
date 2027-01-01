@@ -169,7 +169,7 @@ pub struct PlacePermitOutput {
     pub permit: ::std::option::Option<crate::model::Permit>,
     /// 重なる割り当て（`busy`・`load` の時）。
     pub holding: ::std::vec::Vec<crate::model::Permit>,
-    /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。
+    /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。`running` の時は、相手の回の上限の終わり。
     pub free: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// 判じた時の今。
     pub now: ::aws_smithy_types::DateTime,
@@ -188,7 +188,7 @@ impl PlacePermitOutput {
         use std::ops::Deref;
         self.holding.deref()
     }
-    /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。
+    /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。`running` の時は、相手の回の上限の終わり。
     pub fn free(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
         self.free.as_ref()
     }
@@ -1335,7 +1335,7 @@ pub mod place_permit_output {
             self.holding = Some(input);
             self
         }
-        /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。
+        /// 同じ長さの割り当てが入る、いちばん早い始まり（`busy` の時）。`running` の時は、相手の回の上限の終わり。
         pub fn free(mut self, input: ::std::option::Option<::aws_smithy_types::DateTime>) -> Self {
             self.free = input;
             self

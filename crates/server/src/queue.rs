@@ -523,6 +523,8 @@ pub async fn ask_permit(
             minutes,
             start: None,
             light: input.light.unwrap_or(false),
+            // 名指しは環境の受け持ちが置く時に決める物で、頼みには無い。
+            pair: false,
             raw: false,
             holds_pushes: false,
             kinds: kinds.clone(),
@@ -713,6 +715,7 @@ pub async fn ask_permit(
                 minutes: stored.minutes,
                 start: None,
                 light: true,
+                pair: false,
                 raw: false,
                 holds_pushes: false,
                 kinds: stored.kinds.clone(),
@@ -767,6 +770,15 @@ pub async fn ask_permit(
                 Placed::Load { holding: ids, .. } => {
                     stored.hold = Some("pairLoad".to_owned());
                     holding = pick(&ids);
+                }
+                // 相手の名指しの割り当てで軽い形の外の回が流れている: 順番待ちと同じ（空く時刻はその回の上限の終わり）。
+                Placed::Running {
+                    holding: ids,
+                    free: at,
+                } => {
+                    stored.hold = Some("busy".to_owned());
+                    holding = pick(&ids);
+                    free = Some(DateTime::from_secs(at));
                 }
             }
         }

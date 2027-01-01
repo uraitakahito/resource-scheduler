@@ -395,6 +395,13 @@ pub(crate) fn de_begin_run(
                             .transpose()?,
                         );
                     }
+                    "lightRead" => {
+                        builder = builder.set_light_read(
+                            ::aws_smithy_json::deserialize::token::expect_bool_or_null(
+                                tokens.next(),
+                            )?,
+                        );
+                    }
                     "lines" => {
                         if let Some(v) =
                             crate::protocol_serde::shape_lines::de_lines(tokens, _value, depth + 1)?

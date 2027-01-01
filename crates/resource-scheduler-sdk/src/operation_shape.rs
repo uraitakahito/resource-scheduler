@@ -152,7 +152,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Put
     }
 }
 
-/// 割り当てを置く。重なりの判じと書き込みを、1 つの transaction でする。 - 時刻の重なる割り当てが無ければ置く。 - 重なる割り当てが在れば置かない（`busy`）。ただし軽い割り当ては、別の Key の軽い割り当て 1 つとだけ重ねてよい （始まりの秒が同じ物とは重ねない）。その時は `load1` が要り、線（`lightLoad`）以上なら置かない（`load`）。 - 置かなかった時は、重なる割り当てと、同じ長さが入るいちばん早い始まりを返す。 - どの結果も 200 で返す。置いたかは `outcome` で見る。
+/// 割り当てを置く。重なりの判じと書き込みを、1 つの transaction でする。 - 時刻の重なる割り当てが無ければ置く。 - 重なる割り当てが在れば置かない（`busy`）。ただし重ねてよい割り当て（軽い割り当てと名指しの割り当て）は、別の Key の 重ねてよい割り当て 1 つとだけ重ねてよい（始まりの秒が同じ物とは重ねない）。その時は `load1` が要り、線（`lightLoad`） 以上なら置かない（`load`）。相手の名指しの割り当てで軽い形の外の回が流れていて、その上限の終わりが始まりより後なら、 置かない（`running`。`free` にその終わり）。 - 置かなかった時は、重なる割り当てと、同じ長さが入るいちばん早い始まりを返す。 - どの結果も 200 で返す。置いたかは `outcome` で見る。
 pub struct PlacePermit;
 
 impl ::aws_smithy_http_server::operation::OperationShape for PlacePermit {

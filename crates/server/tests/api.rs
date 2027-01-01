@@ -542,6 +542,13 @@ fn lines() -> Value {
     })
 }
 
+/// 覚えた組の答え: 送った組（0.5.0 の呼ぶ側と同じく `pairRunMinutes` が無い）に、既定の 10 を足した物（local-91 の C）。
+fn answered_lines() -> Value {
+    let mut out = lines();
+    out["pairRunMinutes"] = json!(10);
+    out
+}
+
 impl App {
     /// JSON の本文を送る。
     async fn json(
@@ -628,7 +635,36 @@ async fn lines_are_remembered_from_the_first_judging_call() {
     let (status, _, body) = app.place("member-a", json!({})).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["outcome"], "placed");
-    assert_eq!(app.get("/lines").await["lines"], lines());
+    assert_eq!(app.get("/lines").await["lines"], answered_lines());
+}
+
+#[tokio::test]
+async fn the_optional_pair_run_minutes_is_read_as_10_when_missing_and_checked_when_sent() {
+    let app = App::new().await;
+    // 前の版の呼ぶ側の組（欄が無い）で覚える。
+    app.place("member-a", json!({})).await;
+    let later = || rfc3339(unix_now() as i64 + 7200);
+    // 新しい呼ぶ側が既定と同じ 10 を送れば合う。
+    let mut same = lines();
+    same["pairRunMinutes"] = json!(10);
+    let (status, _, _) = app
+        .place("member-b", json!({ "lines": same, "start": later() }))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    // 違う値は 409。
+    let mut other = lines();
+    other["pairRunMinutes"] = json!(12);
+    let (status, kind, body) = app
+        .place("member-c", json!({ "lines": other, "start": later() }))
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(kind.as_deref(), Some("LinesMismatch"));
+    assert!(
+        body["message"]
+            .as_str()
+            .expect("字")
+            .contains("pairRunMinutes")
+    );
 }
 
 #[tokio::test]
@@ -971,7 +1007,7 @@ async fn a_run_without_a_permit_or_a_known_length_is_refused() {
     assert_eq!(body["refusal"]["wait"], false);
     assert_eq!(app.running_ids().await, Vec::<String>::new());
     // 判じる操作なので、線の値の組を覚える。
-    assert_eq!(app.get("/lines").await["lines"], lines());
+    assert_eq!(app.get("/lines").await["lines"], answered_lines());
 }
 
 #[tokio::test]
@@ -1046,7 +1082,7 @@ async fn a_shot_outside_a_permit_is_a_short_run_of_kind_shot() {
     assert_eq!(first["run"]["permit"], Value::Null);
     assert_eq!(app.running_ids().await, ["shot-0001"]);
     // 判じる操作なので、線の値の組を覚える。
-    assert_eq!(app.get("/lines").await["lines"], lines());
+    assert_eq!(app.get("/lines").await["lines"], answered_lines());
     // 同じ id の送り直しは、同じ回（2 度は数えない）。
     let again = app.shot("shot-0001", "member-a", json!({})).await;
     assert_eq!(
@@ -3471,4 +3507,62 @@ async fn replay_counts_a_permit_from_the_time_the_host_placed_it() {
     assert_eq!(second["items"][0]["holding"], 1, "{second}");
     assert_eq!(second["items"][0]["outcome"], "waiting");
     assert_eq!(second["items"][0]["hold"], "busy");
+}
+
+#[tokio::test]
+async fn a_pair_permit_joins_a_light_one_and_holds_back_a_second_while_an_unshaped_run_flows() {
+    let app = App::new().await;
+    let (status, _, body) = app
+        .place(
+            "member-a",
+            json!({ "pair": true, "kinds": ["cargo"], "minutes": 60, "load1": 3.0 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["outcome"], "placed");
+    assert_eq!(body["permit"]["pair"], true);
+    // 重ならない間は、軽い形の外の回も流せる。回に形と上限の欄が残る。
+    let run = app
+        .begin(
+            "run-pair-0001",
+            "member-a",
+            json!({ "command": "cargo build --release", "shape": "cargo build", "lightRead": true, "lightProblem": "軽い割り当ての cargo は debug だけです" }),
+        )
+        .await;
+    assert_eq!(run["outcome"], "go", "{run}");
+    assert_eq!(run["run"]["shaped"], false);
+    assert_eq!(run["run"]["loadMax"], 3.0);
+    // 軽い形の外の回が流れている間は、2 つ目を重ねて置かない（その回の上限の終わりまで）。
+    let (status, _, body) = app
+        .place(
+            "member-b",
+            // 始まりの秒が同じ物とは重ねないので、少し後から。
+            json!({ "light": true, "kinds": ["cargo"], "minutes": 20, "load1": 3.0, "start": rfc3339(unix_now() as i64 + 2) }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["outcome"], "running", "{body}");
+    assert!(body["free"].is_string());
+    // 名指しの無い割り当ては、今までどおり重ねない。
+    let (_, _, body) = app
+        .place(
+            "member-c",
+            json!({ "kinds": ["cargo"], "minutes": 20, "load1": 3.0 }),
+        )
+        .await;
+    assert_eq!(body["outcome"], "busy");
+}
+
+#[tokio::test]
+async fn a_pair_permit_is_refused_with_light_or_without_light_kinds() {
+    let app = App::new().await;
+    for extra in [
+        json!({ "pair": true }),
+        json!({ "pair": true, "kinds": ["image"] }),
+        json!({ "pair": true, "light": true, "kinds": ["cargo"] }),
+        json!({ "pair": true, "raw": true, "kinds": ["cargo"] }),
+    ] {
+        let (status, _, body) = app.place("member-a", extra).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    }
 }

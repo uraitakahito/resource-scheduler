@@ -588,7 +588,7 @@ async fn past_slots(
     operation: &str,
 ) -> Result<Vec<PastSlot>, Failure> {
     let rows = sqlx::query(
-        "select id, key, from_at, until_at, light, kinds, created_at, removed_at,
+        "select id, key, from_at, until_at, light, pair, kinds, created_at, removed_at,
            (select min(at_ms) from hand_answers
              where hand_answers.key = permits.key and hand_answers.permit_from = permits.from_at)
              as answered_ms
@@ -611,8 +611,11 @@ async fn past_slots(
                     from: row.try_get("from_at")?,
                     until: row.try_get("until_at")?,
                     light: row.try_get("light")?,
+                    pair: row.try_get("pair")?,
                     kinds: kinds.split(',').filter_map(Kind::parse).collect(),
                     held_until: None,
+                    // 手の道の間の回は DB に無いので、軽い形の外の回は数えない（置き直しの判じは今までと同じ）。
+                    unshaped_until: None,
                 },
                 // 読めない字の時刻は、初めから在った物・消していない物として数える（重なりを欠かさない側）。
                 placed_ms: answered
@@ -740,6 +743,7 @@ pub async fn replay_hand_asks(
                     minutes,
                     start: None,
                     light: true,
+                    pair: false,
                     raw: false,
                     holds_pushes: false,
                     kinds: wanted.kinds.clone(),
@@ -753,7 +757,9 @@ pub async fn replay_hand_asks(
                         item.from = Some(DateTime::from_secs(from));
                         item.until = Some(DateTime::from_secs(until));
                     }
-                    Ok(Placed::Busy { .. }) => item.hold = Some(HoldReason::Busy),
+                    Ok(Placed::Busy { .. } | Placed::Running { .. }) => {
+                        item.hold = Some(HoldReason::Busy);
+                    }
                     Ok(Placed::Load { .. }) => item.hold = Some(HoldReason::PairLoad),
                     // 置く形の確かめで断られた頼み（線の値より長い など）は、環境の受け持ちの判じへ回す。
                     Err(_) => {

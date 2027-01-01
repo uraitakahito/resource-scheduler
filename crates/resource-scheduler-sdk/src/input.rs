@@ -90,6 +90,8 @@ pub struct PlacePermitInput {
     pub start: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
     pub light: ::std::option::Option<bool>,
+    /// 名指しの割り当て（0.6.0）。重なる間は、内の回を軽い形で流す条件で、ほかの重ねてよい割り当て 1 つと重ねてよい。 種が要り、種は cargo・vitest・playwright・shot だけ。`light`・`raw`・`holdsPushes` と並べない。
+    pub pair: ::std::option::Option<bool>,
     #[allow(missing_docs)] // documentation missing in model
     pub raw: ::std::option::Option<bool>,
     #[allow(missing_docs)] // documentation missing in model
@@ -136,6 +138,10 @@ impl PlacePermitInput {
     /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
     pub fn light(&self) -> ::std::option::Option<bool> {
         self.light
+    }
+    /// 名指しの割り当て（0.6.0）。重なる間は、内の回を軽い形で流す条件で、ほかの重ねてよい割り当て 1 つと重ねてよい。 種が要り、種は cargo・vitest・playwright・shot だけ。`light`・`raw`・`holdsPushes` と並べない。
+    pub fn pair(&self) -> ::std::option::Option<bool> {
+        self.pair
     }
     #[allow(missing_docs)] // documentation missing in model
     pub fn raw(&self) -> ::std::option::Option<bool> {
@@ -279,6 +285,8 @@ pub struct BeginRunInput {
     pub carry: ::std::option::Option<bool>,
     /// 軽い割り当てで流せない形なら、その訳。
     pub light_problem: ::std::option::Option<::std::string::String>,
+    /// host が軽い形かを読んだか（読んで `lightProblem` が無ければ、軽い形の回。名指しの割り当てが重なる間は、 読んでいない回を流さない。0.6.0）。
+    pub light_read: ::std::option::Option<bool>,
     /// 軽い cargo の出力先。
     pub target: ::std::option::Option<::std::string::String>,
     /// Blender の render。
@@ -368,6 +376,10 @@ impl BeginRunInput {
     /// 軽い割り当てで流せない形なら、その訳。
     pub fn light_problem(&self) -> ::std::option::Option<&str> {
         self.light_problem.as_deref()
+    }
+    /// host が軽い形かを読んだか（読んで `lightProblem` が無ければ、軽い形の回。名指しの割り当てが重なる間は、 読んでいない回を流さない。0.6.0）。
+    pub fn light_read(&self) -> ::std::option::Option<bool> {
+        self.light_read
     }
     /// 軽い cargo の出力先。
     pub fn target(&self) -> ::std::option::Option<&str> {
@@ -1583,6 +1595,7 @@ pub(crate) mod place_permit_input_internal {
         pub(crate) minutes: ::std::option::Option<i32>,
         pub(crate) start: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) pair: ::std::option::Option<bool>,
         pub(crate) raw: ::std::option::Option<bool>,
         pub(crate) holds_pushes: ::std::option::Option<bool>,
         pub(crate) kinds: ::std::option::Option<
@@ -1639,6 +1652,11 @@ pub(crate) mod place_permit_input_internal {
         /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
         pub(crate) fn set_light(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
             self.light = input.map(|v| v.into());
+            self
+        }
+        /// 名指しの割り当て（0.6.0）。重なる間は、内の回を軽い形で流す条件で、ほかの重ねてよい割り当て 1 つと重ねてよい。 種が要り、種は cargo・vitest・playwright・shot だけ。`light`・`raw`・`holdsPushes` と並べない。
+        pub(crate) fn set_pair(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
+            self.pair = input.map(|v| v.into());
             self
         }
         #[allow(missing_docs)] // documentation missing in model
@@ -1725,6 +1743,7 @@ pub(crate) mod place_permit_input_internal {
                 minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
                 start: self.start,
                 light: self.light,
+                pair: self.pair,
                 raw: self.raw,
                 holds_pushes: self.holds_pushes,
                 kinds: self
@@ -1802,6 +1821,7 @@ pub mod place_permit_input {
         pub(crate) minutes: ::std::option::Option<i32>,
         pub(crate) start: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) pair: ::std::option::Option<bool>,
         pub(crate) raw: ::std::option::Option<bool>,
         pub(crate) holds_pushes: ::std::option::Option<bool>,
         pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
@@ -1841,6 +1861,11 @@ pub mod place_permit_input {
         /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
         pub fn light(mut self, input: ::std::option::Option<bool>) -> Self {
             self.light = input;
+            self
+        }
+        /// 名指しの割り当て（0.6.0）。重なる間は、内の回を軽い形で流す条件で、ほかの重ねてよい割り当て 1 つと重ねてよい。 種が要り、種は cargo・vitest・playwright・shot だけ。`light`・`raw`・`holdsPushes` と並べない。
+        pub fn pair(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.pair = input;
             self
         }
         #[allow(missing_docs)] // documentation missing in model
@@ -1908,6 +1933,7 @@ pub mod place_permit_input {
                 minutes: self.minutes.ok_or(ConstraintViolation::MissingMinutes)?,
                 start: self.start,
                 light: self.light,
+                pair: self.pair,
                 raw: self.raw,
                 holds_pushes: self.holds_pushes,
                 kinds: self.kinds,
@@ -2416,6 +2442,7 @@ pub(crate) mod begin_run_input_internal {
         pub(crate) fresh: ::std::option::Option<bool>,
         pub(crate) carry: ::std::option::Option<bool>,
         pub(crate) light_problem: ::std::option::Option<::std::string::String>,
+        pub(crate) light_read: ::std::option::Option<bool>,
         pub(crate) target: ::std::option::Option<::std::string::String>,
         pub(crate) render: ::std::option::Option<bool>,
         pub(crate) processes: ::std::option::Option<
@@ -2554,6 +2581,14 @@ pub(crate) mod begin_run_input_internal {
             self.light_problem = input.map(|v| v.into());
             self
         }
+        /// host が軽い形かを読んだか（読んで `lightProblem` が無ければ、軽い形の回。名指しの割り当てが重なる間は、 読んでいない回を流さない。0.6.0）。
+        pub(crate) fn set_light_read(
+            mut self,
+            input: Option<impl ::std::convert::Into<bool>>,
+        ) -> Self {
+            self.light_read = input.map(|v| v.into());
+            self
+        }
         /// 軽い cargo の出力先。
         pub(crate) fn set_target(
             mut self,
@@ -2660,6 +2695,7 @@ pub(crate) mod begin_run_input_internal {
                 fresh: self.fresh,
                 carry: self.carry,
                 light_problem: self.light_problem,
+                light_read: self.light_read,
                 target: self.target,
                 render: self.render,
                 processes: self
@@ -2810,6 +2846,7 @@ pub mod begin_run_input {
         pub(crate) fresh: ::std::option::Option<bool>,
         pub(crate) carry: ::std::option::Option<bool>,
         pub(crate) light_problem: ::std::option::Option<::std::string::String>,
+        pub(crate) light_read: ::std::option::Option<bool>,
         pub(crate) target: ::std::option::Option<::std::string::String>,
         pub(crate) render: ::std::option::Option<bool>,
         pub(crate) processes: ::std::option::Option<::std::vec::Vec<crate::model::HostProcess>>,
@@ -2906,6 +2943,11 @@ pub mod begin_run_input {
             self.light_problem = input;
             self
         }
+        /// host が軽い形かを読んだか（読んで `lightProblem` が無ければ、軽い形の回。名指しの割り当てが重なる間は、 読んでいない回を流さない。0.6.0）。
+        pub fn light_read(mut self, input: ::std::option::Option<bool>) -> Self {
+            self.light_read = input;
+            self
+        }
         /// 軽い cargo の出力先。
         pub fn target(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
             self.target = input;
@@ -2979,6 +3021,7 @@ pub mod begin_run_input {
                 fresh: self.fresh,
                 carry: self.carry,
                 light_problem: self.light_problem,
+                light_read: self.light_read,
                 target: self.target,
                 render: self.render,
                 processes: self.processes,

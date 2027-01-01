@@ -2,8 +2,10 @@
 //!
 //! 今の roster の判じ（`heavy permit`）と同じ結果にする:
 //! - 時刻の重なる割り当てが無ければ置く。端が接するだけなら重ならない。
-//! - 重なる割り当てが在れば置かない。ただし軽い割り当ては、別の Key の軽い割り当て 1 つとだけ重ねてよい
-//!   （始まりの秒が同じ物とは重ねない）。重ねる時だけ load を見て、線以上なら置かない。
+//! - 重なる割り当てが在れば置かない。ただし重ねてよい割り当て（軽い割り当てと、名指しの割り当て（`pair`））は、
+//!   別の Key の重ねてよい割り当て 1 つとだけ重ねてよい（始まりの秒が同じ物とは重ねない）。重ねる時だけ load を見て、
+//!   線以上なら置かない。相手の名指しの割り当てで軽い形の外の回が流れていて、その上限の終わりが置く物の始まりより後なら、
+//!   置かない（`Running`）。
 //! - 置かない時は、同じ長さの割り当てが入るいちばん早い始まりを返す。
 //!
 //! 時刻は Unix の秒。
@@ -76,17 +78,31 @@ pub struct Slot {
     /// いつまで（Unix の秒）。新しく回を始めるのを止める時刻。
     pub until: i64,
     pub light: bool,
+    /// 名指しの割り当て（環境の受け持ちが、重なる間は軽い形で流す条件で、重ねてよいと名指した割り当て。local-91 の C）。
+    pub pair: bool,
     /// 種の欄（空なら、種を絞らない）。
     pub kinds: Vec<Kind>,
     /// いつまでの後も、流れている回が在るので空けない時刻（Unix の秒）。無ければ、いつまでで空く。
     pub held_until: Option<i64>,
+    /// この割り当ての内で流れている、軽い形の外の回の上限の終わり（Unix の秒。いちばん遅い物）。無ければ `None`。
+    pub unshaped_until: Option<i64>,
 }
 
 impl Slot {
-    /// ほかの割り当てに空ける時刻: いつまでと、空けない時刻の、遅い方。
+    /// 重ねてよい割り当てか（軽い割り当てか名指しの割り当て）。
+    pub fn joinable(&self) -> bool {
+        self.light || self.pair
+    }
+
+    /// ほかの割り当てに空ける時刻: いつまでと、空けない時刻の、遅い方。名指しの割り当てでは、流れている軽い形の外の回の
+    /// 上限の終わりも入れる（いつまでちょうどからの割り当ても、縛りの無い回の上には置かない。local-91 の review-11 の 1。
+    /// 名指しの無い割り当ての回は、いつまでの後に空けない時刻で見る）。
     pub fn end(&self) -> i64 {
-        self.held_until
-            .map_or(self.until, |held| held.max(self.until))
+        let unshaped = self.unshaped_until.filter(|_| self.pair);
+        [self.held_until, unshaped]
+            .into_iter()
+            .flatten()
+            .fold(self.until, i64::max)
     }
 }
 
@@ -99,6 +115,8 @@ pub struct Ask {
     /// 始まり（Unix の秒）。無ければ今。
     pub start: Option<i64>,
     pub light: bool,
+    /// 名指しの割り当て（[`Slot::pair`]）。
+    pub pair: bool,
     pub raw: bool,
     pub holds_pushes: bool,
     pub kinds: Vec<Kind>,
@@ -121,6 +139,15 @@ pub enum Placed {
     Busy { holding: Vec<i64>, free: i64 },
     /// 軽い割り当ての 2 つ目で、load が線以上。
     Load { holding: Vec<i64>, load1: f64 },
+    /// 重ねてよい形だが、相手の名指しの割り当てで軽い形の外の回が流れていて、その上限の終わり（`free`）が始まりより後。
+    Running { holding: Vec<i64>, free: i64 },
+}
+
+impl Ask {
+    /// 重ねてよい割り当てか（軽い割り当てか名指しの割り当て）。
+    pub fn joinable(&self) -> bool {
+        self.light || self.pair
+    }
 }
 
 /// 頼みの形を見る（判じの前）。
@@ -166,6 +193,20 @@ pub fn check(ask: &Ask, lines: &Lines) -> Result<(), Refused> {
             return refuse("軽い割り当て（light）は raw・holdsPushes と並べない".to_owned());
         }
     }
+    if ask.pair {
+        if ask.light {
+            return refuse("名指し（pair）と軽い割り当て（light）は並べない（軽い割り当ては初めから重ねてよい）".to_owned());
+        }
+        if ask.kinds.is_empty() || !ask.kinds.iter().all(|kind| kind.is_light()) {
+            return refuse(
+                "名指しの割り当て（pair）は種が要り、種は cargo・vitest・playwright・shot だけ"
+                    .to_owned(),
+            );
+        }
+        if ask.raw || ask.holds_pushes {
+            return refuse("名指しの割り当て（pair）は raw・holdsPushes と並べない".to_owned());
+        }
+    }
     Ok(())
 }
 
@@ -189,15 +230,28 @@ pub fn place(now: i64, live: &[Slot], ask: &Ask, lines: &Lines) -> Result<Placed
     if holding.is_empty() {
         return Ok(yes(start, length));
     }
-    if !(ask.light && joins_light(&holding, ask, start, lines)) {
+    if !(ask.joinable() && joins_light(&holding, ask, start, lines)) {
         return Ok(Placed::Busy {
             holding: ids(),
             free: next_free(&live, ask, start, length, lines),
         });
     }
+    // 相手の名指しの割り当てで、軽い形の外の回が流れていて、その上限の終わりが始まりより後なら、置かない
+    // （縛りの無い回の上に 2 つ目を置かない。load は低いままなので「混んでいる」にしない）。
+    if let Some(free) = holding
+        .iter()
+        .filter_map(|slot| slot.unshaped_until)
+        .filter(|until| *until > start)
+        .max()
+    {
+        return Ok(Placed::Running {
+            holding: ids(),
+            free,
+        });
+    }
     let Some(load1) = ask.load1.filter(|load| load.is_finite() && *load >= 0.0) else {
         return Err(Refused(
-            "軽い割り当てを重ねる時は、load1（host で読んだ 1 分の load）が要る".to_owned(),
+            "重ねてよい割り当てを重ねる時は、load1（host で読んだ 1 分の load）が要る".to_owned(),
         ));
     };
     if load1 >= f64::from(lines.light_load) {
@@ -224,12 +278,12 @@ fn overlapping<'a>(live: &[&'a Slot], start: i64, length: i64) -> Vec<&'a Slot> 
         .collect()
 }
 
-/// 軽い割り当て `ask` を、重なる割り当て `holding` に重ねてよいか: 重なるのが上限より 1 つ少なく、
-/// どれも軽く、Key が違い、始まりの秒が違い、撮りと playwright の組でない。
+/// 重ねてよい割り当て `ask` を、重なる割り当て `holding` に重ねてよいか: 重なるのが上限より 1 つ少なく、
+/// どれも重ねてよい割り当てで、Key が違い、始まりの秒が違い、撮りと playwright の組でない。
 fn joins_light(holding: &[&Slot], ask: &Ask, start: i64, lines: &Lines) -> bool {
     holding.len() + 1 == lines.light_max as usize
         && holding.iter().all(|slot| {
-            slot.light
+            slot.joinable()
                 && slot.key != ask.key
                 && slot.from != start
                 && !chrome_clash(&slot.kinds, &ask.kinds)
@@ -245,13 +299,13 @@ fn chrome_clash(a: &[Kind], b: &[Kind]) -> bool {
 }
 
 /// 同じ長さの割り当てが入る、いちばん早い始まり。候補は、効いている割り当てのいつまでと、
-/// 軽い割り当てなら、軽い割り当ての始まりの 1 秒後。どれも入らなければ `start`。
+/// 重ねてよい割り当てなら、重ねてよい割り当ての始まりの 1 秒後。どれも入らなければ `start`。
 fn next_free(live: &[&Slot], ask: &Ask, start: i64, length: i64, lines: &Lines) -> i64 {
     let mut candidates: Vec<i64> = live.iter().map(|slot| slot.end()).collect();
-    if ask.light {
+    if ask.joinable() {
         candidates.extend(
             live.iter()
-                .filter(|slot| slot.light)
+                .filter(|slot| slot.joinable())
                 .map(|slot| slot.from + 1),
         );
     }
@@ -261,7 +315,7 @@ fn next_free(live: &[&Slot], ask: &Ask, start: i64, length: i64, lines: &Lines) 
         .into_iter()
         .find(|at| {
             let holding = overlapping(live, *at, length);
-            holding.is_empty() || (ask.light && joins_light(&holding, ask, *at, lines))
+            holding.is_empty() || (ask.joinable() && joins_light(&holding, ask, *at, lines))
         })
         .unwrap_or(start)
 }
@@ -280,6 +334,7 @@ mod tests {
             minutes,
             start: None,
             light: false,
+            pair: false,
             raw: false,
             holds_pushes: false,
             kinds: Vec::new(),
@@ -305,9 +360,125 @@ mod tests {
             from,
             until: from + minutes * 60,
             light,
+            pair: false,
             kinds: Vec::new(),
             held_until: None,
+            unshaped_until: None,
         }
+    }
+
+    fn named(key: &str, minutes: i64, load1: Option<f64>) -> Ask {
+        Ask {
+            pair: true,
+            kinds: vec![Kind::Cargo],
+            load1,
+            ..ask(key, minutes)
+        }
+    }
+
+    fn pair_slot(id: i64, key: &str, from: i64, minutes: i64) -> Slot {
+        Slot {
+            pair: true,
+            kinds: vec![Kind::Cargo],
+            ..slot(id, key, from, minutes, false)
+        }
+    }
+
+    #[test]
+    fn 名指しの割り当ては_軽い割り当てか名指しの割り当て_1_つと重ねる_名指しの無い割り当てとは重ねない()
+     {
+        let on_light = [slot(1, "member-a", NOW - 60, 30, true)];
+        assert!(matches!(
+            place(NOW, &on_light, &named("member-b", 30, Some(3.0)), &lines()),
+            Ok(Placed::Yes { .. })
+        ));
+        let on_pair = [pair_slot(1, "member-a", NOW - 60, 30)];
+        assert!(matches!(
+            place(NOW, &on_pair, &named("member-b", 30, Some(3.0)), &lines()),
+            Ok(Placed::Yes { .. })
+        ));
+        assert!(matches!(
+            place(NOW, &on_pair, &light("member-b", 30, Some(3.0)), &lines()),
+            Ok(Placed::Yes { .. })
+        ));
+        let on_heavy = [slot(1, "member-a", NOW - 60, 30, false)];
+        assert!(matches!(
+            place(NOW, &on_heavy, &named("member-b", 30, Some(3.0)), &lines()),
+            Ok(Placed::Busy { .. })
+        ));
+        // 名指しの無い割り当ては、名指しの割り当ての上にも重ねない。
+        assert!(matches!(
+            place(NOW, &on_pair, &ask("member-b", 30), &lines()),
+            Ok(Placed::Busy { .. })
+        ));
+        // 重ねる時は load を見る。
+        assert!(matches!(
+            place(NOW, &on_pair, &named("member-b", 30, Some(25.0)), &lines()),
+            Ok(Placed::Load { .. })
+        ));
+    }
+
+    #[test]
+    fn 相手の名指しの割り当てで軽い形の外の回が流れていれば_その上限の終わりまで置かない() {
+        let mut held = pair_slot(1, "member-a", NOW - 600, 60);
+        held.unshaped_until = Some(NOW + 1800);
+        assert_eq!(
+            place(
+                NOW,
+                &[held.clone()],
+                &light("member-b", 20, Some(3.0)),
+                &lines()
+            ),
+            Ok(Placed::Running {
+                holding: vec![1],
+                free: NOW + 1800
+            })
+        );
+        // 上限の終わりより後に始める物は置く。
+        let later = Ask {
+            start: Some(NOW + 1800),
+            ..light("member-b", 20, Some(3.0))
+        };
+        assert!(matches!(
+            place(NOW, &[held], &later, &lines()),
+            Ok(Placed::Yes { .. })
+        ));
+        // いつまで（10 分後）ちょうどから置く物も、回の上限の終わりまでは置かない（review-11 の 1）。
+        let mut short = pair_slot(1, "member-a", NOW - 600, 20);
+        short.unshaped_until = Some(NOW + 1800);
+        let at_until = Ask {
+            start: Some(NOW + 600),
+            ..light("member-b", 20, Some(3.0))
+        };
+        assert_eq!(
+            place(NOW, &[short], &at_until, &lines()),
+            Ok(Placed::Running {
+                holding: vec![1],
+                free: NOW + 1800
+            })
+        );
+    }
+
+    #[test]
+    fn 名指しは種が要り_軽い種だけ_軽い割り当て_raw_holds_pushes_と並べない() {
+        let refused = |ask: Ask| place(NOW, &[], &ask, &lines()).is_err();
+        assert!(refused(Ask {
+            kinds: Vec::new(),
+            ..named("member-a", 30, None)
+        }));
+        assert!(refused(Ask {
+            kinds: vec![Kind::Image],
+            ..named("member-a", 30, None)
+        }));
+        assert!(refused(Ask {
+            light: true,
+            ..named("member-a", 30, None)
+        }));
+        assert!(refused(Ask {
+            raw: true,
+            ..named("member-a", 30, None)
+        }));
+        assert!(!refused(named("member-a", 30, None)));
     }
 
     fn with_kinds(mut slot: Slot, kinds: Vec<Kind>) -> Slot {
