@@ -21,8 +21,8 @@ use resource_scheduler_sdk::error::{
     GetLinesError, GetManualError, GetScopeError, ImportHandAsksError, ImportRecordsError,
     InternalError, LinesMismatch, ListAsksError, ListHistoryError, ListNoticesError,
     ListPermitsError, ListRunsError, ManualMode, NotManualMode, PlacePermitError, PutLinesError,
-    PutScopeError, RemovePermitError, ReplayHandAsksError, SetAutoError, SetManualError,
-    TakeNoticeError, Unavailable, ValidationException, WithdrawAskError,
+    PutScopeError, RemovePermitError, ReplayHandAsksError, ReportGoneError, SetAutoError,
+    SetManualError, TakeNoticeError, Unavailable, ValidationException, WithdrawAskError,
 };
 
 /// 「手の道の間」の字。
@@ -191,6 +191,7 @@ from_failure_invalid!(
     RemovePermitError,
     BeatRunError,
     EndRunError,
+    ReportGoneError,
     TakeNoticeError,
     WithdrawAskError,
     PutScopeError,

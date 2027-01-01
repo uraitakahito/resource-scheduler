@@ -12,16 +12,16 @@ use resource_scheduler_core::run::{
     light_stop, own_permit,
 };
 use resource_scheduler_sdk::error::{
-    BeatRunError, BeginRunError, BeginShotError, EndRunError, ListRunsError,
+    BeatRunError, BeginRunError, BeginShotError, EndRunError, ListRunsError, ReportGoneError,
 };
 use resource_scheduler_sdk::input::{
-    BeatRunInput, BeginRunInput, BeginShotInput, EndRunInput, ListRunsInput,
+    BeatRunInput, BeginRunInput, BeginShotInput, EndRunInput, ListRunsInput, ReportGoneInput,
 };
 use resource_scheduler_sdk::model::{
     self, BeginOutcome, RefusalCode, RefusalReason, RunEndedHow, RunMode,
 };
 use resource_scheduler_sdk::output::{
-    BeatRunOutput, BeginRunOutput, BeginShotOutput, EndRunOutput, ListRunsOutput,
+    BeatRunOutput, BeginRunOutput, BeginShotOutput, EndRunOutput, ListRunsOutput, ReportGoneOutput,
 };
 use sqlx::{Row, Sqlite, SqliteConnection};
 
@@ -646,6 +646,53 @@ fn common(
     })
 }
 
+/// host が「居ない」と確かめた回を片付ける: 終わりの無い回は終わった回にし、止めきれなかった process の印が残る回は、
+/// その印を外す。記録の pid・その始まった時刻が、host の見た物と合う回だけ（古い一覧や pid の使い回しで、別の回を閉じない）。
+/// 終わった回にした id と、印を外した id を返す（並べられた順）。
+async fn clear_gone(
+    tx: &mut sqlx::Transaction<'static, Sqlite>,
+    now_ms: i64,
+    by: &str,
+    gone: &[model::GoneRun],
+    op: &str,
+) -> Result<(Vec<String>, Vec<String>), Failure> {
+    let mut ended = Vec::new();
+    let mut cleared = Vec::new();
+    for lost in gone {
+        let closed = sqlx::query(
+            "update runs set ended_ms = ?, ended_how = 'gone', ended_by = ?
+             where id = ? and ended_ms is null
+               and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
+        )
+        .bind(now_ms)
+        .bind(by)
+        .bind(&lost.id)
+        .bind(lost.pid)
+        .bind(&lost.pid_started)
+        .execute(&mut **tx)
+        .await
+        .map_err(|e| Failure::db(op, e))?;
+        if closed.rows_affected() > 0 {
+            ended.push(lost.id.clone());
+        }
+        let unstuck = sqlx::query(
+            "update runs set stuck = 0
+             where id = ? and stuck = 1 and ended_how = 'end'
+               and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
+        )
+        .bind(&lost.id)
+        .bind(lost.pid)
+        .bind(&lost.pid_started)
+        .execute(&mut **tx)
+        .await
+        .map_err(|e| Failure::db(op, e))?;
+        if unstuck.rows_affected() > 0 {
+            cleared.push(lost.id.clone());
+        }
+    }
+    Ok((ended, cleared))
+}
+
 /// 回を始めてよいかを判じ、よければ始まりを記す（`BeginRun`・`BeginShot` の中身）。
 async fn begin(
     db: &Db,
@@ -684,35 +731,8 @@ async fn begin(
 
     lines::agree(&mut tx, lines, by, op).await?;
 
-    // host が「居ない」と確かめた回を、判じの前に片付ける: 終わりの無い回は終わった回にし、
-    // 止めきれなかった process の印が残る回は、その印を外す。記録の pid・その始まった時刻が、
-    // host の見た物と合う回だけ（古い一覧や pid の使い回しで、別の回を閉じない）。
-    for lost in &asked.gone {
-        sqlx::query(
-            "update runs set ended_ms = ?, ended_how = 'gone', ended_by = ?
-             where id = ? and ended_ms is null
-               and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
-        )
-        .bind(now_ms)
-        .bind(by)
-        .bind(&lost.id)
-        .bind(lost.pid)
-        .bind(&lost.pid_started)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| Failure::db(op, e))?;
-        sqlx::query(
-            "update runs set stuck = 0
-             where id = ? and stuck = 1 and ended_how = 'end'
-               and (pid is null or pid = ?) and (pid_started is null or pid_started = ?)",
-        )
-        .bind(&lost.id)
-        .bind(lost.pid)
-        .bind(&lost.pid_started)
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| Failure::db(op, e))?;
-    }
+    // host が「居ない」と確かめた回を、判じの前に片付ける。
+    clear_gone(&mut tx, now_ms, by, &asked.gone, op).await?;
 
     notices::sweep(&mut tx, now_ms, lines, op).await?;
     // 判じには、空けていない割り当て（いつまでを過ぎても、流れている回が在る物も）を渡す。
@@ -996,6 +1016,31 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
         known: stored.is_some(),
         stop: partner.is_some(),
         partner,
+        now: DateTime::from_millis(now_ms),
+    })
+}
+
+pub async fn report_gone(
+    db: Arc<Db>,
+    input: ReportGoneInput,
+) -> Result<ReportGoneOutput, ReportGoneError> {
+    const OP: &str = "ReportGone";
+    let by = one_line("by", &input.by)?;
+    if input.gone.is_empty() || input.gone.len() > LIST_MAX {
+        return Err(Failure::invalid(format!("gone は 1 個から {LIST_MAX} 個まで")).into());
+    }
+    for lost in &input.gone {
+        run_id(&lost.id)?;
+    }
+    let mut tx = db.write().begin().await.map_err(|e| Failure::db(OP, e))?;
+    mode::ensure_service(&mut tx, OP).await?;
+    // 今は、書く接続を取った後に読む（待っている間に進んだ時刻で終わりを記さない）。
+    let now_ms = db::now_millis();
+    let (ended, cleared) = clear_gone(&mut tx, now_ms, &by, &input.gone, OP).await?;
+    tx.commit().await.map_err(|e| Failure::db(OP, e))?;
+    Ok(ReportGoneOutput {
+        ended,
+        cleared,
         now: DateTime::from_millis(now_ms),
     })
 }

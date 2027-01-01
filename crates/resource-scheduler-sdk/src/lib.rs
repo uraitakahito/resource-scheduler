@@ -205,6 +205,7 @@
 //!        .put_scope(put_scope)
 //!        .remove_permit(remove_permit)
 //!        .replay_hand_asks(replay_hand_asks)
+//!        .report_gone(report_gone)
 //!        .set_auto(set_auto)
 //!        .set_manual(set_manual)
 //!        .take_notice(take_notice)
@@ -315,6 +316,10 @@
 //! }
 //!
 //! async fn replay_hand_asks(input: input::ReplayHandAsksInput) -> Result<output::ReplayHandAsksOutput, error::ReplayHandAsksError> {
+//!     todo!()
+//! }
+//!
+//! async fn report_gone(input: input::ReportGoneInput) -> Result<output::ReportGoneOutput, error::ReportGoneError> {
 //!     todo!()
 //! }
 //!

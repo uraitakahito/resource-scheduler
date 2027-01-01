@@ -1128,6 +1128,115 @@ impl ::std::convert::From<crate::error::Unavailable> for crate::error::EndRunErr
     }
 }
 
+/// Error type for the `ReportGone` operation.
+/// Each variant represents an error that can occur for the `ReportGone` operation.
+#[derive(::std::fmt::Debug)]
+pub enum ReportGoneError {
+    /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
+    ValidationException(crate::error::ValidationException),
+    /// 「手の道の間」なので、書かない（環境の受け持ちが、判じを host の file の仕組みへ切り替えている）。 送り直しても通らない。`SetManual` で外すまで、読む操作にだけ応える。
+    ManualMode(crate::error::ManualMode),
+    /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
+    Forbidden(crate::error::Forbidden),
+    /// 本文が上限より大きい。どの操作の前でも効く。
+    PayloadTooLarge(crate::error::PayloadTooLarge),
+    /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
+    InternalError(crate::error::InternalError),
+    /// 混んでいる・時間がかかりすぎた。読む操作は、少し待って送り直す。 書く操作は、書けたか分からないので、送り直す前に読む操作（`ListPermits`・`GetLines`）で確かめる。
+    Unavailable(crate::error::Unavailable),
+}
+impl ::std::fmt::Display for ReportGoneError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self {
+            ReportGoneError::ValidationException(_inner) => _inner.fmt(f),
+            ReportGoneError::ManualMode(_inner) => _inner.fmt(f),
+            ReportGoneError::Forbidden(_inner) => _inner.fmt(f),
+            ReportGoneError::PayloadTooLarge(_inner) => _inner.fmt(f),
+            ReportGoneError::InternalError(_inner) => _inner.fmt(f),
+            ReportGoneError::Unavailable(_inner) => _inner.fmt(f),
+        }
+    }
+}
+impl ReportGoneError {
+    /// Returns `true` if the error kind is `ReportGoneError::ValidationException`.
+    pub fn is_validation_exception(&self) -> bool {
+        matches!(&self, ReportGoneError::ValidationException(_))
+    }
+    /// Returns `true` if the error kind is `ReportGoneError::ManualMode`.
+    pub fn is_manual_mode(&self) -> bool {
+        matches!(&self, ReportGoneError::ManualMode(_))
+    }
+    /// Returns `true` if the error kind is `ReportGoneError::Forbidden`.
+    pub fn is_forbidden(&self) -> bool {
+        matches!(&self, ReportGoneError::Forbidden(_))
+    }
+    /// Returns `true` if the error kind is `ReportGoneError::PayloadTooLarge`.
+    pub fn is_payload_too_large(&self) -> bool {
+        matches!(&self, ReportGoneError::PayloadTooLarge(_))
+    }
+    /// Returns `true` if the error kind is `ReportGoneError::InternalError`.
+    pub fn is_internal_error(&self) -> bool {
+        matches!(&self, ReportGoneError::InternalError(_))
+    }
+    /// Returns `true` if the error kind is `ReportGoneError::Unavailable`.
+    pub fn is_unavailable(&self) -> bool {
+        matches!(&self, ReportGoneError::Unavailable(_))
+    }
+    /// Returns the error name string by matching the correct variant.
+    pub fn name(&self) -> &'static str {
+        match &self {
+            ReportGoneError::ValidationException(_inner) => _inner.name(),
+            ReportGoneError::ManualMode(_inner) => _inner.name(),
+            ReportGoneError::Forbidden(_inner) => _inner.name(),
+            ReportGoneError::PayloadTooLarge(_inner) => _inner.name(),
+            ReportGoneError::InternalError(_inner) => _inner.name(),
+            ReportGoneError::Unavailable(_inner) => _inner.name(),
+        }
+    }
+}
+impl ::std::error::Error for ReportGoneError {
+    fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
+        match &self {
+            ReportGoneError::ValidationException(_inner) => Some(_inner),
+            ReportGoneError::ManualMode(_inner) => Some(_inner),
+            ReportGoneError::Forbidden(_inner) => Some(_inner),
+            ReportGoneError::PayloadTooLarge(_inner) => Some(_inner),
+            ReportGoneError::InternalError(_inner) => Some(_inner),
+            ReportGoneError::Unavailable(_inner) => Some(_inner),
+        }
+    }
+}
+impl ::std::convert::From<crate::error::ValidationException> for crate::error::ReportGoneError {
+    fn from(variant: crate::error::ValidationException) -> crate::error::ReportGoneError {
+        Self::ValidationException(variant)
+    }
+}
+impl ::std::convert::From<crate::error::ManualMode> for crate::error::ReportGoneError {
+    fn from(variant: crate::error::ManualMode) -> crate::error::ReportGoneError {
+        Self::ManualMode(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Forbidden> for crate::error::ReportGoneError {
+    fn from(variant: crate::error::Forbidden) -> crate::error::ReportGoneError {
+        Self::Forbidden(variant)
+    }
+}
+impl ::std::convert::From<crate::error::PayloadTooLarge> for crate::error::ReportGoneError {
+    fn from(variant: crate::error::PayloadTooLarge) -> crate::error::ReportGoneError {
+        Self::PayloadTooLarge(variant)
+    }
+}
+impl ::std::convert::From<crate::error::InternalError> for crate::error::ReportGoneError {
+    fn from(variant: crate::error::InternalError) -> crate::error::ReportGoneError {
+        Self::InternalError(variant)
+    }
+}
+impl ::std::convert::From<crate::error::Unavailable> for crate::error::ReportGoneError {
+    fn from(variant: crate::error::Unavailable) -> crate::error::ReportGoneError {
+        Self::Unavailable(variant)
+    }
+}
+
 /// Error type for the `ListRuns` operation.
 /// Each variant represents an error that can occur for the `ListRuns` operation.
 #[derive(::std::fmt::Debug)]
