@@ -85,6 +85,7 @@ impl Stored {
             from: self.from,
             until: self.until,
             light: self.light,
+            kinds: self.kinds.clone(),
             held_until: self.held_until,
         }
     }
@@ -132,6 +133,7 @@ pub(crate) fn kind_model(kind: Kind) -> model::Kind {
         Kind::Image => model::Kind::Image,
         Kind::Script => model::Kind::Script,
         Kind::Blender => model::Kind::Blender,
+        Kind::Shot => model::Kind::Shot,
     }
 }
 
@@ -143,6 +145,7 @@ pub(crate) fn kind_core(kind: &model::Kind) -> Kind {
         model::Kind::Image => Kind::Image,
         model::Kind::Script => Kind::Script,
         model::Kind::Blender => Kind::Blender,
+        model::Kind::Shot => Kind::Shot,
     }
 }
 

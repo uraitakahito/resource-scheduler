@@ -46,7 +46,8 @@ impl Scope {
     pub fn check(&self) -> Result<(), String> {
         if self.kinds.is_empty() || self.kinds.iter().any(|kind| !kind.is_light()) {
             return Err(
-                "kinds は、軽い割り当ての種（cargo・vitest・playwright）を 1 つ以上".to_owned(),
+                "kinds は、軽い割り当ての種（cargo・vitest・playwright・shot）を 1 つ以上"
+                    .to_owned(),
             );
         }
         let counts = [

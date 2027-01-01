@@ -3382,7 +3382,8 @@
           "playwright",
           "image",
           "script",
-          "blender"
+          "blender",
+          "shot"
         ]
       },
       "Lines": {
@@ -3859,7 +3860,7 @@
           },
           "light": {
             "type": "boolean",
-            "description": "軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。"
+            "description": "軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。\nshot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。"
           },
           "raw": {
             "type": "boolean"
@@ -4550,7 +4551,7 @@
             "items": {
               "$ref": "#/components/schemas/Kind"
             },
-            "description": "自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。"
+            "description": "自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright・shot）。"
           },
           "maxMinutes": {
             "type": "number",
