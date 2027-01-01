@@ -4,10 +4,10 @@
 # （出した後も、本が前のバージョンを案内したままにならないように）。
 #   見る形: image の名 `resource-scheduler:v<バージョン>`（バージョンは `<数>.<数>.<数>`（4 つ以上の組も当てて落とす）と、付くなら `-rc.1` などの後ろ。
 #   `v<version>` のような置き字は見ない）
-#   1. 当たったバージョンが、みな Cargo.toml の初めの `version = "…"` の行の値と同じ
+#   1. 当たったバージョンが、全て Cargo.toml の初めの `version = "…"` の行の値と同じ
 #   2. 見る file のどれにも、当たる物が 1 つはある（書き写す所を消して、確かめが空振りするのを止める）
 # Cargo.toml のバージョンが pre-release（`-` の付く物。rc など）の時は、docs は前に出したバージョンを指したままにする
-# （DevOps Engineer メンバーが起こすのは、出したバージョン）。その間は 1 の代わりに、当たったバージョンがみな同じで、pre-release でも、
+# （DevOps Engineer メンバーが起こすのは、出したバージョン）。その間は 1 の代わりに、当たったバージョンが全て同じで、pre-release でも、
 # これから出すバージョン（1.3.0-rc.1 の時の 1.3.0）でもないことを見る。
 # 1 つでも外れれば、file と行を出して exit 1。
 # 使い方: ci/check-docs-version.sh [Cargo.toml の path [file…]]
@@ -63,7 +63,7 @@ if bad:
     print(f'NG: 書き写したバージョンが Cargo.toml のバージョン {version} と合わない（上の行）。release の手順（docs/src/release.md）の 1 で、バージョンを上げる PR に一緒に直す', file=sys.stderr)
     sys.exit(1)
 if prerelease:
-    print(f'ok: Cargo.toml のバージョン {version} は pre-release。書き写したバージョンは、みな出したバージョン {seen[0][0]} でそろっている')
+    print(f'ok: Cargo.toml のバージョン {version} は pre-release。書き写したバージョンは、全て出したバージョン {seen[0][0]} でそろっている')
 else:
-    print(f'ok: 書き写したバージョンは、みな Cargo.toml のバージョン {version} と同じ')
+    print(f'ok: 書き写したバージョンは、全て Cargo.toml のバージョン {version} と同じ')
 PY
