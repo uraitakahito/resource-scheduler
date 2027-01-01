@@ -376,6 +376,13 @@ pub(crate) fn de_place_permit(
                             builder = builder.set_minutes(v);
                         }
                     }
+                    "pair" => {
+                        builder = builder.set_pair(
+                            ::aws_smithy_json::deserialize::token::expect_bool_or_null(
+                                tokens.next(),
+                            )?,
+                        );
+                    }
                     "per30" => {
                         builder = builder.set_per30(
                             ::aws_smithy_json::deserialize::token::expect_number_or_null(

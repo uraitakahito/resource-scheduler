@@ -33,6 +33,9 @@ pub fn ser_permit(
         object.key("light").boolean(input.light);
     }
     {
+        object.key("pair").boolean(input.pair);
+    }
+    {
         object.key("raw").boolean(input.raw);
     }
     {

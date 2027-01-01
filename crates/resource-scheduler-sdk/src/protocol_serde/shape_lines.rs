@@ -208,6 +208,15 @@ where
                                     builder = builder.set_blender_run_seconds(v);
                                 }
                             }
+                            "pairRunMinutes" => {
+                                builder = builder.set_pair_run_minutes(
+                                    ::aws_smithy_json::deserialize::token::expect_number_or_null(
+                                        tokens.next(),
+                                    )?
+                                    .map(i32::try_from)
+                                    .transpose()?,
+                                );
+                            }
                             _ => ::aws_smithy_json::deserialize::token::skip_value(tokens)?,
                         }
                     }
@@ -328,6 +337,12 @@ pub fn ser_lines(
         object.key("blenderRunSeconds").number(
             #[allow(clippy::useless_conversion)]
             ::aws_smithy_types::Number::NegInt((input.blender_run_seconds).into()),
+        );
+    }
+    if let Some(var_1) = &input.pair_run_minutes {
+        object.key("pairRunMinutes").number(
+            #[allow(clippy::useless_conversion)]
+            ::aws_smithy_types::Number::NegInt((*var_1).into()),
         );
     }
     Ok(())

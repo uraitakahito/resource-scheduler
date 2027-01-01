@@ -62,6 +62,12 @@ pub(crate) struct Stored {
     shape: String,
     print: String,
     target: Option<String>,
+    /// 軽い形で流した回（local-91 の C）。
+    shaped: bool,
+    /// 始める時に決めた長さの上限（秒）。
+    cap_secs: Option<i64>,
+    /// 流れている間の 1 分の load の最大。
+    load_max: Option<f64>,
     command: String,
     load1: f64,
     pid: Option<i64>,
@@ -86,7 +92,7 @@ macro_rules! columns {
         "id, key, project, role, kind, mode, at_ms, permit_id, light, worktree, real_worktree, repo, dir,
          shape, print,
          target, command, load1, pid, pid_started, idle, beat_ms, ended_ms, ended_how, seconds, status,
-         signal, stopped, stuck, built, unknown_ms,
+         signal, stopped, stuck, built, unknown_ms, shaped, cap_secs, load_max,
          (select from_at from permits where permits.id = runs.permit_id) as permit_from"
     };
 }
@@ -116,6 +122,9 @@ impl Stored {
             shape: row.try_get("shape")?,
             print: row.try_get("print")?,
             target: row.try_get("target")?,
+            shaped: row.try_get("shaped")?,
+            cap_secs: row.try_get("cap_secs")?,
+            load_max: row.try_get("load_max")?,
             command: row.try_get("command")?,
             load1: row.try_get("load1")?,
             pid: row.try_get("pid")?,
@@ -175,6 +184,8 @@ impl Stored {
             shape: self.shape.clone(),
             print: self.print.clone(),
             target: self.target.clone(),
+            shaped: self.shaped,
+            cap: self.cap_secs,
             idle: self.idle,
             end: self.ended_ms.map(|_| Ended {
                 seconds: self.seconds.unwrap_or(0.0),
@@ -203,6 +214,9 @@ impl Stored {
             permit: self.permit_id,
             permit_from: self.permit_from.map(DateTime::from_secs),
             light: self.light,
+            shaped: self.shaped,
+            cap: self.cap_secs.and_then(|cap| i32::try_from(cap).ok()),
+            load_max: self.load_max,
             worktree: self.worktree.clone(),
             real_worktree: self.real_worktree.clone(),
             repo: self.repo.clone(),
@@ -460,6 +474,15 @@ fn refusal(
         Why::LightShape(problem) => {
             out.reason = RefusalReason::LightShape;
             out.problem = Some(problem);
+        }
+        Why::PairShape(problem) => {
+            out.reason = RefusalReason::PairShape;
+            out.problem = Some(problem);
+        }
+        Why::PairSoon { partner, from } => {
+            out.reason = RefusalReason::PairSoon;
+            out.partner = permit(partner);
+            out.until = Some(DateTime::from_secs(from));
         }
         Why::LightClash {
             run: id,
@@ -755,6 +778,8 @@ async fn begin(
             mode,
             permit,
             light,
+            shaped,
+            cap,
         } => {
             let stored = Stored {
                 id: asked.id,
@@ -777,6 +802,9 @@ async fn begin(
                 shape: asked.shape,
                 print: asked.print,
                 target: asked.target,
+                shaped,
+                cap_secs: cap,
+                load_max: Some(asked.load1),
                 command: asked.command,
                 load1: asked.load1,
                 pid: asked.pid,
@@ -796,8 +824,8 @@ async fn begin(
             sqlx::query(
                 "insert into runs (id, key, project, role, kind, mode, at_ms, permit_id, light, worktree,
                    real_worktree, repo, dir, shape, print, target, command, load1, pid, pid_started,
-                   created_at, created_by)
-                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   shaped, cap_secs, load_max, created_at, created_by)
+                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             )
             .bind(&stored.id)
             .bind(&stored.key)
@@ -819,6 +847,9 @@ async fn begin(
             .bind(stored.load1)
             .bind(stored.pid)
             .bind(&stored.pid_started)
+            .bind(stored.shaped)
+            .bind(stored.cap_secs)
+            .bind(stored.load_max)
             .bind(db::now())
             .bind(by)
             .execute(&mut *tx)
@@ -920,6 +951,7 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         fresh: input.fresh.unwrap_or(false),
         carry: input.carry.unwrap_or(false),
         light_problem: optional("lightProblem", input.light_problem.as_deref())?,
+        light_read: input.light_read.unwrap_or(false),
         target: asked.target.clone(),
         render: input.render.unwrap_or(false),
         processes: processes
@@ -988,12 +1020,15 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
     mode::ensure_service(&mut tx, OP).await?;
     let now_ms = db::now_millis();
     let row = sqlx::query(concat!(
-        "update runs set beat_ms = ?, unknown_ms = null, idle = coalesce(?, idle)
+        "update runs set beat_ms = ?, unknown_ms = null, idle = coalesce(?, idle),
+           load_max = case when ? is null then load_max else max(coalesce(load_max, load1), ?) end
          where id = ? and ended_ms is null returning ",
         columns!()
     ))
     .bind(now_ms)
     .bind(input.idle)
+    .bind(load1)
+    .bind(load1)
     .bind(&id)
     .fetch_optional(&mut *tx)
     .await
@@ -1003,11 +1038,12 @@ pub async fn beat_run(db: Arc<Db>, input: BeatRunInput) -> Result<BeatRunOutput,
         .map(Stored::read)
         .transpose()
         .map_err(|e| Failure::db(OP, e))?;
-    // 軽い割り当てが重なる間の load の線。線の値は、覚えた組を使う（心拍は組を運ばない）。
+    // 重ねてよい割り当て（軽い・名指し）が重なる間の load の線。線の値は、覚えた組を使う（心拍は組を運ばない）。
     // 回の割り当ては、消した物・過ぎた物も読む（回が流れている間は、始めた時の割り当てで見続ける）。
+    // 重ねてよい割り当てかは light_stop が見る（名指しの割り当ての回も、後から始まった側なら止める。local-91 の C）。
     let mut partner = None;
     if let (Some(stored), Some(load1)) = (&stored, load1)
-        && let (Some(own), true) = (stored.permit_id, stored.light)
+        && let Some(own) = stored.permit_id
         && let Some(lines) = lines::stored(&mut *tx, OP).await?
         && let Some(own) = permits::find(&mut *tx, own, OP).await?
     {

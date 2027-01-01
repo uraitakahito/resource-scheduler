@@ -37,6 +37,8 @@ pub struct Lines {
     pub per30_minutes: i32,
     /// Blender の 1 回の長さの上限（秒）。
     pub blender_run_seconds: i32,
+    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+    pub pair_run_minutes: ::std::option::Option<i32>,
 }
 impl Lines {
     /// 割り当ての長さの上限（分）。
@@ -103,6 +105,10 @@ impl Lines {
     pub fn blender_run_seconds(&self) -> i32 {
         self.blender_run_seconds
     }
+    /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+    pub fn pair_run_minutes(&self) -> ::std::option::Option<i32> {
+        self.pair_run_minutes
+    }
 }
 impl crate::constrained::Constrained for crate::model::Lines {
     type Unconstrained = crate::model::lines_internal::Builder;
@@ -132,6 +138,9 @@ pub enum PlaceOutcome {
     Load,
     /// 置いた。
     Placed,
+    /// 重ねてよい形だが、相手の名指しの割り当てで軽い形の外の回が流れていて、その上限の終わり（`free`）が始まりより後なので、
+    /// 置いていない（0.6.0）。
+    Running,
 }
 pub(crate) mod place_outcome_internal {
     #[derive(Debug, PartialEq)]
@@ -141,7 +150,7 @@ pub(crate) mod place_outcome_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#PlaceOutcome' failed to satisfy constraint: Member must satisfy enum value set: [placed, busy, load]"#
+                r#"Value provided for 'dev.resourcescheduler#PlaceOutcome' failed to satisfy constraint: Member must satisfy enum value set: [placed, busy, load, running]"#
             )
         }
     }
@@ -157,6 +166,7 @@ impl ::std::convert::TryFrom<&str> for PlaceOutcome {
             "busy" => Ok(PlaceOutcome::Busy),
             "load" => Ok(PlaceOutcome::Load),
             "placed" => Ok(PlaceOutcome::Placed),
+            "running" => Ok(PlaceOutcome::Running),
             _ => Err(crate::model::place_outcome_internal::ConstraintViolation(
                 s.to_owned(),
             )),
@@ -185,11 +195,12 @@ impl PlaceOutcome {
             PlaceOutcome::Busy => "busy",
             PlaceOutcome::Load => "load",
             PlaceOutcome::Placed => "placed",
+            PlaceOutcome::Running => "running",
         }
     }
     /// Returns all the `&str` representations of the enum members.
     pub const fn values() -> &'static [&'static str] {
-        &["busy", "load", "placed"]
+        &["busy", "load", "placed", "running"]
     }
 }
 impl ::std::convert::AsRef<str> for PlaceOutcome {
@@ -228,6 +239,8 @@ pub struct Permit {
     pub until: ::aws_smithy_types::DateTime,
     /// 軽い割り当て（別の Key の軽い割り当て 1 つと重ねてよい）。
     pub light: bool,
+    /// 名指しの割り当て（環境の受け持ちが、重なる間は軽い形で流す条件で重ねてよいと名指した割り当て。0.6.0）。
+    pub pair: bool,
     /// 素で打つ印。
     pub raw: bool,
     /// push を待たせる印。
@@ -272,6 +285,10 @@ impl Permit {
     /// 軽い割り当て（別の Key の軽い割り当て 1 つと重ねてよい）。
     pub fn light(&self) -> bool {
         self.light
+    }
+    /// 名指しの割り当て（環境の受け持ちが、重なる間は軽い形で流す条件で重ねてよいと名指した割り当て。0.6.0）。
+    pub fn pair(&self) -> bool {
+        self.pair
     }
     /// 素で打つ印。
     pub fn raw(&self) -> bool {
@@ -658,6 +675,12 @@ pub struct Run {
     pub permit_from: ::std::option::Option<::aws_smithy_types::DateTime>,
     /// 軽い割り当ての内の回。
     pub light: bool,
+    /// 軽い形で流した回（host が形を読み、軽い形だった。0.6.0）。
+    pub shaped: bool,
+    /// 始める時に決めた、この回の長さの上限（秒。名指しの割り当ての回。無ければ既定の上限）。
+    pub cap: ::std::option::Option<i32>,
+    /// 流れている間の 1 分の load の最大（始まりと心拍で読んだ物。0.6.0）。
+    pub load_max: ::std::option::Option<f64>,
     #[allow(missing_docs)] // documentation missing in model
     pub worktree: ::std::string::String,
     /// worktree の実の path（symlink を解いた物）。
@@ -747,6 +770,18 @@ impl Run {
     /// 軽い割り当ての内の回。
     pub fn light(&self) -> bool {
         self.light
+    }
+    /// 軽い形で流した回（host が形を読み、軽い形だった。0.6.0）。
+    pub fn shaped(&self) -> bool {
+        self.shaped
+    }
+    /// 始める時に決めた、この回の長さの上限（秒。名指しの割り当ての回。無ければ既定の上限）。
+    pub fn cap(&self) -> ::std::option::Option<i32> {
+        self.cap
+    }
+    /// 流れている間の 1 分の load の最大（始まりと心拍で読んだ物。0.6.0）。
+    pub fn load_max(&self) -> ::std::option::Option<f64> {
+        self.load_max
     }
     #[allow(missing_docs)] // documentation missing in model
     pub fn worktree(&self) -> &str {
@@ -1762,6 +1797,10 @@ pub enum RefusalReason {
     LoadLimit,
     /// 割り当ての外で、短い物として流せない（`short`）。
     NotShort,
+    /// 名指しの割り当てが重なる間は、軽い形の外を流さない（`problem`。0.6.0）。
+    PairShape,
+    /// 名指しの割り当てで軽い形の外の回を始めるには、後に重なる相手（`partner`）の始まり（`until`）まで 1 分も無い（0.6.0）。
+    PairSoon,
     /// 30 分の回数を使い切った（`window`・`limit`・`next`・`inPermit`）。
     Per30Spent,
     /// 割り当ての回数を使い切った（`total`・`limit`）。
@@ -1775,7 +1814,7 @@ pub(crate) mod refusal_reason_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, heldOver, notShort]"#
+                r#"Value provided for 'dev.resourcescheduler#RefusalReason' failed to satisfy constraint: Member must satisfy enum value set: [lightShape, lightClash, runsSpent, busyKind, per30Spent, lightLoad, loadLimit, lightPair, heldOver, notShort, pairShape, pairSoon]"#
             )
         }
     }
@@ -1796,6 +1835,8 @@ impl ::std::convert::TryFrom<&str> for RefusalReason {
             "lightShape" => Ok(RefusalReason::LightShape),
             "loadLimit" => Ok(RefusalReason::LoadLimit),
             "notShort" => Ok(RefusalReason::NotShort),
+            "pairShape" => Ok(RefusalReason::PairShape),
+            "pairSoon" => Ok(RefusalReason::PairSoon),
             "per30Spent" => Ok(RefusalReason::Per30Spent),
             "runsSpent" => Ok(RefusalReason::RunsSpent),
             _ => Err(crate::model::refusal_reason_internal::ConstraintViolation(
@@ -1831,6 +1872,8 @@ impl RefusalReason {
             RefusalReason::LightShape => "lightShape",
             RefusalReason::LoadLimit => "loadLimit",
             RefusalReason::NotShort => "notShort",
+            RefusalReason::PairShape => "pairShape",
+            RefusalReason::PairSoon => "pairSoon",
             RefusalReason::Per30Spent => "per30Spent",
             RefusalReason::RunsSpent => "runsSpent",
         }
@@ -1846,6 +1889,8 @@ impl RefusalReason {
             "lightShape",
             "loadLimit",
             "notShort",
+            "pairShape",
+            "pairSoon",
             "per30Spent",
             "runsSpent",
         ]
@@ -3383,6 +3428,7 @@ pub(crate) mod lines_internal {
         pub(crate) max_runs: ::std::option::Option<i32>,
         pub(crate) per30_minutes: ::std::option::Option<i32>,
         pub(crate) blender_run_seconds: ::std::option::Option<i32>,
+        pub(crate) pair_run_minutes: ::std::option::Option<i32>,
     }
     impl Builder {
         /// 割り当ての長さの上限（分）。
@@ -3477,6 +3523,14 @@ pub(crate) mod lines_internal {
             self.blender_run_seconds = Some(input.into());
             self
         }
+        /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+        pub(crate) fn set_pair_run_minutes(
+            mut self,
+            input: Option<impl ::std::convert::Into<i32>>,
+        ) -> Self {
+            self.pair_run_minutes = input.map(|v| v.into());
+            self
+        }
         /// Consumes the builder and constructs a [`Lines`](crate::model::Lines).
         ///
         /// The builder fails to construct a [`Lines`](crate::model::Lines) if a [`ConstraintViolation`] occurs.
@@ -3533,6 +3587,7 @@ pub(crate) mod lines_internal {
                 blender_run_seconds: self
                     .blender_run_seconds
                     .ok_or(ConstraintViolation::MissingBlenderRunSeconds)?,
+                pair_run_minutes: self.pair_run_minutes,
             })
         }
     }
@@ -3626,6 +3681,7 @@ pub mod lines {
         pub(crate) max_runs: ::std::option::Option<i32>,
         pub(crate) per30_minutes: ::std::option::Option<i32>,
         pub(crate) blender_run_seconds: ::std::option::Option<i32>,
+        pub(crate) pair_run_minutes: ::std::option::Option<i32>,
     }
     impl Builder {
         /// 割り当ての長さの上限（分）。
@@ -3708,6 +3764,11 @@ pub mod lines {
             self.blender_run_seconds = Some(input);
             self
         }
+        /// 名指しの割り当ての、重なる間に始めた回の長さの上限（分）。無ければ 10（0.6.0 で足した欄。前の版の呼ぶ側の組には無い）。
+        pub fn pair_run_minutes(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.pair_run_minutes = input;
+            self
+        }
         /// Consumes the builder and constructs a [`Lines`](crate::model::Lines).
         ///
         /// The builder fails to construct a [`Lines`](crate::model::Lines) if you do not provide a value for all non-`Option`al members.
@@ -3763,6 +3824,7 @@ pub mod lines {
                 blender_run_seconds: self
                     .blender_run_seconds
                     .ok_or(ConstraintViolation::MissingBlenderRunSeconds)?,
+                pair_run_minutes: self.pair_run_minutes,
             })
         }
     }
@@ -3825,6 +3887,8 @@ pub mod permit {
         MissingUntil,
         /// `light` was not provided but it is required when building `Permit`.
         MissingLight,
+        /// `pair` was not provided but it is required when building `Permit`.
+        MissingPair,
         /// `raw` was not provided but it is required when building `Permit`.
         MissingRaw,
         /// `holds_pushes` was not provided but it is required when building `Permit`.
@@ -3863,6 +3927,10 @@ pub mod permit {
                     f,
                     "`light` was not provided but it is required when building `Permit`"
                 ),
+                ConstraintViolation::MissingPair => write!(
+                    f,
+                    "`pair` was not provided but it is required when building `Permit`"
+                ),
                 ConstraintViolation::MissingRaw => write!(
                     f,
                     "`raw` was not provided but it is required when building `Permit`"
@@ -3896,6 +3964,7 @@ pub mod permit {
         pub(crate) from: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) until: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) pair: ::std::option::Option<bool>,
         pub(crate) raw: ::std::option::Option<bool>,
         pub(crate) holds_pushes: ::std::option::Option<bool>,
         pub(crate) kinds: ::std::option::Option<::std::vec::Vec<crate::model::Kind>>,
@@ -3937,6 +4006,11 @@ pub mod permit {
         /// 軽い割り当て（別の Key の軽い割り当て 1 つと重ねてよい）。
         pub fn light(mut self, input: bool) -> Self {
             self.light = Some(input);
+            self
+        }
+        /// 名指しの割り当て（環境の受け持ちが、重なる間は軽い形で流す条件で重ねてよいと名指した割り当て。0.6.0）。
+        pub fn pair(mut self, input: bool) -> Self {
+            self.pair = Some(input);
             self
         }
         /// 素で打つ印。
@@ -3990,6 +4064,7 @@ pub mod permit {
                 from: self.from.ok_or(ConstraintViolation::MissingFrom)?,
                 until: self.until.ok_or(ConstraintViolation::MissingUntil)?,
                 light: self.light.ok_or(ConstraintViolation::MissingLight)?,
+                pair: self.pair.ok_or(ConstraintViolation::MissingPair)?,
                 raw: self.raw.ok_or(ConstraintViolation::MissingRaw)?,
                 holds_pushes: self
                     .holds_pushes
@@ -4100,6 +4175,8 @@ pub mod run {
         MissingAt,
         /// `light` was not provided but it is required when building `Run`.
         MissingLight,
+        /// `shaped` was not provided but it is required when building `Run`.
+        MissingShaped,
         /// `worktree` was not provided but it is required when building `Run`.
         MissingWorktree,
         /// `real_worktree` was not provided but it is required when building `Run`.
@@ -4149,6 +4226,10 @@ pub mod run {
                 ConstraintViolation::MissingLight => write!(
                     f,
                     "`light` was not provided but it is required when building `Run`"
+                ),
+                ConstraintViolation::MissingShaped => write!(
+                    f,
+                    "`shaped` was not provided but it is required when building `Run`"
                 ),
                 ConstraintViolation::MissingWorktree => write!(
                     f,
@@ -4210,6 +4291,9 @@ pub mod run {
         pub(crate) permit: ::std::option::Option<i64>,
         pub(crate) permit_from: ::std::option::Option<::aws_smithy_types::DateTime>,
         pub(crate) light: ::std::option::Option<bool>,
+        pub(crate) shaped: ::std::option::Option<bool>,
+        pub(crate) cap: ::std::option::Option<i32>,
+        pub(crate) load_max: ::std::option::Option<f64>,
         pub(crate) worktree: ::std::option::Option<::std::string::String>,
         pub(crate) real_worktree: ::std::option::Option<::std::string::String>,
         pub(crate) repo: ::std::option::Option<::std::string::String>,
@@ -4285,6 +4369,21 @@ pub mod run {
         /// 軽い割り当ての内の回。
         pub fn light(mut self, input: bool) -> Self {
             self.light = Some(input);
+            self
+        }
+        /// 軽い形で流した回（host が形を読み、軽い形だった。0.6.0）。
+        pub fn shaped(mut self, input: bool) -> Self {
+            self.shaped = Some(input);
+            self
+        }
+        /// 始める時に決めた、この回の長さの上限（秒。名指しの割り当ての回。無ければ既定の上限）。
+        pub fn cap(mut self, input: ::std::option::Option<i32>) -> Self {
+            self.cap = input;
+            self
+        }
+        /// 流れている間の 1 分の load の最大（始まりと心拍で読んだ物。0.6.0）。
+        pub fn load_max(mut self, input: ::std::option::Option<f64>) -> Self {
+            self.load_max = input;
             self
         }
         #[allow(missing_docs)] // documentation missing in model
@@ -4424,6 +4523,9 @@ pub mod run {
                 permit: self.permit,
                 permit_from: self.permit_from,
                 light: self.light.ok_or(ConstraintViolation::MissingLight)?,
+                shaped: self.shaped.ok_or(ConstraintViolation::MissingShaped)?,
+                cap: self.cap,
+                load_max: self.load_max,
                 worktree: self.worktree.ok_or(ConstraintViolation::MissingWorktree)?,
                 real_worktree: self
                     .real_worktree

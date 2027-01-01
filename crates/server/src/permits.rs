@@ -7,7 +7,7 @@ use std::sync::Arc;
 use aws_smithy_types::DateTime;
 use resource_scheduler_core::lines::Lines;
 use resource_scheduler_core::permit::{Ask, Kind, Placed, Slot, place};
-use resource_scheduler_core::run::{Held, Past, held_until};
+use resource_scheduler_core::run::{Held, Past, cap_secs, held_until};
 use resource_scheduler_sdk::error::{ListPermitsError, PlacePermitError, RemovePermitError};
 use resource_scheduler_sdk::input::{ListPermitsInput, PlacePermitInput, RemovePermitInput};
 use resource_scheduler_sdk::model::{self, PlaceOutcome, RemoveHow};
@@ -37,6 +37,7 @@ pub(crate) struct Stored {
     from: i64,
     until: i64,
     light: bool,
+    pair: bool,
     raw: bool,
     holds_pushes: bool,
     kinds: Vec<Kind>,
@@ -44,12 +45,14 @@ pub(crate) struct Stored {
     per30: Option<i64>,
     /// いつまでの後も、流れている回が在るので空けない時刻（DB の欄でなく、読んだ後に計算して入れる）。
     held_until: Option<i64>,
+    /// 内で流れている軽い形の外の回の、上限の終わり（DB の欄でなく、読んだ後に計算して入れる。local-91 の C）。
+    unshaped_until: Option<i64>,
 }
 
 /// 読む欄の並び（SQL の字に埋める。SQL は字の定数だけで組む）。
 macro_rules! columns {
     () => {
-        "id, key, project, what, from_at, until_at, light, raw, holds_pushes, kinds, runs, per30"
+        "id, key, project, what, from_at, until_at, light, pair, raw, holds_pushes, kinds, runs, per30"
     };
 }
 
@@ -64,12 +67,14 @@ impl Stored {
             from: row.try_get("from_at")?,
             until: row.try_get("until_at")?,
             light: row.try_get("light")?,
+            pair: row.try_get("pair")?,
             raw: row.try_get("raw")?,
             holds_pushes: row.try_get("holds_pushes")?,
             kinds: kinds.split(',').filter_map(Kind::parse).collect(),
             runs: row.try_get("runs")?,
             per30: row.try_get("per30")?,
             held_until: None,
+            unshaped_until: None,
         })
     }
 
@@ -85,8 +90,10 @@ impl Stored {
             from: self.from,
             until: self.until,
             light: self.light,
+            pair: self.pair,
             kinds: self.kinds.clone(),
             held_until: self.held_until,
+            unshaped_until: self.unshaped_until,
         }
     }
 
@@ -98,6 +105,7 @@ impl Stored {
             from: self.from,
             until: self.until,
             light: self.light,
+            pair: self.pair,
             kinds: self.kinds.clone(),
             runs: self.runs,
             per30: self.per30,
@@ -115,6 +123,7 @@ impl Stored {
             from: DateTime::from_secs(self.from),
             until: DateTime::from_secs(self.until),
             light: self.light,
+            pair: self.pair,
             raw: self.raw,
             holds_pushes: self.holds_pushes,
             kinds: self.kinds.iter().map(|kind| kind_model(*kind)).collect(),
@@ -243,9 +252,20 @@ pub(crate) async fn holding(
     for permit in &mut permits {
         permit.held_until = held_until(now_ms, permit.id, permit.until, &open, lines)
             .filter(|held| *held > permit.until);
+        permit.unshaped_until = unshaped_until(now_ms, permit.id, &open, lines);
     }
     permits.retain(|permit| permit.until > now || permit.held_until.is_some());
     Ok(permits)
+}
+
+/// 割り当て `permit` の内で流れている、軽い形の外の回の上限の終わり（秒。いちばん遅い物）。無ければ `None`
+/// （名指しの割り当ての上に 2 つ目を置く時に見る。local-91 の C）。
+fn unshaped_until(now_ms: i64, permit: i64, open: &[Past], lines: &Lines) -> Option<i64> {
+    open.iter()
+        .filter(|run| run.permit == Some(permit) && !run.light && !run.shaped)
+        .map(|run| run.at_ms / 1000 + cap_secs(run, lines))
+        .filter(|until| *until * 1000 > now_ms)
+        .max()
 }
 
 /// 番号の割り当てを、API の形で読む（消した物・過ぎた物も）。
@@ -274,9 +294,9 @@ pub(crate) async fn insert(
         .collect::<Vec<_>>()
         .join(",");
     let id: i64 = sqlx::query_scalar(
-        "insert into permits (key, project, what, from_at, until_at, light, raw, holds_pushes,
+        "insert into permits (key, project, what, from_at, until_at, light, pair, raw, holds_pushes,
            kinds, runs, per30, created_at, created_by)
-         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
+         values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id",
     )
     .bind(&ask.key)
     .bind(project)
@@ -284,6 +304,7 @@ pub(crate) async fn insert(
     .bind(from)
     .bind(until)
     .bind(ask.light)
+    .bind(ask.pair)
     .bind(ask.raw)
     .bind(ask.holds_pushes)
     .bind(&kinds_text)
@@ -302,12 +323,14 @@ pub(crate) async fn insert(
         from,
         until,
         light: ask.light,
+        pair: ask.pair,
         raw: ask.raw,
         holds_pushes: ask.holds_pushes,
         kinds: ask.kinds.clone(),
         runs: ask.runs,
         per30: ask.per30,
         held_until: None,
+        unshaped_until: None,
     })
 }
 
@@ -332,6 +355,7 @@ pub async fn place_permit(
         minutes: i64::from(input.minutes),
         start: input.start.map(|at| at.secs()),
         light: input.light.unwrap_or(false),
+        pair: input.pair.unwrap_or(false),
         raw: input.raw.unwrap_or(false),
         holds_pushes: input.holds_pushes.unwrap_or(false),
         kinds,
@@ -375,6 +399,7 @@ pub async fn place_permit(
                 from,
                 until,
                 light = ask.light,
+                pair = ask.pair,
                 by,
                 "割り当てを置いた"
             );
@@ -398,6 +423,13 @@ pub async fn place_permit(
             permit: None,
             holding: pick(&holding),
             free: None,
+            now: DateTime::from_secs(now),
+        },
+        Placed::Running { holding, free } => PlacePermitOutput {
+            outcome: PlaceOutcome::Running,
+            permit: None,
+            holding: pick(&holding),
+            free: Some(DateTime::from_secs(free)),
             now: DateTime::from_secs(now),
         },
     };
