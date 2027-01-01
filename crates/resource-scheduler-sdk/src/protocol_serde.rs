@@ -45,6 +45,8 @@ pub(crate) mod shape_remove_permit;
 
 pub(crate) mod shape_replay_hand_asks;
 
+pub(crate) mod shape_report_gone;
+
 pub(crate) mod shape_set_auto;
 
 pub(crate) mod shape_set_manual;
@@ -124,6 +126,8 @@ pub(crate) mod shape_put_scope_output;
 pub(crate) mod shape_remove_permit_output;
 
 pub(crate) mod shape_replay_hand_asks_output;
+
+pub(crate) mod shape_report_gone_output;
 
 pub(crate) mod shape_set_auto_output;
 

@@ -14,6 +14,6 @@
 
 `runOverCap` を受け取ったら、host でその回の process（`run.pid`）が残っていないかを確かめる。
 
-`runUnknown` を受け取ったら、host でその回の process（`run.pid`）を確かめる。居なければ、回を終わった事にする（`BeginRun` の `gone`）。
+`runUnknown` を受け取ったら、host でその回の process（`run.pid`）を確かめる。居なければ、回を終わった事にする（[回](runs.md)の「居ない回を片付ける」。操作 `ReportGone`）。
 
 `askExpired` は、頼んだメンバー（`key`）と受け持ちに伝える。まだ要るなら、頼んだ側が新しい `id` で頼み直す。

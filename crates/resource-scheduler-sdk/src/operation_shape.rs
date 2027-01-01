@@ -418,6 +418,44 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for End
     }
 }
 
+/// host が「居ない」と確かめた回を片付ける（回を始めない者が、host で process を確かめた後に呼ぶ。知らせ `runUnknown` を 受け取った見回りなど）。 - 片付け方は、`BeginRun` の `gone` と同じ: 終わりの無い回は終わった回にし（`endedHow` は `gone`。長さの覚えにはしない）、 止めきれなかった process の印（`stuck`）が残る回は、その印を外す。記録の pid・その始まった時刻と合う回だけ。 - 知らない `id`・合わない回・もう片付いた回は、何も替えない（誤りにしない）。
+pub struct ReportGone;
+
+impl ::aws_smithy_http_server::operation::OperationShape for ReportGone {
+    const ID: ::aws_smithy_http_server::shape_id::ShapeId =
+        ::aws_smithy_http_server::shape_id::ShapeId::new(
+            "dev.resourcescheduler#ReportGone",
+            "dev.resourcescheduler",
+            "ReportGone",
+        );
+
+    type Input = crate::input::ReportGoneInput;
+    type Output = crate::output::ReportGoneOutput;
+    type Error = crate::error::ReportGoneError;
+}
+
+impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for ReportGone {
+    type RequestFmt = ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::sensitivity::uri::MakeUri<
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+            ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        >,
+    >;
+    type ResponseFmt = ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt<
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+        ::aws_smithy_http_server::instrumentation::MakeIdentity,
+    >;
+
+    fn request_fmt() -> Self::RequestFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::RequestFmt::new()
+    }
+
+    fn response_fmt() -> Self::ResponseFmt {
+        ::aws_smithy_http_server::instrumentation::sensitivity::ResponseFmt::new()
+    }
+}
+
 /// 流れている回（終わりの無い回と、止めきれなかった process が残る回）。始めた順。 終わりの知らせの無い回は、始まりから `runningMaxMinutes`（覚えた線の値）を過ぎたら、流れていると読まない。
 pub struct ListRuns;
 

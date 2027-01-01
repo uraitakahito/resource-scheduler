@@ -1483,6 +1483,88 @@ async fn a_beat_stops_the_later_light_permit_when_load_is_over_the_line() {
 }
 
 #[tokio::test]
+async fn gone_runs_can_be_reported_without_beginning_a_run() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    app.begin("run-0001", "member-a", json!({})).await;
+    let report = |gone: Value| {
+        app.json(
+            Method::POST,
+            "/runs/gone",
+            json!({ "gone": gone, "by": "patrol" }),
+        )
+    };
+    let started = "Thu Dec 31 12:00:00 2026";
+    // 記録の pid・その始まった時刻と合わない知らせ、知らない id では、何も替えない（誤りにもしない）。
+    let (status, _, wrong) = report(json!([
+        { "id": "run-0001", "pid": 9999 },
+        { "id": "run-0001", "pid": 4242, "pidStarted": "Thu Dec 31 12:00:01 2026" },
+        { "id": "run-9999", "pid": 4242 },
+    ]))
+    .await;
+    assert_eq!(status, StatusCode::OK, "{wrong}");
+    assert_eq!(wrong["ended"], json!([]));
+    assert_eq!(wrong["cleared"], json!([]));
+    assert_eq!(app.running_ids().await, ["run-0001"]);
+    // 合う知らせで、終わりの無い回が終わった回になる（同じ種の次の回が始められる）。
+    let (_, _, done) =
+        report(json!([{ "id": "run-0001", "pid": 4242, "pidStarted": started }])).await;
+    assert_eq!(done["ended"], json!(["run-0001"]));
+    assert_eq!(done["cleared"], json!([]));
+    assert!(app.running_ids().await.is_empty());
+    let late = app.end("run-0001", 3.0).await;
+    assert_eq!(late["ended"], false);
+    assert_eq!(late["run"]["endedHow"], "gone");
+    // もう片付いた回を送り直しても、何も替えない。
+    let (_, _, again) =
+        report(json!([{ "id": "run-0001", "pid": 4242, "pidStarted": started }])).await;
+    assert_eq!(again["ended"], json!([]));
+    // 止めきれなかった process の印が残る回は、その印を外す。
+    assert_eq!(
+        app.begin("run-0002", "member-a", json!({})).await["outcome"],
+        "go"
+    );
+    app.json(
+        Method::POST,
+        "/runs/run-0002/end",
+        json!({ "seconds": 300.0, "stuck": true, "by": "member" }),
+    )
+    .await;
+    assert_eq!(app.running_ids().await, ["run-0002"]);
+    let (_, _, cleared) =
+        report(json!([{ "id": "run-0002", "pid": 4242, "pidStarted": started }])).await;
+    assert_eq!(cleared["ended"], json!([]));
+    assert_eq!(cleared["cleared"], json!(["run-0002"]));
+    assert!(app.running_ids().await.is_empty());
+}
+
+#[tokio::test]
+async fn a_gone_report_needs_one_to_two_hundred_runs() {
+    let app = App::new().await;
+    let report = |gone: Value| {
+        app.json(
+            Method::POST,
+            "/runs/gone",
+            json!({ "gone": gone, "by": "patrol" }),
+        )
+    };
+    let (status, kind, _) = report(json!([])).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    let many: Vec<Value> = (0..201)
+        .map(|n| json!({ "id": format!("run-{n:04}") }))
+        .collect();
+    let (status, kind, _) = report(json!(many)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(kind.as_deref(), Some("ValidationException"));
+    let (status, _, ok) = report(json!(many[..200])).await;
+    assert_eq!(status, StatusCode::OK, "{ok}");
+    // 回の id の形でない物は断る。
+    let (status, _, _) = report(json!([{ "id": "x" }])).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
 async fn an_end_is_written_once_and_a_stuck_mark_can_be_cleared() {
     let app = App::new().await;
     app.place("member-a", json!({})).await;
@@ -2339,6 +2421,11 @@ async fn nothing_is_written_while_manual() {
             Method::POST,
             "/runs/run-0001/end",
             json!({ "seconds": 3.0, "by": "member" }),
+        ),
+        (
+            Method::POST,
+            "/runs/gone",
+            json!({ "gone": [{ "id": "run-0001", "pid": 4242 }], "by": "patrol" }),
         ),
         (Method::POST, "/notices/1/take", json!({ "by": "devops-a" })),
         (

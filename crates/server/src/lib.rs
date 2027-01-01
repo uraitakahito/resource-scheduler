@@ -95,6 +95,7 @@ pub fn app_with(
         .begin_shot(with_db_write!(runs::begin_shot))
         .beat_run(with_db_write!(runs::beat_run))
         .end_run(with_db_write!(runs::end_run))
+        .report_gone(with_db_write!(runs::report_gone))
         .list_runs(with_db!(runs::list_runs))
         .list_notices(with_db!(notices::list_notices))
         .take_notice(with_db_write!(notices::take_notice))

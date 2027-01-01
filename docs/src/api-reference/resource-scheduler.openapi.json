@@ -1659,6 +1659,97 @@
         ]
       }
     },
+    "/runs/gone": {
+      "post": {
+        "description": "host が「居ない」と確かめた回を片付ける（回を始めない者が、host で process を確かめた後に呼ぶ。知らせ `runUnknown` を\n受け取った見回りなど）。\n\n- 片付け方は、`BeginRun` の `gone` と同じ: 終わりの無い回は終わった回にし（`endedHow` は `gone`。長さの覚えにはしない）、\n  止めきれなかった process の印（`stuck`）が残る回は、その印を外す。記録の pid・その始まった時刻と合う回だけ。\n- 知らない `id`・合わない回・もう片付いた回は、何も替えない（誤りにしない）。",
+        "operationId": "ReportGone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportGoneRequestContent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "ReportGone 200 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportGoneResponseContent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ValidationException 400 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationExceptionResponseContent"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden 403 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponseContent"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ManualMode 409 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualModeResponseContent"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PayloadTooLarge 413 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayloadTooLargeResponseContent"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "InternalError 500 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalErrorResponseContent"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Unavailable 503 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableResponseContent"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "回"
+        ]
+      }
+    },
     "/runs/{id}/beat": {
       "post": {
         "description": "流れている回の心拍。呼ぶ側は、回が流れている間、60 秒ごとに送る。\n\n- `load1` を添えると、軽い割り当てが重なる間に load が線（`lightStopLoad`）を越え、自分の割り当てが後から始まった時に、\n  `stop` を返す（呼ぶ側が回を止める）。線の値は、覚えた組を使う。\n- 知らない `id`・終わった回には `known: false` を返す。",
@@ -4110,6 +4201,55 @@
           "items",
           "now",
           "scope"
+        ]
+      },
+      "ReportGoneRequestContent": {
+        "type": "object",
+        "properties": {
+          "gone": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoneRun"
+            },
+            "description": "host が「居ない」と確かめた回（1 個から 200 個）。"
+          },
+          "by": {
+            "type": "string",
+            "description": "呼ぶ者の名（記録に残す）。"
+          }
+        },
+        "required": [
+          "by",
+          "gone"
+        ]
+      },
+      "ReportGoneResponseContent": {
+        "type": "object",
+        "properties": {
+          "ended": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "この呼びで、終わった回にした回の id（`gone` に並べた順）。"
+          },
+          "cleared": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "この呼びで、止めきれなかった process の印を外した回の id（`gone` に並べた順）。"
+          },
+          "now": {
+            "type": "string",
+            "description": "時刻（RFC 3339）。",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "cleared",
+          "ended",
+          "now"
         ]
       },
       "Run": {

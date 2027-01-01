@@ -435,6 +435,41 @@ impl EndRunOutput {
 }
 
 #[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
+pub struct ReportGoneOutput {
+    /// この呼びで、終わった回にした回の id（`gone` に並べた順）。
+    pub ended: ::std::vec::Vec<::std::string::String>,
+    /// この呼びで、止めきれなかった process の印を外した回の id（`gone` に並べた順）。
+    pub cleared: ::std::vec::Vec<::std::string::String>,
+    /// 時刻（RFC 3339）。
+    pub now: ::aws_smithy_types::DateTime,
+}
+impl ReportGoneOutput {
+    /// この呼びで、終わった回にした回の id（`gone` に並べた順）。
+    pub fn ended(&self) -> &[::std::string::String] {
+        use std::ops::Deref;
+        self.ended.deref()
+    }
+    /// この呼びで、止めきれなかった process の印を外した回の id（`gone` に並べた順）。
+    pub fn cleared(&self) -> &[::std::string::String] {
+        use std::ops::Deref;
+        self.cleared.deref()
+    }
+    /// 時刻（RFC 3339）。
+    pub fn now(&self) -> &::aws_smithy_types::DateTime {
+        &self.now
+    }
+}
+impl ReportGoneOutput {
+    /// Creates a new builder-style object to manufacture [`ReportGoneOutput`](crate::output::ReportGoneOutput).
+    pub fn builder() -> crate::output::report_gone_output::Builder {
+        crate::output::report_gone_output::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
 #[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
 pub struct ListRunsOutput {
     #[allow(missing_docs)] // documentation missing in model
@@ -1814,6 +1849,78 @@ pub mod end_run_output {
             Ok(crate::output::EndRunOutput {
                 ended: self.ended.ok_or(ConstraintViolation::MissingEnded)?,
                 run: self.run,
+                now: self.now.ok_or(ConstraintViolation::MissingNow)?,
+            })
+        }
+    }
+}
+/// See [`ReportGoneOutput`](crate::output::ReportGoneOutput).
+pub mod report_gone_output {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `ended` was not provided but it is required when building `ReportGoneOutput`.
+        MissingEnded,
+        /// `cleared` was not provided but it is required when building `ReportGoneOutput`.
+        MissingCleared,
+        /// `now` was not provided but it is required when building `ReportGoneOutput`.
+        MissingNow,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingEnded => write!(f, "`ended` was not provided but it is required when building `ReportGoneOutput`"),
+                ConstraintViolation::MissingCleared => write!(f, "`cleared` was not provided but it is required when building `ReportGoneOutput`"),
+                ConstraintViolation::MissingNow => write!(f, "`now` was not provided but it is required when building `ReportGoneOutput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::output::ReportGoneOutput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ReportGoneOutput`](crate::output::ReportGoneOutput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) ended: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) cleared: ::std::option::Option<::std::vec::Vec<::std::string::String>>,
+        pub(crate) now: ::std::option::Option<::aws_smithy_types::DateTime>,
+    }
+    impl Builder {
+        /// この呼びで、終わった回にした回の id（`gone` に並べた順）。
+        pub fn ended(mut self, input: ::std::vec::Vec<::std::string::String>) -> Self {
+            self.ended = Some(input);
+            self
+        }
+        /// この呼びで、止めきれなかった process の印を外した回の id（`gone` に並べた順）。
+        pub fn cleared(mut self, input: ::std::vec::Vec<::std::string::String>) -> Self {
+            self.cleared = Some(input);
+            self
+        }
+        /// 時刻（RFC 3339）。
+        pub fn now(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+            self.now = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ReportGoneOutput`](crate::output::ReportGoneOutput).
+        ///
+        /// The builder fails to construct a [`ReportGoneOutput`](crate::output::ReportGoneOutput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::output::ReportGoneOutput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::output::ReportGoneOutput, ConstraintViolation> {
+            Ok(crate::output::ReportGoneOutput {
+                ended: self.ended.ok_or(ConstraintViolation::MissingEnded)?,
+                cleared: self.cleared.ok_or(ConstraintViolation::MissingCleared)?,
                 now: self.now.ok_or(ConstraintViolation::MissingNow)?,
             })
         }

@@ -631,6 +631,38 @@ impl EndRunInput {
 #[derive(
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
+pub struct ReportGoneInput {
+    /// host が「居ない」と確かめた回（1 個から 200 個）。
+    pub gone: ::std::vec::Vec<crate::model::GoneRun>,
+    /// 呼ぶ者の名（記録に残す）。
+    pub by: ::std::string::String,
+}
+impl ReportGoneInput {
+    /// host が「居ない」と確かめた回（1 個から 200 個）。
+    pub fn gone(&self) -> &[crate::model::GoneRun] {
+        use std::ops::Deref;
+        self.gone.deref()
+    }
+    /// 呼ぶ者の名（記録に残す）。
+    pub fn by(&self) -> &str {
+        use std::ops::Deref;
+        self.by.deref()
+    }
+}
+impl crate::constrained::Constrained for crate::input::ReportGoneInput {
+    type Unconstrained = crate::input::report_gone_input_internal::Builder;
+}
+impl ReportGoneInput {
+    /// Creates a new builder-style object to manufacture [`ReportGoneInput`](crate::input::ReportGoneInput).
+    pub fn builder() -> crate::input::report_gone_input::Builder {
+        crate::input::report_gone_input::Builder::default()
+    }
+}
+
+#[allow(missing_docs)] // documentation missing in model
+#[derive(
+    ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
+)]
 pub struct ListRunsInput {}
 impl crate::constrained::Constrained for crate::input::ListRunsInput {
     type Unconstrained = crate::input::list_runs_input_internal::Builder;
@@ -3961,6 +3993,216 @@ pub mod end_run_input {
                 built: self.built,
                 by: self.by.ok_or(ConstraintViolation::MissingBy)?,
                 ended: self.ended,
+            })
+        }
+    }
+}
+/// See [`ReportGoneInput`](crate::input::ReportGoneInput).
+pub(crate) mod report_gone_input_internal {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[non_exhaustive]
+    #[allow(clippy::enum_variant_names)]
+    pub(crate) enum ConstraintViolation {
+        /// `gone` was not provided but it is required when building `ReportGoneInput`.
+        MissingGone,
+        /// Constraint violation occurred building member `gone` when building `ReportGoneInput`.
+        #[doc(hidden)]
+        Gone(crate::model::gone_runs_internal::ConstraintViolation),
+        /// `by` was not provided but it is required when building `ReportGoneInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingGone => write!(f, "`gone` was not provided but it is required when building `ReportGoneInput`"),
+                ConstraintViolation::Gone(_) => write!(f, "constraint violation occurred building member `gone` when building `ReportGoneInput`"),
+                ConstraintViolation::MissingBy => write!(f, "`by` was not provided but it is required when building `ReportGoneInput`"),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ConstraintViolation {
+        pub(crate) fn as_validation_exception_field(
+            self,
+            path: ::std::string::String,
+        ) -> crate::model::ValidationExceptionField {
+            match self {
+                ConstraintViolation::MissingGone => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/gone' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/gone",
+                },
+                ConstraintViolation::Gone(inner) => {
+                    inner.as_validation_exception_field(path + "/gone")
+                }
+                ConstraintViolation::MissingBy => crate::model::ValidationExceptionField {
+                    message: format!(
+                        "Value at '{}/by' failed to satisfy constraint: Member must not be null",
+                        path
+                    ),
+                    path: path + "/by",
+                },
+            }
+        }
+    }
+    impl ::std::convert::From<ConstraintViolation>
+        for ::aws_smithy_http_server::protocol::rest_json_1::rejection::RequestRejection
+    {
+        fn from(constraint_violation: ConstraintViolation) -> Self {
+            let first_validation_exception_field =
+                constraint_violation.as_validation_exception_field("".to_owned());
+            let validation_exception = crate::error::ValidationException {
+                message: format!(
+                    "1 validation error detected. {}",
+                    &first_validation_exception_field.message
+                ),
+                field_list: Some(vec![first_validation_exception_field]),
+            };
+            Self::ConstraintViolation(
+                                crate::protocol_serde::shape_validation_exception::ser_validation_exception_error(&validation_exception)
+                                    .expect("validation exceptions should never fail to serialize; please file a bug report under https://github.com/smithy-lang/smithy-rs/issues")
+                            )
+        }
+    }
+    impl ::std::convert::From<Builder>
+        for crate::constrained::MaybeConstrained<crate::input::ReportGoneInput>
+    {
+        fn from(builder: Builder) -> Self {
+            Self::Unconstrained(builder)
+        }
+    }
+    impl ::std::convert::TryFrom<Builder> for crate::input::ReportGoneInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ReportGoneInput`](crate::input::ReportGoneInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub(crate) struct Builder {
+        pub(crate) gone: ::std::option::Option<
+            crate::constrained::MaybeConstrained<
+                crate::constrained::gone_runs_constrained::GoneRunsConstrained,
+            >,
+        >,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// host が「居ない」と確かめた回（1 個から 200 個）。
+        pub(crate) fn set_gone(
+            mut self,
+            input: impl ::std::convert::Into<
+                crate::constrained::MaybeConstrained<
+                    crate::constrained::gone_runs_constrained::GoneRunsConstrained,
+                >,
+            >,
+        ) -> Self {
+            self.gone = Some(input.into());
+            self
+        }
+        /// 呼ぶ者の名（記録に残す）。
+        pub(crate) fn set_by(
+            mut self,
+            input: impl ::std::convert::Into<::std::string::String>,
+        ) -> Self {
+            self.by = Some(input.into());
+            self
+        }
+        /// Consumes the builder and constructs a [`ReportGoneInput`](crate::input::ReportGoneInput).
+        ///
+        /// The builder fails to construct a [`ReportGoneInput`](crate::input::ReportGoneInput) if a [`ConstraintViolation`] occurs.
+        ///
+        /// If the builder fails, it will return the _first_ encountered [`ConstraintViolation`].
+        pub fn build(self) -> Result<crate::input::ReportGoneInput, ConstraintViolation> {
+            self.build_enforcing_all_constraints()
+        }
+        fn build_enforcing_all_constraints(
+            self,
+        ) -> Result<crate::input::ReportGoneInput, ConstraintViolation> {
+            Ok(crate::input::ReportGoneInput {
+                gone: self
+                    .gone
+                    .map(|v| match v {
+                        crate::constrained::MaybeConstrained::Constrained(x) => Ok(x),
+                        crate::constrained::MaybeConstrained::Unconstrained(x) => x.try_into(),
+                    })
+                    .map(|res| res.map(|v| v.into()).map_err(ConstraintViolation::Gone))
+                    .transpose()?
+                    .ok_or(ConstraintViolation::MissingGone)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
+            })
+        }
+    }
+}
+/// See [`ReportGoneInput`](crate::input::ReportGoneInput).
+pub mod report_gone_input {
+
+    #[derive(::std::cmp::PartialEq, ::std::fmt::Debug)]
+    /// Holds one variant for each of the ways the builder can fail.
+    #[allow(clippy::enum_variant_names)]
+    pub enum ConstraintViolation {
+        /// `gone` was not provided but it is required when building `ReportGoneInput`.
+        MissingGone,
+        /// `by` was not provided but it is required when building `ReportGoneInput`.
+        MissingBy,
+    }
+    impl ::std::fmt::Display for ConstraintViolation {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                ConstraintViolation::MissingGone => write!(
+                    f,
+                    "`gone` was not provided but it is required when building `ReportGoneInput`"
+                ),
+                ConstraintViolation::MissingBy => write!(
+                    f,
+                    "`by` was not provided but it is required when building `ReportGoneInput`"
+                ),
+            }
+        }
+    }
+    impl ::std::error::Error for ConstraintViolation {}
+    impl ::std::convert::TryFrom<Builder> for crate::input::ReportGoneInput {
+        type Error = ConstraintViolation;
+
+        fn try_from(builder: Builder) -> ::std::result::Result<Self, Self::Error> {
+            builder.build()
+        }
+    }
+    /// A builder for [`ReportGoneInput`](crate::input::ReportGoneInput).
+    #[derive(::std::clone::Clone, ::std::default::Default, ::std::fmt::Debug)]
+    pub struct Builder {
+        pub(crate) gone: ::std::option::Option<::std::vec::Vec<crate::model::GoneRun>>,
+        pub(crate) by: ::std::option::Option<::std::string::String>,
+    }
+    impl Builder {
+        /// host が「居ない」と確かめた回（1 個から 200 個）。
+        pub fn gone(mut self, input: ::std::vec::Vec<crate::model::GoneRun>) -> Self {
+            self.gone = Some(input);
+            self
+        }
+        /// 呼ぶ者の名（記録に残す）。
+        pub fn by(mut self, input: ::std::string::String) -> Self {
+            self.by = Some(input);
+            self
+        }
+        /// Consumes the builder and constructs a [`ReportGoneInput`](crate::input::ReportGoneInput).
+        ///
+        /// The builder fails to construct a [`ReportGoneInput`](crate::input::ReportGoneInput) if you do not provide a value for all non-`Option`al members.
+        ///
+        pub fn build(self) -> Result<crate::input::ReportGoneInput, ConstraintViolation> {
+            self.build_enforcing_required_and_enum_traits()
+        }
+        fn build_enforcing_required_and_enum_traits(
+            self,
+        ) -> Result<crate::input::ReportGoneInput, ConstraintViolation> {
+            Ok(crate::input::ReportGoneInput {
+                gone: self.gone.ok_or(ConstraintViolation::MissingGone)?,
+                by: self.by.ok_or(ConstraintViolation::MissingBy)?,
             })
         }
     }
