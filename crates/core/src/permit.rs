@@ -18,22 +18,33 @@ pub enum Kind {
     Image,
     Script,
     Blender,
+    /// 撮り（Chrome の写し）。撮りだけの軽い割り当てに書く種で、回数には数えない（[`Kind::counts_runs`]）。
+    Shot,
 }
 
 impl Kind {
     /// 全ての種。
-    pub const ALL: [Kind; 6] = [
+    pub const ALL: [Kind; 7] = [
         Kind::Cargo,
         Kind::Vitest,
         Kind::Playwright,
         Kind::Image,
         Kind::Script,
         Kind::Blender,
+        Kind::Shot,
     ];
 
     /// 軽い割り当てに書ける種か。
     pub fn is_light(self) -> bool {
-        matches!(self, Kind::Cargo | Kind::Vitest | Kind::Playwright)
+        matches!(
+            self,
+            Kind::Cargo | Kind::Vitest | Kind::Playwright | Kind::Shot
+        )
+    }
+
+    /// 割り当ての回数（`runs`・`per30`）に数える回の種か。撮りは数えない。
+    pub fn counts_runs(self) -> bool {
+        self != Kind::Shot
     }
 
     /// 記録と API の字。
@@ -45,6 +56,7 @@ impl Kind {
             Kind::Image => "image",
             Kind::Script => "script",
             Kind::Blender => "blender",
+            Kind::Shot => "shot",
         }
     }
 
@@ -64,6 +76,8 @@ pub struct Slot {
     /// いつまで（Unix の秒）。新しく回を始めるのを止める時刻。
     pub until: i64,
     pub light: bool,
+    /// 種の欄（空なら、種を絞らない）。
+    pub kinds: Vec<Kind>,
     /// いつまでの後も、流れている回が在るので空けない時刻（Unix の秒）。無ければ、いつまでで空く。
     pub held_until: Option<i64>,
 }
@@ -144,7 +158,8 @@ pub fn check(ask: &Ask, lines: &Lines) -> Result<(), Refused> {
     if ask.light {
         if ask.kinds.is_empty() || !ask.kinds.iter().all(|kind| kind.is_light()) {
             return refuse(
-                "軽い割り当て（light）は種が要り、種は cargo・vitest・playwright だけ".to_owned(),
+                "軽い割り当て（light）は種が要り、種は cargo・vitest・playwright・shot だけ"
+                    .to_owned(),
             );
         }
         if ask.raw || ask.holds_pushes {
@@ -174,7 +189,7 @@ pub fn place(now: i64, live: &[Slot], ask: &Ask, lines: &Lines) -> Result<Placed
     if holding.is_empty() {
         return Ok(yes(start, length));
     }
-    if !(ask.light && joins_light(&holding, &ask.key, start, lines)) {
+    if !(ask.light && joins_light(&holding, ask, start, lines)) {
         return Ok(Placed::Busy {
             holding: ids(),
             free: next_free(&live, ask, start, length, lines),
@@ -209,13 +224,24 @@ fn overlapping<'a>(live: &[&'a Slot], start: i64, length: i64) -> Vec<&'a Slot> 
         .collect()
 }
 
-/// 軽い割り当てを、重なる割り当て `holding` に重ねてよいか: 重なるのが上限より 1 つ少なく、
-/// どれも軽く、Key が違い、始まりの秒が違う。
-fn joins_light(holding: &[&Slot], key: &str, start: i64, lines: &Lines) -> bool {
+/// 軽い割り当て `ask` を、重なる割り当て `holding` に重ねてよいか: 重なるのが上限より 1 つ少なく、
+/// どれも軽く、Key が違い、始まりの秒が違い、撮りと playwright の組でない。
+fn joins_light(holding: &[&Slot], ask: &Ask, start: i64, lines: &Lines) -> bool {
     holding.len() + 1 == lines.light_max as usize
-        && holding
-            .iter()
-            .all(|slot| slot.light && slot.key != key && slot.from != start)
+        && holding.iter().all(|slot| {
+            slot.light
+                && slot.key != ask.key
+                && slot.from != start
+                && !chrome_clash(&slot.kinds, &ask.kinds)
+        })
+}
+
+/// 撮りの割り当てと playwright の割り当ての組か。どちらも Chrome を起こし、GPU は load に出ないので重ねない
+/// （共通の DevOps の線。2 つの割り当てを通じて Chrome の数を守る）。
+fn chrome_clash(a: &[Kind], b: &[Kind]) -> bool {
+    let has = |kinds: &[Kind], kind: Kind| kinds.contains(&kind);
+    (has(a, Kind::Shot) && has(b, Kind::Playwright))
+        || (has(a, Kind::Playwright) && has(b, Kind::Shot))
 }
 
 /// 同じ長さの割り当てが入る、いちばん早い始まり。候補は、効いている割り当てのいつまでと、
@@ -235,7 +261,7 @@ fn next_free(live: &[&Slot], ask: &Ask, start: i64, length: i64, lines: &Lines) 
         .into_iter()
         .find(|at| {
             let holding = overlapping(live, *at, length);
-            holding.is_empty() || (ask.light && joins_light(&holding, &ask.key, *at, lines))
+            holding.is_empty() || (ask.light && joins_light(&holding, ask, *at, lines))
         })
         .unwrap_or(start)
 }
@@ -279,8 +305,14 @@ mod tests {
             from,
             until: from + minutes * 60,
             light,
+            kinds: Vec::new(),
             held_until: None,
         }
+    }
+
+    fn with_kinds(mut slot: Slot, kinds: Vec<Kind>) -> Slot {
+        slot.kinds = kinds;
+        slot
     }
 
     #[test]
@@ -497,6 +529,63 @@ mod tests {
             a.per30 = Some(99);
         }));
         assert!(!bad(|a| a.per30 = Some(5)));
+        // 撮りだけの軽い割り当て（local-91 の B-2）。
+        assert!(!bad(|a| {
+            a.light = true;
+            a.kinds = vec![Kind::Shot];
+        }));
+    }
+
+    #[test]
+    fn 撮りの割り当ては軽い割り当てと重ねるが_playwright_の割り当てとは重ねない() {
+        let shot = Ask {
+            kinds: vec![Kind::Shot],
+            ..light("member-b", 10, Some(5.0))
+        };
+        let cargo = [with_kinds(
+            slot(1, "member-a", NOW - 60, 20, true),
+            vec![Kind::Cargo],
+        )];
+        assert_eq!(
+            place(NOW, &cargo, &shot, &lines()),
+            Ok(Placed::Yes {
+                from: NOW,
+                until: NOW + 600
+            })
+        );
+        let playwright = [with_kinds(
+            slot(1, "member-a", NOW - 60, 20, true),
+            vec![Kind::Playwright],
+        )];
+        assert!(matches!(
+            place(NOW, &playwright, &shot, &lines()),
+            Ok(Placed::Busy { .. })
+        ));
+        // 向きを替えても同じ（playwright の頼みを、撮りの割り当てに重ねない）。
+        let shots = [with_kinds(
+            slot(1, "member-a", NOW - 60, 20, true),
+            vec![Kind::Shot],
+        )];
+        let pw = Ask {
+            kinds: vec![Kind::Playwright],
+            ..light("member-b", 10, Some(5.0))
+        };
+        assert!(matches!(
+            place(NOW, &shots, &pw, &lines()),
+            Ok(Placed::Busy { .. })
+        ));
+    }
+
+    #[test]
+    fn 撮りは回数に数えない種() {
+        assert!(!Kind::Shot.counts_runs());
+        assert!(Kind::Shot.is_light());
+        assert!(
+            Kind::ALL
+                .iter()
+                .filter(|k| **k != Kind::Shot)
+                .all(|k| k.counts_runs())
+        );
     }
 
     #[test]

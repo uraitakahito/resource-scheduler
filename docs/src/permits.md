@@ -27,7 +27,9 @@ CPU 負荷の高い命令を流してよい時間の約束を「割り当て」�
 
 - `key` は、空白と `|` を含まない。`what` は 1 行で、` | ` を含まない。
 - `minutes` は 1 から `maxMinutes` まで。`runs`・`per30` は 1 から `maxRuns` までで、`per30` は `runs` 以下。
-- 軽い割り当ては種（`kinds`）が要り、種は `cargo`・`vitest`・`playwright` だけ。`raw`・`holdsPushes` と並べない。
+- 軽い割り当ては種（`kinds`）が要り、種は `cargo`・`vitest`・`playwright`・`shot` だけ。`raw`・`holdsPushes` と並べない。
+- `shot` は撮り（Chrome の写し）だけの軽い割り当ての種。割り当ての回数（`runs`・`per30`）には数えない（撮りは [回](runs.md) の `BeginShot` で判じ、種の欄を見ずに自分の割り当てを引く）。
+- 撮り（`shot`）の軽い割り当てと `playwright` の軽い割り当ては重ねない（どちらも Chrome を起こし、GPU は load に出ないため。2 つの割り当てを通じて Chrome の数を守る）。
 
 ## いつまでの意味
 

@@ -433,6 +433,8 @@ pub enum Kind {
     Playwright,
     #[allow(missing_docs)] // documentation missing in model
     Script,
+    /// 撮り（Chrome の写し）。撮りだけの軽い割り当てに書く。割り当ての回数には数えない。
+    Shot,
     #[allow(missing_docs)] // documentation missing in model
     Vitest,
 }
@@ -444,7 +446,7 @@ pub(crate) mod kind_internal {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             write!(
                 f,
-                r#"Value provided for 'dev.resourcescheduler#Kind' failed to satisfy constraint: Member must satisfy enum value set: [cargo, vitest, playwright, image, script, blender]"#
+                r#"Value provided for 'dev.resourcescheduler#Kind' failed to satisfy constraint: Member must satisfy enum value set: [cargo, vitest, playwright, image, script, blender, shot]"#
             )
         }
     }
@@ -457,7 +459,7 @@ pub(crate) mod kind_internal {
         ) -> crate::model::ValidationExceptionField {
             crate::model::ValidationExceptionField {
                 message: format!(
-                    r#"Value at '{}' failed to satisfy constraint: Member must satisfy enum value set: [cargo, vitest, playwright, image, script, blender]"#,
+                    r#"Value at '{}' failed to satisfy constraint: Member must satisfy enum value set: [cargo, vitest, playwright, image, script, blender, shot]"#,
                     &path
                 ),
                 path,
@@ -476,6 +478,7 @@ impl ::std::convert::TryFrom<&str> for Kind {
             "image" => Ok(Kind::Image),
             "playwright" => Ok(Kind::Playwright),
             "script" => Ok(Kind::Script),
+            "shot" => Ok(Kind::Shot),
             "vitest" => Ok(Kind::Vitest),
             _ => Err(crate::model::kind_internal::ConstraintViolation(
                 s.to_owned(),
@@ -507,6 +510,7 @@ impl Kind {
             Kind::Image => "image",
             Kind::Playwright => "playwright",
             Kind::Script => "script",
+            Kind::Shot => "shot",
             Kind::Vitest => "vitest",
         }
     }
@@ -518,6 +522,7 @@ impl Kind {
             "image",
             "playwright",
             "script",
+            "shot",
             "vitest",
         ]
     }
@@ -1203,7 +1208,7 @@ impl Ask {
     ::std::clone::Clone, ::std::cmp::Eq, ::std::cmp::PartialEq, ::std::fmt::Debug, ::std::hash::Hash,
 )]
 pub struct Scope {
-    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright・shot）。
     pub kinds: ::std::vec::Vec<crate::model::Kind>,
     /// 1 つの割り当ての長さの上限（分）。
     pub max_minutes: i32,
@@ -1219,7 +1224,7 @@ pub struct Scope {
     pub keeper_wait_minutes: i32,
 }
 impl Scope {
-    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+    /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright・shot）。
     pub fn kinds(&self) -> &[crate::model::Kind] {
         use std::ops::Deref;
         self.kinds.deref()
@@ -5002,7 +5007,7 @@ pub(crate) mod scope_internal {
         pub(crate) keeper_wait_minutes: ::std::option::Option<i32>,
     }
     impl Builder {
-        /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+        /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright・shot）。
         pub(crate) fn set_kinds(
             mut self,
             input: impl ::std::convert::Into<
@@ -5141,7 +5146,7 @@ pub mod scope {
         pub(crate) keeper_wait_minutes: ::std::option::Option<i32>,
     }
     impl Builder {
-        /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright）。
+        /// 自動で割り当ててよい種（軽い割り当ての種: cargo・vitest・playwright・shot）。
         pub fn kinds(mut self, input: ::std::vec::Vec<crate::model::Kind>) -> Self {
             self.kinds = Some(input);
             self

@@ -588,7 +588,7 @@ async fn past_slots(
     operation: &str,
 ) -> Result<Vec<PastSlot>, Failure> {
     let rows = sqlx::query(
-        "select id, key, from_at, until_at, light, created_at, removed_at,
+        "select id, key, from_at, until_at, light, kinds, created_at, removed_at,
            (select min(at_ms) from hand_answers
              where hand_answers.key = permits.key and hand_answers.permit_from = permits.from_at)
              as answered_ms
@@ -603,6 +603,7 @@ async fn past_slots(
             let created: String = row.try_get("created_at")?;
             let removed: Option<String> = row.try_get("removed_at")?;
             let answered: Option<i64> = row.try_get("answered_ms")?;
+            let kinds: String = row.try_get("kinds")?;
             Ok(PastSlot {
                 slot: Slot {
                     id: row.try_get("id")?,
@@ -610,6 +611,7 @@ async fn past_slots(
                     from: row.try_get("from_at")?,
                     until: row.try_get("until_at")?,
                     light: row.try_get("light")?,
+                    kinds: kinds.split(',').filter_map(Kind::parse).collect(),
                     held_until: None,
                 },
                 // 読めない字の時刻は、初めから在った物・消していない物として数える（重なりを欠かさない側）。

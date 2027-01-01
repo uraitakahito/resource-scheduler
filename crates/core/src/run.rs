@@ -309,7 +309,7 @@ pub fn permit_use(runs: &[Past], permit: &Held, now_ms: i64, lines: &Lines) -> U
     let mine = runs.iter().filter(|run| {
         run.permit == Some(permit.id)
             && matches!(run.mode, Mode::Permit | Mode::Raw)
-            && Kind::parse(&run.kind).is_some()
+            && Kind::parse(&run.kind).is_some_and(Kind::counts_runs)
     });
     let mut total = 0;
     let mut recent: Vec<i64> = Vec::new();
@@ -651,7 +651,7 @@ pub struct Shot {
 }
 /// 今 `now_ms` に、撮り `shot` を始めてよいか。`permits` は消していない割り当て（始まりの順）、`runs` は記録の回（古い順）。
 ///
-/// - 自分の割り当ては、種の欄を見ずに引く（撮りは割り当ての種に書かない）。回数も数えない。
+/// - 自分の割り当ては、種の欄を見ずに引く（撮りだけの軽い割り当て（種 `shot`）も、ほかの種の割り当ても同じ）。回数も数えない。
 /// - 軽い割り当ての内: 起こせない形なら流さない。軽い割り当ての内の撮りが、ほかに流れていれば待たせる
 ///   （2 つの割り当てを通じて、撮りは同時に 1 つ）。重なる間は、load が線以上なら待たせる。
 /// - 割り当ての内: 前の割り当てが空いていなければ待たせる。load が線以上なら始めない。

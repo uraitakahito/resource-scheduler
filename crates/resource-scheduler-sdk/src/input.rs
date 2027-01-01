@@ -88,7 +88,7 @@ pub struct PlacePermitInput {
     pub minutes: i32,
     /// 始まり。無ければ今。今より前と、今から `maxAheadHours` より先は断る。
     pub start: ::std::option::Option<::aws_smithy_types::DateTime>,
-    /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+    /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
     pub light: ::std::option::Option<bool>,
     #[allow(missing_docs)] // documentation missing in model
     pub raw: ::std::option::Option<bool>,
@@ -133,7 +133,7 @@ impl PlacePermitInput {
     pub fn start(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
         self.start.as_ref()
     }
-    /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+    /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
     pub fn light(&self) -> ::std::option::Option<bool> {
         self.light
     }
@@ -1636,7 +1636,7 @@ pub(crate) mod place_permit_input_internal {
             self.start = input.map(|v| v.into());
             self
         }
-        /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+        /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
         pub(crate) fn set_light(mut self, input: Option<impl ::std::convert::Into<bool>>) -> Self {
             self.light = input.map(|v| v.into());
             self
@@ -1838,7 +1838,7 @@ pub mod place_permit_input {
             self.start = input;
             self
         }
-        /// 軽い割り当て。種が要り、種は cargo・vitest・playwright だけ。`raw`・`holdsPushes` と並べない。
+        /// 軽い割り当て。種が要り、種は cargo・vitest・playwright・shot だけ。`raw`・`holdsPushes` と並べない。 shot（撮り）の軽い割り当てと playwright の軽い割り当ては重ねない。
         pub fn light(mut self, input: ::std::option::Option<bool>) -> Self {
             self.light = input;
             self
