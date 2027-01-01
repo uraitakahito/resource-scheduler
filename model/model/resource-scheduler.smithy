@@ -879,7 +879,8 @@ enum RefusalReason {
     /// 割り当ての回数を使い切った（`total`・`limit`）。
     RUNS_SPENT = "runsSpent"
 
-    /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。
+    /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。Chrome を起こす回（撮りと `playwright`）は種をまたいで数えるので、
+    /// `playwright` の回には撮りの回が、撮りには撮りか `playwright` の回が載る（回の `kind` で見分ける）。
     BUSY_KIND = "busyKind"
 
     /// 30 分の回数を使い切った（`window`・`limit`・`next`・`inPermit`）。
@@ -1107,11 +1108,12 @@ operation BeginRun {
 /// 心拍と終わりは、ほかの回と同じ（`BeatRun`・`EndRun`）。
 ///
 /// - 自分の割り当ては、種の欄を見ずに引く（撮りは割り当ての種に書かない）。割り当ての回数にも数えない。
-/// - 軽い割り当ての内: `lightProblem` が在れば流さない（`lightShape`）。軽い割り当ての内の撮りが、ほかに流れていれば
-///   待たせる（`busyKind`。2 つの割り当てを通じて、撮りは同時に 1 つ）。重なる間は、load が線以上なら待たせる（`lightLoad`）。
+/// - 軽い割り当ての内: `lightProblem` が在れば流さない（`lightShape`）。重なる間は、load が線以上なら待たせる（`lightLoad`）。
 /// - 割り当ての内: 前の割り当てが空いていなければ待たせる（`heldOver`）。load が線以上なら始めない（`loadLimit`）。
 /// - 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない（`lightPair`）。短い物の数（種を合わせて）と、短い物の load の線を
 ///   見る（`notShort`）。前の回の長さは見ない。
+/// - どこでも（割り当ての内・外とも）: ほかの撮り（軽い割り当ての内かに依らず）か `playwright` の回が流れていれば待たせる
+///   （`busyKind`。Chrome は種と割り当てをまたいで同時に 1 つ）。
 /// - 同じ `id` の送り直し・線の値の組・`gone` の扱いは `BeginRun` と同じ。どの結果も 200 で返す。
 @http(method: "POST", uri: "/shots")
 @tags(["回"])

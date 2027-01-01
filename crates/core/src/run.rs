@@ -2544,7 +2544,7 @@ mod tests {
         ));
     }
 
-    /// Chrome を起こす回（撮りと playwright）は、種と割り当てをまたいで同時に 1 つ（local-91 の review-4 の指摘 3）。
+    /// Chrome を起こす回（撮りと playwright）は、種と割り当てをまたいで同時に 1 つ（0.5.0 のレビューの指摘 3）。
     #[test]
     fn shots_and_playwright_count_each_other_as_chrome() {
         let l = lines();
@@ -2652,6 +2652,27 @@ mod tests {
             decide(NOW, &permits, &[], &b, &l),
             Verdict::Go { .. }
         ));
+        // 名指しの割り当ての内の撮りも、playwright の回で待つ。
+        let mut pair_slot = held(4, "member-e", -5, 30);
+        pair_slot.pair = true;
+        pair_slot.kinds = vec![Kind::Cargo];
+        assert_eq!(
+            owned(decide_shot(
+                NOW,
+                &[pair_slot],
+                std::slice::from_ref(&pw),
+                &shot("member-e", 3.0),
+                &l
+            )),
+            busy("pw-1")
+        );
+        // 割り当ての外の playwright も、流れている撮りで待つ。
+        let mut free = begin("member-f", Kind::Playwright);
+        free.light_read = true;
+        assert_eq!(
+            owned(decide(NOW, &[], std::slice::from_ref(&plain), &free, &l)),
+            busy("s-1")
+        );
         let mut c = begin("member-a", Kind::Cargo);
         c.light_read = true;
         assert!(matches!(
