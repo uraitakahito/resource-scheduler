@@ -2,7 +2,7 @@
 
 ## 道具
 
-- Rust は `rust-toolchain.toml` の版（rustup が入れる）。
+- Rust は `rust-toolchain.toml` のバージョン（rustup が入れる）。
 - 本は mdBook（`mdbook build docs`）。
 
 ## 確かめ
@@ -14,14 +14,14 @@
 | 試験 | `cargo test --locked` | push の前と CI |
 | 本（ERROR・WARN の行が出たら落とす） | `ci/docs-build.sh` | push の前と CI |
 | 出した移行の SQL を替えていないか | `ci/check-migrations.sh` | push の前と CI |
-| 本の「動かす」の版が `Cargo.toml` と同じか | `ci/check-docs-version.sh` | push の前と CI |
-| 本の API のページの Redoc が固めた版の物か | `ci/docs-redoc.sh --check` | push の前と CI |
+| 本の「動かす」のバージョンが `Cargo.toml` と同じか | `ci/check-docs-version.sh` | push の前と CI |
+| 本の API のページの Redoc が固めたバージョンの物か | `ci/docs-redoc.sh --check` | push の前と CI |
 | release の道具の試験 | `ci/test-*.sh` | push の前と CI |
 | 本の API のページに操作が全て出るか（Chrome で開く） | `ci/docs-api-check.sh docs/book` | CI |
 | image（中身の一覧・設定・秘密の走査・動くか） | `ci/check-image.sh`・`ci/smoke-image.sh` | CI（job `image`）と release |
 | 骨の試験（定義の例から作った protocol の試験） | `cargo test --locked -p resource_scheduler_sdk` | CI |
 | 定義と生成した物が合うか | `ci/gen.sh --check` | CI |
-| 定義が出した版から壊れていないか | `ci/gen.sh --diff` | CI |
+| 定義が出したバージョンから壊れていないか | `ci/gen.sh --diff` | CI |
 | 弱点と license | `cargo deny --workspace check advisories licenses` | CI（PR ごとと週に 1 度） |
 
 push の前に流す物は `.claude/roles/config.jsonc` の `push` の欄に書く。

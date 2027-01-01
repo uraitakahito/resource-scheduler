@@ -114,7 +114,7 @@ impl ::aws_smithy_http_server::instrumentation::sensitivity::Sensitivity for Get
     }
 }
 
-/// 覚えている線の値の組を替える（DevOps が、値を替えた版を入れた時に呼ぶ）。
+/// 覚えている線の値の組を替える（DevOps が、値を替えたバージョンを入れた時に呼ぶ）。
 pub struct PutLines;
 
 impl ::aws_smithy_http_server::operation::OperationShape for PutLines {
