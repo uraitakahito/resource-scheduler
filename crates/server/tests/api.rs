@@ -1671,6 +1671,34 @@ async fn a_permit_past_its_until_is_held_while_its_run_flows() {
 }
 
 #[tokio::test]
+async fn reporting_a_gone_run_frees_the_permit_it_held() {
+    let app = App::new().await;
+    app.place("member-a", json!({})).await;
+    let begun = app.begin("run-0001", "member-a", json!({})).await;
+    assert_eq!(begun["outcome"], "go");
+    // 40 分たった: いつまでを過ぎたが、終わりの知らせの無い回が割り当てを空けない。
+    app.age(40).await;
+    let (_, _, waits) = app.place("member-b", json!({})).await;
+    assert_eq!(waits["outcome"], "busy");
+    // host が「居ない」と確かめた回を片付けると、回を始めなくても割り当てが空く。
+    let (status, _, done) = app
+        .json(
+            Method::POST,
+            "/runs/gone",
+            json!({
+                "gone": [{ "id": "run-0001", "pid": 4242, "pidStarted": "Thu Dec 31 12:00:00 2026" }],
+                "by": "patrol",
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{done}");
+    assert_eq!(done["ended"], json!(["run-0001"]));
+    assert_eq!(app.get("/permits").await["permits"], json!([]));
+    let (_, _, next) = app.place("member-b", json!({})).await;
+    assert_eq!(next["outcome"], "placed", "{next}");
+}
+
+#[tokio::test]
 async fn a_flowing_run_does_not_hold_its_permit_before_the_until() {
     let app = App::new().await;
     let (_, _, placed) = app.place("member-a", json!({})).await;
