@@ -457,15 +457,27 @@ fn next_partner<'a>(now_ms: i64, permits: &'a [Held], own: &Held) -> Option<&'a 
         .min_by_key(|permit| permit.from)
 }
 /// 前の割り当て（別の Key）が、いつまでを過ぎても空いていなければ、その訳。重ねてよい割り当てどうしは除く
-/// （重なる相手として、別に見る）。
-fn held_over_before(now_ms: i64, permits: &[Held], slot: Option<&Held>) -> Option<Why> {
+/// （重なる相手として、別に見る）。ただし、前の割り当ての内で軽い形の外の回が流れていれば、重ねてよいどうしでも待たせる
+/// （名指しの割り当てのいつまでちょうどから置いた相手を、縛りの無い回の隣で流さない。local-91 の review-11 の 1）。
+fn held_over_before(
+    now_ms: i64,
+    permits: &[Held],
+    runs: &[Past],
+    slot: Option<&Held>,
+    lines: &Lines,
+) -> Option<Why> {
     let own = slot?;
+    let unshaped = |permit: &Held| {
+        runs.iter().any(|run| {
+            run.permit == Some(permit.id) && !run.light && !run.shaped && run.running(now_ms, lines)
+        })
+    };
     permits
         .iter()
         .find(|permit| {
             permit.key != own.key
                 && permit.held_over(now_ms)
-                && !(own.joinable() && permit.joinable())
+                && (!(own.joinable() && permit.joinable()) || unshaped(permit))
         })
         .map(|before| Why::HeldOver {
             permit: before.id,
@@ -559,7 +571,7 @@ pub fn decide(
     // 前の割り当て（別の Key）が、いつまでを過ぎても空いていない間は、自分の割り当ての回を始めない
     // （前もって隣り合わせに置いてあった割り当てでも、残った回の上に重ねない）。軽い割り当てどうしは、
     // 重なる相手として上と下で見る。
-    if let Some(why) = held_over_before(now_ms, permits, slot) {
+    if let Some(why) = held_over_before(now_ms, permits, runs, slot, lines) {
         return no(Code::Busy, why, true);
     }
     // ほかの同じ種の本数: 記録の流れている回と、ps の process の、多い方。
@@ -694,7 +706,7 @@ pub fn decide(
 
 /// 名指しの割り当て `permit` の内の回の長さの上限（秒）を、始める時に決める（local-91 の C）。
 /// - 重なる間に始めた回（`paired`）: `pair_run_minutes` 分（止まりきる猶予を足す）。
-/// - 重ならない時の軽い形の外の回: 後に重なる相手の始まりまで（1 分も無ければ始めない）。相手が無いか、
+/// - 重ならない時の軽い形の外の回: 後に重なる相手の始まりから止まりきる猶予を引いた時刻まで（1 分も無ければ始めない）。相手が無いか、
 ///   割り当ての長さの上限より遠ければ、既定のまま（`None`）。
 /// - 名指しの割り当てでない・軽い形の回は、既定のまま。
 fn pair_cap(
@@ -719,7 +731,8 @@ fn pair_cap(
     let Some(next) = next_partner(now_ms, permits, permit) else {
         return Ok(None);
     };
-    let left = next.from - now_ms / 1000;
+    // 止まりきる猶予を引いた時刻までに止める（相手の始まりには回が残らない。review-11 の 3）。
+    let left = next.from - now_ms / 1000 - STOP_GRACE_SECS;
     if left < 60 {
         return Err(Why::PairSoon {
             partner: next.id,
@@ -786,7 +799,6 @@ pub fn decide_shot(
     };
     // 名指しの割り当ての内の撮りも、軽い割り当ての内の撮りと同じに縛る（Chrome は 2 つの割り当てを通じて 1 つ。
     // 裏で動き続ける Chrome は起こさない。重なる間の撮りは軽い撮り（1 回の上限も同じ）。local-91 の C）。
-    let paired = permit.pair && light_partner(now_ms, permits, slot).is_some();
     if permit.light || permit.pair {
         if let Some(problem) = &shot.light_problem {
             return no(Code::Spent, Why::LightShape(problem.clone()), false);
@@ -816,7 +828,7 @@ pub fn decide_shot(
             );
         }
     }
-    if let Some(why) = held_over_before(now_ms, permits, slot) {
+    if let Some(why) = held_over_before(now_ms, permits, runs, slot, lines) {
         return no(Code::Busy, why, true);
     }
     if shot.load1 >= f64::from(lines.load_limit) {
@@ -825,7 +837,9 @@ pub fn decide_shot(
     Verdict::Go {
         mode: Mode::Permit,
         permit: Some(permit.id),
-        light: permit.light || paired,
+        // 名指しの割り当ての内の撮りは、重なるかに依らず軽い撮りと記す（上限は軽い撮りの長さ・Chrome は 1 つの照らしに映る・
+        // 軽い形の外の回に数えない。review-11 の 2）。
+        light: permit.light || permit.pair,
         shaped: false,
         cap: None,
     }
@@ -1024,7 +1038,7 @@ mod tests {
             &lines(),
         );
         assert_eq!(go_cap(&out), Some((false, None)));
-        // 20 分後に始まる相手が在れば、上限をそこまでに切る。
+        // 20 分後に始まる相手が在れば、上限を、その始まりの止まりきる猶予の前までに切る。
         let later = [named(1, "member-a", -10, 60), light(2, "member-b", 20, 30)];
         let out = decide(
             NOW,
@@ -1033,15 +1047,16 @@ mod tests {
             &unshaped("member-a", Kind::Cargo),
             &lines(),
         );
-        assert_eq!(go_cap(&out), Some((false, Some(20 * 60))));
+        assert_eq!(go_cap(&out), Some((false, Some(20 * 60 - STOP_GRACE_SECS))));
         // 軽い形の回は切らない（重なっても流してよい形）。
         let out = decide(NOW, &later, &[], &shaped("member-a", Kind::Cargo), &lines());
         assert_eq!(go_cap(&out), Some((true, None)));
         // 残りが 1 分に満たなければ始めない。
         let soon = [
             named(1, "member-a", -10, 60),
+            // 猶予を引いて 1 分に満たない（75 - 15 = 60 なら流せる、74 なら流せない）。
             Held {
-                from: NOW / 1000 + 30,
+                from: NOW / 1000 + 60 + STOP_GRACE_SECS - 1,
                 ..light(2, "member-b", 0, 30)
             },
         ];
@@ -1060,6 +1075,48 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn 名指しの割り当てが軽い形の外の回で空けない間は_重ねてよい相手の回も待たせる() {
+        // P（member-a の名指し）はいつまでを過ぎ、その内の軽い形の外の回が流れている。L（member-b の軽い割り当て）は P のいつまでちょうどから。
+        let mut p = named(1, "member-a", -40, 30);
+        p.held_until = Some(NOW / 1000 + 20 * 60);
+        let l = light(2, "member-b", -10, 30);
+        let permits = [p, l];
+        let mut run = past("run-1", "member-a", "cargo", Mode::Permit, 35);
+        run.permit = Some(1);
+        run.end = None;
+        // 別の worktree（同じ worktree は、重なる相手の照らしが先に断る）。
+        run.worktree = "/work/tree-b".to_owned();
+        run.real_worktree = "/work/tree-b".to_owned();
+        let out = decide(
+            NOW,
+            &permits,
+            &[run.clone()],
+            &shaped("member-b", Kind::Vitest),
+            &lines(),
+        );
+        assert!(
+            matches!(
+                out,
+                Verdict::No {
+                    why: Why::HeldOver { permit: 1, .. },
+                    ..
+                }
+            ),
+            "{out:?}"
+        );
+        // 軽い形の回なら、今までどおり重なる相手として見る（待たせない）。
+        run.shaped = true;
+        let out = decide(
+            NOW,
+            &permits,
+            &[run],
+            &shaped("member-b", Kind::Vitest),
+            &lines(),
+        );
+        assert!(matches!(out, Verdict::Go { .. }), "{out:?}");
     }
 
     #[test]
@@ -2364,6 +2421,18 @@ mod tests {
                 },
                 true
             ))
+        );
+    }
+
+    #[test]
+    fn a_shot_in_a_pair_permit_is_light_even_before_the_partner_starts() {
+        let l = lines();
+        // 重ならない時に始めた撮りも、軽い撮りと記す（上限は軽い撮りの長さ・後の相手の Chrome の照らしに映る。review-11 の 2）。
+        let permits = [named(1, "member-a", -5, 30), light(2, "member-b", 5, 30)];
+        let verdict = decide_shot(NOW, &permits, &[], &shot("member-a", 3.0), &l);
+        assert!(
+            matches!(verdict, Verdict::Go { light: true, .. }),
+            "{verdict:?}"
         );
     }
 

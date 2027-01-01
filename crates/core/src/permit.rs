@@ -94,10 +94,15 @@ impl Slot {
         self.light || self.pair
     }
 
-    /// ほかの割り当てに空ける時刻: いつまでと、空けない時刻の、遅い方。
+    /// ほかの割り当てに空ける時刻: いつまでと、空けない時刻の、遅い方。名指しの割り当てでは、流れている軽い形の外の回の
+    /// 上限の終わりも入れる（いつまでちょうどからの割り当ても、縛りの無い回の上には置かない。local-91 の review-11 の 1。
+    /// 名指しの無い割り当ての回は、いつまでの後に空けない時刻で見る）。
     pub fn end(&self) -> i64 {
-        self.held_until
-            .map_or(self.until, |held| held.max(self.until))
+        let unshaped = self.unshaped_until.filter(|_| self.pair);
+        [self.held_until, unshaped]
+            .into_iter()
+            .flatten()
+            .fold(self.until, i64::max)
     }
 }
 
@@ -438,6 +443,20 @@ mod tests {
             place(NOW, &[held], &later, &lines()),
             Ok(Placed::Yes { .. })
         ));
+        // いつまで（10 分後）ちょうどから置く物も、回の上限の終わりまでは置かない（review-11 の 1）。
+        let mut short = pair_slot(1, "member-a", NOW - 600, 20);
+        short.unshaped_until = Some(NOW + 1800);
+        let at_until = Ask {
+            start: Some(NOW + 600),
+            ..light("member-b", 20, Some(3.0))
+        };
+        assert_eq!(
+            place(NOW, &[short], &at_until, &lines()),
+            Ok(Placed::Running {
+                holding: vec![1],
+                free: NOW + 1800
+            })
+        );
     }
 
     #[test]
