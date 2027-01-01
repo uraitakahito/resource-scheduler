@@ -1315,6 +1315,13 @@ async fn the_same_id_sent_again_is_the_same_run() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     body["id"] = json!("run-0009");
     body["load1"] = json!(-1.0);
+    let (status, _, _) = app.json(Method::POST, "/runs", body.clone()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    // 種 shot の回は BeginRun で始めない（撮りは BeginShot。local-91）。
+    body["load1"] = json!(3.0);
+    body["key"] = json!("member-a");
+    body["id"] = json!("run-0010");
+    body["kind"] = json!("shot");
     let (status, _, _) = app.json(Method::POST, "/runs", body).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }

@@ -236,8 +236,8 @@ fn joins_light(holding: &[&Slot], ask: &Ask, start: i64, lines: &Lines) -> bool 
         })
 }
 
-/// 撮りの割り当てと playwright の割り当ての組か。どちらも Chrome を起こし、GPU は load に出ないので重ねない
-/// （共通の DevOps の線。2 つの割り当てを通じて Chrome の数を守る）。
+/// 撮りだけの割り当て（種 shot）と playwright の割り当ての組か。どちらも Chrome を起こし、GPU は load に出ないので重ねない
+/// （共通の DevOps の線）。ほかの種の軽い割り当ての内の撮りは、ここでは見ない。
 fn chrome_clash(a: &[Kind], b: &[Kind]) -> bool {
     let has = |kinds: &[Kind], kind: Kind| kinds.contains(&kind);
     (has(a, Kind::Shot) && has(b, Kind::Playwright))

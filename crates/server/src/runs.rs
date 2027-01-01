@@ -7,6 +7,7 @@ use std::sync::Arc;
 use aws_smithy_types::DateTime;
 use resource_scheduler_core::lines::Lines;
 use resource_scheduler_core::patrol::beat_lost;
+use resource_scheduler_core::permit::Kind;
 use resource_scheduler_core::run::{
     Begin, Code, Ended, Mode, Past, Proc, SHOT, ShortWhy, Shot, Verdict, Why, decide, decide_shot,
     light_stop, own_permit,
@@ -890,6 +891,13 @@ pub async fn begin_run(db: Arc<Db>, input: BeginRunInput) -> Result<BeginRunOutp
         input.gone,
     )?;
     let kind = kind_core(&input.kind);
+    if kind == Kind::Shot {
+        // 撮りは BeginShot で判じる（撮りの決まり: 軽い割り当ての内は 2 つの割り当てを通じて 1 つ・重なる間の load）。
+        return Err(Failure::invalid(
+            "kind に shot は書けない（撮りは BeginShot で始める）".to_owned(),
+        )
+        .into());
+    }
     asked.kind = kind.as_str().to_owned();
     if let Some(real) = input.real_worktree.as_deref() {
         asked.real_worktree = line("realWorktree", real, false)?;

@@ -75,7 +75,7 @@
 
 | 欄 | 初めの値 | 意味 |
 |---|---|---|
-| `kinds` | cargo・vitest・playwright | 自動で割り当ててよい種（軽い割り当ての種だけ） |
+| `kinds` | cargo・vitest・playwright | 自動で割り当ててよい種（軽い割り当ての種だけ: cargo・vitest・playwright・shot） |
 | `maxMinutes` | 20 | 1 つの割り当ての長さの上限（分） |
 | `maxRuns` | 5 | 割り当ての内の回数の上限 |
 | `maxPer30` | 5 | 30 分の内の回数の上限 |
