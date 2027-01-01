@@ -1780,7 +1780,8 @@ impl ::std::convert::From<::std::string::String>
     ::std::marker::Copy,
 )]
 pub enum RefusalReason {
-    /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。
+    /// ほかの同じ種が流れている（`busyRuns`・`busyPids`）。Chrome を起こす回（撮りと `playwright`）は種をまたいで数えるので、
+    /// `playwright` の回には撮りの回が、撮りには撮りか `playwright` の回が載る（回の `kind` で見分ける）。
     BusyKind,
     /// 前の割り当て（別の Key。`partner`）が、いつまでを過ぎても流れている回が在るので、まだ空いていない。
     /// `until` は、その割り当てを空ける時刻（回が終われば、もっと早く空く）。待てる断り。

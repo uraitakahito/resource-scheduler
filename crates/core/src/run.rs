@@ -497,6 +497,18 @@ fn light_pair(now_ms: i64, permits: &[Held], lines: &Lines) -> Option<Why> {
     until.sort_unstable();
     Some(Why::LightPair { until: until[0] })
 }
+/// Chrome を起こす回（撮りと playwright）のうち、`kinds` の種で流れている物の初めの 1 つ。撮りと playwright は、
+/// どちらも Chrome を起こし GPU は load に出ないので、種をまたいで「Chrome は同時に 1 つ」に数える（撮りは軽い割り当てか
+/// に依らず、どの割り当ての内でも流せるので、割り当ての組（[`crate::permit`] の `chrome_clash`）だけでは重なりを防げない）。
+fn chrome_running<'a>(
+    now_ms: i64,
+    runs: &'a [Past],
+    kinds: &[&str],
+    lines: &Lines,
+) -> Option<&'a Past> {
+    runs.iter()
+        .find(|run| kinds.contains(&run.kind.as_str()) && run.running(now_ms, lines))
+}
 /// 今 `now_ms` に、回 `begin` を始めてよいか。`permits` は消していない割り当て（始まりの順）、`runs` は記録の回（古い順）。
 pub fn decide(
     now_ms: i64,
@@ -573,6 +585,19 @@ pub fn decide(
     // 重なる相手として上と下で見る。
     if let Some(why) = held_over_before(now_ms, permits, runs, slot, lines) {
         return no(Code::Busy, why, true);
+    }
+    // playwright は、流れている撮りが在れば待つ（Chrome は種をまたいで同時に 1 つ。撮りの側は decide_shot）。
+    if begin.kind == Kind::Playwright
+        && let Some(run) = chrome_running(now_ms, runs, &[SHOT], lines)
+    {
+        return no(
+            Code::Busy,
+            Why::BusyKind {
+                runs: vec![run.id.clone()],
+                pids: Vec::new(),
+            },
+            true,
+        );
     }
     // ほかの同じ種の本数: 記録の流れている回と、ps の process の、多い方。
     // 重なる相手の軽い割り当ての流れている回 1 つと、その子孫の process は数えない（2 つの割り当てでそれぞれ 1 本）。
@@ -756,8 +781,8 @@ pub struct Shot {
 /// 今 `now_ms` に、撮り `shot` を始めてよいか。`permits` は消していない割り当て（始まりの順）、`runs` は記録の回（古い順）。
 ///
 /// - 自分の割り当ては、種の欄を見ずに引く（撮りだけの軽い割り当て（種 `shot`）も、ほかの種の割り当ても同じ）。回数も数えない。
-/// - 軽い割り当ての内: 起こせない形なら流さない。軽い割り当ての内の撮りが、ほかに流れていれば待たせる
-///   （2 つの割り当てを通じて、撮りは同時に 1 つ）。重なる間は、load が線以上なら待たせる。
+/// - どこでも: 流れている撮りか playwright の回が在れば待たせる（Chrome は種と割り当てをまたいで同時に 1 つ）。
+/// - 軽い割り当ての内: 起こせない形なら流さない。重なる間は、load が線以上なら待たせる。
 /// - 割り当ての内: 前の割り当てが空いていなければ待たせる。load が線以上なら始めない。
 /// - 割り当ての外: 軽い割り当てが 2 つ重なる間は流さない。短い物の数（種を合わせて）と、短い物の load の線を見る。
 pub fn decide_shot(
@@ -774,6 +799,18 @@ pub fn decide_shot(
         wait,
         off_kind: None,
     };
+    let chrome = || {
+        chrome_running(now_ms, runs, &[SHOT, Kind::Playwright.as_str()], lines).map(|run| {
+            no(
+                Code::Busy,
+                Why::BusyKind {
+                    runs: vec![run.id.clone()],
+                    pids: Vec::new(),
+                },
+                true,
+            )
+        })
+    };
     let Some(permit) = slot else {
         if let Some(why) = light_pair(now_ms, permits, lines) {
             return no(Code::Busy, why, false);
@@ -789,6 +826,9 @@ pub fn decide_shot(
         if shot.load1 >= f64::from(lines.short_load) {
             return no(Code::Busy, Why::NotShort(vec![ShortWhy::Load]), false);
         }
+        if let Some(busy) = chrome() {
+            return busy;
+        }
         return Verdict::Go {
             mode: Mode::Short,
             permit: None,
@@ -803,18 +843,8 @@ pub fn decide_shot(
         if let Some(problem) = &shot.light_problem {
             return no(Code::Spent, Why::LightShape(problem.clone()), false);
         }
-        let other = runs
-            .iter()
-            .find(|run| run.kind == SHOT && run.light && run.running(now_ms, lines));
-        if let Some(run) = other {
-            return no(
-                Code::Busy,
-                Why::BusyKind {
-                    runs: vec![run.id.clone()],
-                    pids: Vec::new(),
-                },
-                true,
-            );
+        if let Some(busy) = chrome() {
+            return busy;
         }
         if let Some(partner) = light_partner(now_ms, permits, slot)
             && shot.load1 >= f64::from(lines.light_load)
@@ -833,6 +863,9 @@ pub fn decide_shot(
     }
     if shot.load1 >= f64::from(lines.load_limit) {
         return no(Code::Busy, Why::LoadLimit, false);
+    }
+    if let Some(busy) = chrome() {
+        return busy;
     }
     Verdict::Go {
         mode: Mode::Permit,
@@ -2472,13 +2505,11 @@ mod tests {
                 true
             ))
         );
-        // 終わった撮り・軽い割り当ての内でない撮り・撮りでない回は待たせない。
-        let mut plain = past("r3", "member-c", SHOT, Mode::Short, 1);
-        plain.light = false;
+        // 終わった撮り・Chrome を起こさない回は待たせない（軽い割り当ての内でない撮りは、下の試験で待たせる）。
         let mut cargo = past("r4", "member-b", "cargo", Mode::Permit, 1);
         cargo.permit = Some(2);
         cargo.light = true;
-        let quiet = [ended(other, 5.0, true), plain, cargo];
+        let quiet = [ended(other, 5.0, true), cargo];
         // 重なる間は、load が線以上なら待たせる。線より低ければ通る。
         assert_eq!(
             why(&decide_shot(
@@ -2509,6 +2540,143 @@ mod tests {
                 &shot("member-a", f64::from(l.light_load)),
                 &l
             ),
+            Verdict::Go { .. }
+        ));
+    }
+
+    /// Chrome を起こす回（撮りと playwright）は、種と割り当てをまたいで同時に 1 つ（0.5.0 のレビューの指摘 3）。
+    #[test]
+    fn shots_and_playwright_count_each_other_as_chrome() {
+        let l = lines();
+        let busy = |id: &str| {
+            Some((
+                Code::Busy,
+                Why::BusyKind {
+                    runs: vec![id.to_owned()],
+                    pids: Vec::new(),
+                },
+                true,
+            ))
+        };
+        let owned =
+            |verdict: Verdict| why(&verdict).map(|(code, why, wait)| (code, why.clone(), wait));
+        // cargo の軽い割り当ての内の撮りは、相手の playwright の軽い割り当ての回が流れていれば待つ。
+        let mut cargo_slot = light(1, "member-a", -5, 20);
+        cargo_slot.kinds = vec![Kind::Cargo];
+        let mut pw_slot = light(2, "member-b", -3, 20);
+        pw_slot.kinds = vec![Kind::Playwright];
+        let permits = [cargo_slot, pw_slot];
+        let mut pw = past("pw-1", "member-b", "playwright", Mode::Permit, 1);
+        pw.permit = Some(2);
+        pw.light = true;
+        assert_eq!(
+            owned(decide_shot(
+                NOW,
+                &permits,
+                std::slice::from_ref(&pw),
+                &shot("member-a", 3.0),
+                &l
+            )),
+            busy("pw-1")
+        );
+        // 割り当ての外の撮り（短い物）も、playwright の回か、ほかの撮り（軽いかに依らず）が流れていれば待つ。
+        let solo = [permits[1].clone()];
+        assert_eq!(
+            owned(decide_shot(
+                NOW,
+                &solo,
+                std::slice::from_ref(&pw),
+                &shot("member-c", 3.0),
+                &l
+            )),
+            busy("pw-1")
+        );
+        let plain = past("s-1", "member-d", SHOT, Mode::Short, 1);
+        assert_eq!(
+            owned(decide_shot(
+                NOW,
+                &[],
+                std::slice::from_ref(&plain),
+                &shot("member-c", 3.0),
+                &l
+            )),
+            busy("s-1")
+        );
+        // 重い割り当ての内の撮りも待つ。
+        let heavy = [held(3, "member-a", -5, 30)];
+        assert_eq!(
+            owned(decide_shot(
+                NOW,
+                &heavy,
+                std::slice::from_ref(&plain),
+                &shot("member-a", 3.0),
+                &l
+            )),
+            busy("s-1")
+        );
+        // 終わった回は待たせない。
+        assert!(matches!(
+            decide_shot(
+                NOW,
+                &[],
+                &[ended(plain.clone(), 30.0, true)],
+                &shot("member-c", 3.0),
+                &l
+            ),
+            Verdict::Go {
+                mode: Mode::Short,
+                ..
+            }
+        ));
+        // 逆の向き: playwright の回は、流れている撮りが在れば待つ（撮りの割り当てに依らず）。
+        let mut cargo_shot = past("s-2", "member-a", SHOT, Mode::Permit, 1);
+        cargo_shot.permit = Some(1);
+        cargo_shot.light = true;
+        // 重なる相手の回と同じ worktree なら別の断り（lightClash）になるので、別の worktree の撮りにする。
+        cargo_shot.worktree = "/work/tree-b".to_owned();
+        cargo_shot.real_worktree = "/work/tree-b".to_owned();
+        let mut b = begin("member-b", Kind::Playwright);
+        b.light_read = true;
+        assert_eq!(
+            owned(decide(
+                NOW,
+                &permits,
+                std::slice::from_ref(&cargo_shot),
+                &b,
+                &l
+            )),
+            busy("s-2")
+        );
+        // 撮りが流れていなければ、playwright は今までどおり流れる。cargo の回は撮りを見ない。
+        assert!(matches!(
+            decide(NOW, &permits, &[], &b, &l),
+            Verdict::Go { .. }
+        ));
+        // 名指しの割り当ての内の撮りも、playwright の回で待つ。
+        let mut pair_slot = held(4, "member-e", -5, 30);
+        pair_slot.pair = true;
+        pair_slot.kinds = vec![Kind::Cargo];
+        assert_eq!(
+            owned(decide_shot(
+                NOW,
+                &[pair_slot],
+                std::slice::from_ref(&pw),
+                &shot("member-e", 3.0),
+                &l
+            )),
+            busy("pw-1")
+        );
+        // 割り当ての外の playwright も、流れている撮りで待つ。
+        let mut free = begin("member-f", Kind::Playwright);
+        free.light_read = true;
+        assert_eq!(
+            owned(decide(NOW, &[], std::slice::from_ref(&plain), &free, &l)),
+            busy("s-1")
+        );
+        let mut c = begin("member-a", Kind::Cargo);
+        c.light_read = true;
+        assert!(matches!(
+            decide(NOW, &permits, std::slice::from_ref(&cargo_shot), &c, &l),
             Verdict::Go { .. }
         ));
     }

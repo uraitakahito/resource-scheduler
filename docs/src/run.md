@@ -40,10 +40,10 @@ resource-scheduler が受けるのは、`Host` が `127.0.0.1`・`localhost` の
 
 ```sh
 container system dns list                    # Apple Container だけ。domain box が出るか
-container image pull ghcr.io/uraitakahito/resource-scheduler:v0.6.0
-container image inspect ghcr.io/uraitakahito/resource-scheduler:v0.6.0 | grep -o 'sha256:[0-9a-f]*'   # release の digest がこの中にあるか
+container image pull ghcr.io/uraitakahito/resource-scheduler:v0.6.1
+container image inspect ghcr.io/uraitakahito/resource-scheduler:v0.6.1 | grep -o 'sha256:[0-9a-f]*'   # release の digest がこの中にあるか
 container volume create resource-scheduler-data-v1
-container run -d --name resource-scheduler.box -p 127.0.0.1:8812:8080 -v resource-scheduler-data-v1:/data -m 200M --cpus 1 ghcr.io/uraitakahito/resource-scheduler:v0.6.0
+container run -d --name resource-scheduler.box -p 127.0.0.1:8812:8080 -v resource-scheduler-data-v1:/data -m 200M --cpus 1 ghcr.io/uraitakahito/resource-scheduler:v0.6.1
 ```
 
 - digest の見方: `container image inspect` の行が出す値のどれかが、release の digest と同じならよい。Apple Container の `container image list` に出る digest は、Apple Container が付ける別の値なので、比べるのに使わない。
