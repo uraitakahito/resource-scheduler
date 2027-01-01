@@ -2632,6 +2632,9 @@ mod tests {
         let mut cargo_shot = past("s-2", "member-a", SHOT, Mode::Permit, 1);
         cargo_shot.permit = Some(1);
         cargo_shot.light = true;
+        // 重なる相手の回と同じ worktree なら別の断り（lightClash）になるので、別の worktree の撮りにする。
+        cargo_shot.worktree = "/work/tree-b".to_owned();
+        cargo_shot.real_worktree = "/work/tree-b".to_owned();
         let mut b = begin("member-b", Kind::Playwright);
         b.light_read = true;
         assert_eq!(
